@@ -668,3 +668,30 @@ peeking at the decider split. **Ensemble headline is UNCHANGED at 13.83 / 13.50.
   2-person sel set), which could legitimise a small inference-time gain. Not claimed here.
 - Dominated follow-ups were stopped: the sub-2.5 s *training* chain (1.25/0.6/0.3 s) was killed once 7b showed
   shorter training is a loss; the 2.5 s-leader seed-2 was stopped to free a GPU for this analysis.
+
+## 8. OmniEgoDB (real Xsens IMU) — DEAD, does not help
+
+OmniEgoDB (NeurIPS'26 SNU egocentric dataset, HF `cscandkswon/OmniEgoDB`): all 50 seqs converted MVNX→SMPL
+(real per-frame Xsens `sensorFreeAcceleration`/`sensorOrientation` → IMUPoser `lw_rw_rp`; accel-mag correlation
+0.75–0.91 vs re-synthesised IMU, L/R not swapped), yielding `OmniEgoDB_000.pt` (50 seqs, 3.2 h @25fps).
+
+**Matched A/B** (same session 2026-10-28, same control pool, same L-25M recipe, snap10/20/30+top-3 early-SWA,
+seed 1, zero-shot). Treatment = control + `OmniEgoDB_000` at ×5 repeat.
+
+| arm | report (test8) SIP | overall SIP | single-best-ckpt overall |
+|---|---|---|---|
+| baseline (control) | **15.96** | **15.61** | 15.91 |
+| + OmniEgoDB ×5 | 16.22 | 15.67 | 16.68 |
+| Δ (treat − base) | **+0.26 (worse)** | +0.06 (worse) | +0.77 (worse) |
+
+**Verdict: OmniEgoDB does not help** — hurts the decider (+0.26° report), neutral-to-worse overall, and clearly
+worse by single-best ckpt (+0.77°). Matches the prior: redundant with DIP's real Xsens IMU (already used, ~18.4
+floor), wrong modality vs consumer iPhone/Watch, and tiny (3.2 h). Dropped from the pool.
+
+**Reproducibility caveat (flagged, unresolved):** these fresh control runs read ~15.6 overall, **~1.3° above the
+archived Oct-11 control leader's 14.26** at *identical* eval (the leader avg reproduces 14.26/14.55 exactly through
+the same command). Ruled out: eval-window (same for all), averaging recipe (6-member early-SWA 15.61 beats
+top-3-only 16.00), CMU data (stable, Oct-2 shards). The leader's raw checkpoints + config are archived/gone, so the
+offset could not be sourced (candidates: Nymeria-shard vintage, a trainer-default drift, or larger-than-expected
+run-to-run variance). The offset affects both A/B arms equally, so the matched delta — and the DEAD verdict — stand;
+but it means these runs are **not** new leaders, and current-pipeline control reproducibility deserves a separate look.
