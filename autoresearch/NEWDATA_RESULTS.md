@@ -669,34 +669,31 @@ peeking at the decider split. **Ensemble headline is UNCHANGED at 13.83 / 13.50.
 - Dominated follow-ups were stopped: the sub-2.5 s *training* chain (1.25/0.6/0.3 s) was killed once 7b showed
   shorter training is a loss; the 2.5 s-leader seed-2 was stopped to free a GPU for this analysis.
 
-## 8. OmniEgoDB (real Xsens IMU) — no benefit (strength of verdict corrected, see 2026-10-30 note)
+## 8. OmniEgoDB (real Xsens IMU) — does not help, leans mildly negative (2-seed PAIRED, finalized 2026-10-30)
 
-**UPDATE 2026-10-30 (seed-variance correction).** The "reproducibility caveat" below is **RESOLVED: it was seed
-variance, not a pipeline regression.** A fresh 25 Hz control *seed-2* (identical recipe) hits **14.91 report /
-14.58 overall** — i.e. ≈ the archived Oct-11 leader (14.26), while this section's *seed-1* control sits at 15.61.
-That is **~1.0° of run-to-run seed variance** on the single-model early-SWA setup (driven by the early-snapshot
-averaging contribution varying by seed; single-best ckpts are stable ~15.9/16.1). **Consequence:** the matched
-A/B delta below (+0.26 report / +0.06 overall) is **within seed noise**, so the strong "DEAD/hurts" wording is
-not supportable from n=1. OmniEgoDB still shows **no benefit** (do not re-add), but the honest verdict is
-"no help, sign-of-delta inconclusive," pending the 2-seed finalize (OmniEgoDB-treat seed-2 running). See §9 for
-the same lesson applied to the fps study.
+**FINALIZED 2026-10-30 (2-seed paired A/B).** The original single-seed verdict (commit da743a7, "DEAD, hurts
++0.26") had the **direction right but the precision wrong** — a single seed cannot pin a sub-degree delta on a setup
+whose *unpaired* control spread is ~1° (see the seed-variance note at the bottom). The 2-seed **paired** A/B (same
+seed → same init, so most of that variance cancels within a pair) now settles it: **OmniEgoDB is worse in all four
+cells (2 seeds × 2 metrics).** The matched table below replaces the old single-seed one.
 
 OmniEgoDB (NeurIPS'26 SNU egocentric dataset, HF `cscandkswon/OmniEgoDB`): all 50 seqs converted MVNX→SMPL
 (real per-frame Xsens `sensorFreeAcceleration`/`sensorOrientation` → IMUPoser `lw_rw_rp`; accel-mag correlation
 0.75–0.91 vs re-synthesised IMU, L/R not swapped), yielding `OmniEgoDB_000.pt` (50 seqs, 3.2 h @25fps).
 
-**Matched A/B** (same session 2026-10-28, same control pool, same L-25M recipe, snap10/20/30+top-3 early-SWA,
-seed 1, zero-shot). Treatment = control + `OmniEgoDB_000` at ×5 repeat.
+**Matched A/B** (same control pool, same L-25M recipe, snap10/20/30+top-3 early-SWA, zero-shot). Treatment =
+control + `OmniEgoDB_000` at ×5 repeat. Native 25 fps eval.
 
-| arm | report (test8) SIP | overall SIP | single-best-ckpt overall |
-|---|---|---|---|
-| baseline (control) | **15.96** | **15.61** | 15.91 |
-| + OmniEgoDB ×5 | 16.22 | 15.67 | 16.68 |
-| Δ (treat − base) | **+0.26 (worse)** | +0.06 (worse) | +0.77 (worse) |
+| arm | report s1 | report s2 | **report mean** | overall s1 | overall s2 | **overall mean** |
+|---|---|---|---|---|---|---|
+| baseline (control) | 15.96 | 14.91 | **15.44** | 15.61 | 14.58 | **15.10** |
+| + OmniEgoDB ×5 | 16.22 | 15.44 | **15.83** | 15.67 | 15.24 | **15.46** |
+| **Δ (treat − base)** | +0.26 | +0.53 | **+0.38 (worse)** | +0.06 | +0.66 | **+0.36 (worse)** |
 
-**Verdict: OmniEgoDB does not help** — hurts the decider (+0.26° report), neutral-to-worse overall, and clearly
-worse by single-best ckpt (+0.77°). Matches the prior: redundant with DIP's real Xsens IMU (already used, ~18.4
-floor), wrong modality vs consumer iPhone/Watch, and tiny (3.2 h). Dropped from the pool.
+**Verdict: OmniEgoDB does not help — leans mildly negative (~+0.37° on both metrics), consistent across seeds.**
+Treat is worse in every cell; the paired deltas vary in size (overall +0.06 / +0.66; report +0.26 / +0.53) so the
+*magnitude* is soft, but the *sign* is stable. Matches the prior: redundant with DIP's real Xsens IMU (already
+used, ~18.4 floor), wrong modality vs consumer iPhone/Watch, and tiny (3.2 h). Dropped from the pool.
 
 **Reproducibility caveat (flagged, unresolved):** these fresh control runs read ~15.6 overall, **~1.3° above the
 archived Oct-11 control leader's 14.26** at *identical* eval (the leader avg reproduces 14.26/14.55 exactly through
@@ -708,8 +705,10 @@ but it means these runs are **not** new leaders, and current-pipeline control re
 
 > **[RESOLVED 2026-10-30]** The separate look happened (see the update note at the top of this section): the offset
 > is **seed variance** (25 Hz control seed-2 = 14.58 ≈ archived 14.26). The pipeline is healthy; seed-1 here just
-> drew an unlucky early-SWA average. Because the variance (~1°) exceeds the matched A/B delta (0.06–0.26°), the
-> delta is noise — "no benefit" holds, "hurts/DEAD" does not.
+> drew an unlucky early-SWA average. That ~1° is the *unpaired* control spread; the A/B is *paired* (same seed),
+> which cancels most of it — which is why the 2-seed paired finalize (top of section) still resolves a stable
+> "leans worse" sign even though a single unpaired seed could not. Net: "no benefit" holds firmly; "mildly worse"
+> holds in direction (2/2 seeds); the original single-seed "+0.26 exact" precision does not.
 
 ## 9. Sampling rate — 50 fps vs 25 fps training+inference (2026-10-29/30) — NO clear benefit
 
