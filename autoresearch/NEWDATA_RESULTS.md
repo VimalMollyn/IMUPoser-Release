@@ -669,7 +669,17 @@ peeking at the decider split. **Ensemble headline is UNCHANGED at 13.83 / 13.50.
 - Dominated follow-ups were stopped: the sub-2.5 s *training* chain (1.25/0.6/0.3 s) was killed once 7b showed
   shorter training is a loss; the 2.5 s-leader seed-2 was stopped to free a GPU for this analysis.
 
-## 8. OmniEgoDB (real Xsens IMU) — DEAD, does not help
+## 8. OmniEgoDB (real Xsens IMU) — no benefit (strength of verdict corrected, see 2026-10-30 note)
+
+**UPDATE 2026-10-30 (seed-variance correction).** The "reproducibility caveat" below is **RESOLVED: it was seed
+variance, not a pipeline regression.** A fresh 25 Hz control *seed-2* (identical recipe) hits **14.91 report /
+14.58 overall** — i.e. ≈ the archived Oct-11 leader (14.26), while this section's *seed-1* control sits at 15.61.
+That is **~1.0° of run-to-run seed variance** on the single-model early-SWA setup (driven by the early-snapshot
+averaging contribution varying by seed; single-best ckpts are stable ~15.9/16.1). **Consequence:** the matched
+A/B delta below (+0.26 report / +0.06 overall) is **within seed noise**, so the strong "DEAD/hurts" wording is
+not supportable from n=1. OmniEgoDB still shows **no benefit** (do not re-add), but the honest verdict is
+"no help, sign-of-delta inconclusive," pending the 2-seed finalize (OmniEgoDB-treat seed-2 running). See §9 for
+the same lesson applied to the fps study.
 
 OmniEgoDB (NeurIPS'26 SNU egocentric dataset, HF `cscandkswon/OmniEgoDB`): all 50 seqs converted MVNX→SMPL
 (real per-frame Xsens `sensorFreeAcceleration`/`sensorOrientation` → IMUPoser `lw_rw_rp`; accel-mag correlation
@@ -695,3 +705,43 @@ top-3-only 16.00), CMU data (stable, Oct-2 shards). The leader's raw checkpoints
 offset could not be sourced (candidates: Nymeria-shard vintage, a trainer-default drift, or larger-than-expected
 run-to-run variance). The offset affects both A/B arms equally, so the matched delta — and the DEAD verdict — stand;
 but it means these runs are **not** new leaders, and current-pipeline control reproducibility deserves a separate look.
+
+> **[RESOLVED 2026-10-30]** The separate look happened (see the update note at the top of this section): the offset
+> is **seed variance** (25 Hz control seed-2 = 14.58 ≈ archived 14.26). The pipeline is healthy; seed-1 here just
+> drew an unlucky early-SWA average. Because the variance (~1°) exceeds the matched A/B delta (0.06–0.26°), the
+> delta is noise — "no benefit" holds, "hurts/DEAD" does not.
+
+## 9. Sampling rate — 50 fps vs 25 fps training+inference (2026-10-29/30) — NO clear benefit
+
+Question (user): does recording/modelling at 50 fps instead of 25 fps change zero-shot SIP? Caveat accepted up
+front: IMUPoser is 25 fps-native, so the 50 fps *eval* is upsampled (training data is real 50 fps). The 25 fps and
+50 fps training sets are the **same motions** (25 fps is exact stride-2 of 50 fps; CMU & Nymeria max|Δ|=0.0). Same
+effective batch (256), same 5 s window (125 f @25 / 250 f @50), same L-25M recipe, same early-SWA. 50 fps eval scored
+**real-frames-only** (`GT_SUBSAMPLE=2`) so the frame count matches 25 fps exactly.
+
+| recipe | report (test8) SIP | overall SIP |
+|---|---|---|
+| 25 Hz seed-1 | 15.96 | 15.61 |
+| 25 Hz seed-2 | 14.91 | 14.58 |
+| **25 Hz mean** | **15.44** | **15.10** (spread 1.03) |
+| 50 Hz seed-1 | 14.93 | 14.61 |
+| 50 Hz seed-2 | 14.90 | 14.50 |
+| **50 Hz mean** | **14.92** | **14.56** (spread 0.11) |
+
+**Verdict: no clear fps benefit.** A *pre-registered* criterion (logged in `results.jsonl` with the seed-1 rows)
+said: if 25 Hz seed-2 landed ~14.3 the baseline is high-variance and 50 Hz ≈ 25 Hz; if ~15.6 the ~1° gain is real.
+25 Hz seed-2 came in at **14.58** — right next to the 50 Hz runs — so the baseline is high-variance and the earlier
+single-seed "50 Hz helps ~1°" was almost entirely the *unlucky* 25 Hz seed-1. The nominal mean edge (~0.5° overall)
+sits inside the 25 Hz seed spread (1.03°). Keep 25 Hz as default — not worth 2× data/compute.
+
+**One honest wrinkle:** the 50 Hz seeds are much tighter (spread 0.11° vs 1.03°), hinting 50 fps *might* lower seed
+variance. n=2 cannot establish a variance claim, so this is logged as a hypothesis, not a result.
+
+Eval-artifact controls (seed-1, still valid): (a) a 25 Hz model run ON upsampled 50 fps got *worse* (19.30/18.50) —
+refutes "upsampling eases eval for everyone"; (b) real-frames-only == full-upsampled scoring — refutes "interpolated
+GT is easier." (MPJVE/jitter are miscaled at 50 fps because `offline_fit` hardcodes `FPS=25`; SIP is fps-robust, so
+the comparison is sound.)
+
+**Meta-lesson (shared with §8):** on this single-model early-SWA setup, run-to-run seed variance is ~1°, so any
+single-seed A/B delta under ~1° is noise. Conclusions here now require ≥2 seeds (or the 5-model ensemble, which
+averages the variance away).

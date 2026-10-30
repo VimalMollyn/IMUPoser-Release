@@ -274,8 +274,11 @@ def main():
             pr_ref = optimize_seq(r6_opt, meas_ori, sens_joints, sens_w, bm, dev, a)
         else:
             pr_ref = r6d_to_rotation_matrix(r6_opt).view(n, 24, 3, 3)
+        # GT_SUBSAMPLE=k: score only every k-th frame (offset 0). For a model run on upsampled data,
+        # k=2 scores on the real (original-fps) frames vs real GT, removing the interpolated-GT confound.
+        _sub = int(os.environ.get("GT_SUBSAMPLE", "1"))
         for acc, pr in ((base, pr_init), (ref, pr_ref)):
-            m = seq_metrics(pr, gt, bm, dev)
+            m = seq_metrics(pr[::_sub], gt[::_sub], bm, dev) if _sub > 1 else seq_metrics(pr, gt, bm, dev)
             for k in acc:
                 acc[k] += m[k]
         if a.save_pkl:
