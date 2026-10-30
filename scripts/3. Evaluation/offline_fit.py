@@ -45,6 +45,7 @@ DEFAULT_MEMBERS = ["exp130_ftA_exp21_avatar_s1", "exp123_finetune_avatar", "exp1
 def _detect(sd):
     if "gen_kind" in sd: return {0: "RegressIMUPoser", 1: "FlowIMUPoser", 2: "DiffusionV2IMUPoser", 3: "TokenIMUPoser", 4: "FlowTokenIMUPoser"}[int(sd["gen_kind"])]
     if any(k.startswith("net.step_mlp.") for k in sd): return "DiffusionIMUPoser"
+    if any(k.startswith("net.ssm.") for k in sd): return "MambaIMUPoser"
     if any(k.startswith("net.enc.") for k in sd): return "TransformerIMUPoser"
     if any(k.startswith("net.blocks.") for k in sd): return "CNN1DIMUPoser"
     return "GlobalModelIMUPoser"
@@ -217,6 +218,16 @@ def main():
         path = name if name.endswith(".ckpt") else FT + name + "/last.ckpt"
         sd = torch.load(path, map_location=dev, weights_only=False)["state_dict"]
         cfg.model = _detect(sd)
+        # SSM (S4D) member: recover its hyperparams off the weights (its net also has net.inp.weight, so this
+        # must be handled BEFORE the transformer branch or TF_* would be mis-set from an SSM checkpoint)
+        if cfg.model == "MambaIMUPoser":
+            os.environ["SSM_DMODEL"] = str(sd["net.inp.weight"].shape[0])
+            os.environ["SSM_LAYERS"] = str(len({k.split(".")[3] for k in sd if k.startswith("net.ssm.layers.")}))
+            if "net.ssm.layers.0.s4d.A_log_re" in sd:
+                os.environ["SSM_STATE"] = str(sd["net.ssm.layers.0.s4d.A_log_re"].shape[1])
+            if "net.ssm.layers.0.ff.0.weight" in sd:
+                os.environ["SSM_FF"] = str(sd["net.ssm.layers.0.ff.0.weight"].shape[0])
+            m = get_model(cfg); m.load_state_dict(sd, strict=False); return m.eval().to(dev)
         # transformer members: read d_model / layers / FF width off the weights so mixed-size ensembles
         # (e.g. M + L) build correctly without per-member env (TF_HEADS stays env/default: not inferable)
         if "net.inp.weight" in sd:
