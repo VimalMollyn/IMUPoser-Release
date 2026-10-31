@@ -744,3 +744,44 @@ the comparison is sound.)
 **Meta-lesson (shared with §8):** on this single-model early-SWA setup, run-to-run seed variance is ~1°, so any
 single-seed A/B delta under ~1° is noise. Conclusions here now require ≥2 seeds (or the 5-model ensemble, which
 averages the variance away).
+
+## 10. New-architecture ensemble member — S4D diagonal SSM (MambaIMUPoser) — DEAD (2026-10-31)
+
+**Hypothesis.** Every lever that ever moved the 13.83/13.50 plateau was adding a *decorrelated* ensemble member;
+every same-class addition (XXL, extra seeds, tokens, flow-token) hurt. So train a genuinely different model
+*class* — a bidirectional S4D diagonal state-space model (Vandermonde kernel + FFT long-conv, pure PyTorch,
+Volta-safe) — hoping its errors decorrelate from the transformer/flow members. 26M params (L sweet spot),
+subclasses `AvatarPoserModel` for an identical loss/optimizer/checkpointing A/B. 2 control seeds, 60ep, zero-shot.
+
+**Bug found & fixed first (important).** Seed-1 converged to val_loss 0.0317 — same band as the transformer/flow
+members — yet scored **33° SIP** solo. That gap (good val, 2x-bad SIP) was an eval-harness mismatch, not a bad
+model: `offline_fit` feeds each member the *full* multi-thousand-frame test clip (offline_fit.py ~271), and the
+S4D member had a length-agnostic `forward` that ran the net on the whole sequence — far outside its 125-frame
+training window (`window = max_sample_len*fps//60 = 300*25//60 = 125`), where the S4D kernel fails to generalise.
+Fix: removed the override so `MambaIMUPoser` inherits the parent's windowed forward (`windowed_inference`, W=125 =
+the training window). Solo SIP then dropped 33 -> 16, confirming the model was fine and the harness was wrong.
+
+**Corrected results (select-on-sel, then read test8/all; win125 is sel-best for both ensembles).**
+
+| config | sel | test8 (report) | all (overall) |
+|---|---|---|---|
+| H5 baseline @win125 | 12.29 | **13.83** | **13.50** |
+| SSM solo (windowed, W=125) | 13.93 | 16.29 | 15.78 |
+| H6 = H5 + SSM, uniform 1/6 @win125 | 12.37 | 14.06 | 13.69 |
+| H6 @win93 | 12.63 | 13.70 | 13.47 |
+
+**Weight sweep on sel (win125), SSM weight W; 5 H members at weight 1.** Sanity anchors both exact: W=0 -> 12.29
+(=H5), W=1 -> 12.37 (=H6 uniform). Curve is **monotonically increasing** from W=0: 0.15->12.30, 0.25->12.30,
+0.33->12.31, 0.5->12.32, 1->12.37. **The SSM's sel-optimal weight is ZERO** — every nonzero weight only hurts.
+
+**Verdict: DEAD.** The SSM is a legitimate ~16° solo model (not broken), but its errors are not usefully
+decorrelated from the existing members: adding it at *any* weight worsens the selection split, and it hurts
+report/overall under uniform averaging (13.50 -> 13.69). Same data + same loss drive even a different architecture
+class to a similar error structure, so the diversity hoped for did not materialise. Confirms (again) that H is a
+tight optimum; the "new architecture member" lever is exhausted. Seed-2 was left to finish for a 2-seed-SSM
+sub-member confirmation, but a monotonic-to-zero weight curve makes a reversal implausible.
+
+**Keepers (committed regardless of the negative result):** (a) `MambaIMUPoser` S4D model, fully integrated
+(model dispatch, dataset allowlists, offline_fit detect+rebuild-from-weights) — a reusable different-class
+backbone; (b) the windowed-inference fix; (c) **weighted-ensemble support in `offline_fit.py`** (`--weights`,
+default uniform) — the foundation for the next lever (optimising the ensemble combination operator itself).

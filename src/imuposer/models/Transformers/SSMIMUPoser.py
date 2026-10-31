@@ -148,6 +148,7 @@ class MambaIMUPoser(AvatarPoserModel):
               f"(d_model={os.environ.get('SSM_DMODEL','512')}, layers={os.environ.get('SSM_LAYERS','10')}, "
               f"state={os.environ.get('SSM_STATE','64')}, ff={os.environ.get('SSM_FF','2048')})", flush=True)
 
-    def forward(self, imu_inputs, imu_lens):
-        # length-agnostic: no sliding-window inference (the SSM/conv has no fixed context length)
-        return self.net(imu_inputs, imu_lens)
+    # forward() is inherited from AvatarPoserModel: sliding-window inference at eval
+    # (W = TF_EVAL_WINDOW = 125 = the SSM's 125-frame training window). The S4D kernel does
+    # NOT length-generalize to full multi-thousand-frame test clips, so windowing is required;
+    # an earlier length-agnostic override ran the net on whole sequences and scored ~33 deg SIP.

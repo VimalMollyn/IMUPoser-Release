@@ -187,6 +187,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="fval.pt")
     ap.add_argument("--members", default=",".join(DEFAULT_MEMBERS))
+    ap.add_argument("--weights", default="", help="comma-separated per-member weights for the r6d average "
+                    "(default: uniform). Length must match --members; need not sum to 1 (normalised).")
     ap.add_argument("--combo", default="lw_rp_h", help="sensor combo to feed/eval (key in amass_combos), e.g. lw_rw_rp")
     ap.add_argument("--iters", type=int, default=300)
     ap.add_argument("--lr", type=float, default=0.05)
@@ -240,6 +242,13 @@ def main():
                 os.environ["GEN_MOE_E"] = str(len({k.split(".")[6] for k in sd if k.startswith("net.enc.layers.0.moe.linear1.")}))
         m = get_model(cfg); m.load_state_dict(sd, strict=False); return m.eval().to(dev)
     members = [build(n) for n in a.members.split(",")]
+    if a.weights:
+        mw = [float(x) for x in a.weights.split(",")]
+        assert len(mw) == len(members), f"--weights has {len(mw)} entries, --members has {len(members)}"
+    else:
+        mw = [1.0] * len(members)
+    mw_sum = sum(mw)
+    print(f"[ensemble] {len(members)} members, weights={mw} (sum={mw_sum:.4g})", flush=True)
     if a.phys:
         from imuposer.physics import PhysicsRefineWrapper
         pm_cpu = ParametricModel(cfg.og_smpl_model_path, device="cpu")
@@ -268,7 +277,7 @@ def main():
         ca[:, combo] = ai[:, combo] / cfg.acc_scale; co[:, combo] = oi[:, combo]
         inp = torch.cat([ca.reshape(n, -1), co.reshape(n, -1)], 1).to(dev)
         with torch.no_grad():
-            r6 = sum(m(inp.unsqueeze(0), [n])[0, :, :144] for m in members) / len(members)   # (n,144)
+            r6 = sum(w * m(inp.unsqueeze(0), [n])[0, :, :144] for w, m in zip(mw, members)) / mw_sum   # (n,144)
         r6_init = r6.view(n, 24, 6)
         meas_ori = oi[:, combo].to(dev)                  # (n,S,3,3) measured global rot of sens_joints
         gt = gp.to(dev)
