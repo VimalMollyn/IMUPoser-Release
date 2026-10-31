@@ -778,8 +778,10 @@ the training window). Solo SIP then dropped 33 -> 16, confirming the model was f
 decorrelated from the existing members: adding it at *any* weight worsens the selection split, and it hurts
 report/overall under uniform averaging (13.50 -> 13.69). Same data + same loss drive even a different architecture
 class to a similar error structure, so the diversity hoped for did not materialise. Confirms (again) that H is a
-tight optimum; the "new architecture member" lever is exhausted. Seed-2 was left to finish for a 2-seed-SSM
-sub-member confirmation, but a monotonic-to-zero weight curve makes a reversal implausible.
+tight optimum; the "new architecture member" lever is exhausted. **2-seed confirmation (2026-10-31):** seed-2 is a
+robust twin of seed-1 (solo 13.98 sel / 16.23 all vs seed-1 13.93 / 15.78), and H7 = H5 + BOTH SSM seeds, weight
+W on each, is again monotonic on sel (w=0->12.29, 0.25->12.32, 0.5->12.36, 1->12.45) -> 2-seed-SSM sub-ensemble
+also has sel-optimal weight ZERO. Dead across seeds.
 
 **Keepers (committed regardless of the negative result):** (a) `MambaIMUPoser` S4D model, fully integrated
 (model dispatch, dataset allowlists, offline_fit detect+rebuild-from-weights) — a reusable different-class
