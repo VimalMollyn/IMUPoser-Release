@@ -816,3 +816,15 @@ averaging operator — all dead or negligible. The errors are driven by the inhe
 pose, not by model/init/operator variance, so same-data+same-loss members make the same mistakes and no model-side
 diversity decorrelates them. 13.83/13.50 is looking signal-limited. Last untried decorrelation mechanism = DATA-level
 member diversity (members trained on different data-source mixtures/subsets).
+
+## 12. Data-level member diversity — member trained on a DIFFERENT motion mixture — sel mirage, does NOT transfer (2026-10-31)
+
+**Idea / why.** Architecture swaps (S4D SSM, §10) and the combine operator (§11) both failed to decorrelate H's errors. The last untried decorrelation mechanism is DATA-level: train an extra member with H's exact L60 regression recipe (d_model512/8L/ff2048, 25.6M, 60→30ep, zero-shot, early-SWA of snap_ep10/20/30 + top-3 val) but on a DIFFERENT data mixture than control (CURATED-12 + Nymeria). Different training distribution → (hoped) decorrelated errors on the IMUPoser test motions.
+
+**Member #1 (MM-mix):** CURATED-12 + MotionMillion + MotionX, NO Nymeria (seed 2). Trained on NVME, GPU0.
+- Solo zero-shot (win125/stride31, lw_rw_rp, iters0, select-on-sel config): **14.63 sel / 17.29 test8 / 16.72 all** — a legit model, in the §5a non-control-data band (~17-18 all), clearly worse than any H member solo.
+- H6 = H5 + MM, weight W on MM, **sel** sweep: w=0 → 12.29 (=H5 sanity), 0.25 → 12.24, 0.5 → 12.21, **1 → 12.20 (sel min)**, 1.5 → 12.22, 2 → 12.27, 2.5 → 12.33, 3 → 12.39. **Sel-optimal weight ≈ 1.0, a −0.09° sel "gain"** — unlike the SSM (§10), which only ever got worse on sel.
+- BUT at the sel-optimal w=1, the **report split (test8, THE decider)** gets WORSE: H5 13.83 → H6 **14.07 (+0.24°)**. And `all`: 13.50 → **13.67 (+0.17°)**. The test8 curve rises monotonically from w=0 (0.5→13.94, 1→14.07, 1.5→14.21, 2→14.35), so ANY positive MM weight hurts the report; the only report-optimal weight is 0.
+- **Verdict: sel gain is overfit to participants 1-2 and REVERSES on held-out P3-10 → REJECT.** Textbook "sel gains are usually overfit; decide membership on report." Headline stays 13.83 / 13.50.
+
+**Takeaway.** Even a genuinely different training distribution does not produce usefully decorrelated errors on the held-out report participants — the shared 3-IMU→full-pose ambiguity dominates, so the member's independent signal shows up only as P1-2-specific noise that the sel split rewards and the report split penalizes. (BONES-mix member result appended below when it lands.)
