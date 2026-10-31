@@ -785,3 +785,32 @@ sub-member confirmation, but a monotonic-to-zero weight curve makes a reversal i
 (model dispatch, dataset allowlists, offline_fit detect+rebuild-from-weights) — a reusable different-class
 backbone; (b) the windowed-inference fix; (c) **weighted-ensemble support in `offline_fit.py`** (`--weights`,
 default uniform) — the foundation for the next lever (optimising the ensemble combination operator itself).
+
+## 11. Ensemble combine operator — chordal rotation mean vs 6D mean — negligible (2026-10-31)
+
+**Idea (lever after the SSM).** The ensemble has always averaged the members' raw 6D rotation vectors
+(`offline_fit.py`) and then Gram-Schmidt-orthonormalised — which is NOT the mean rotation. Replace it with a
+proper **chordal/projected rotation mean**: per-member 6D->R, weighted sum of rotation matrices, SVD-project
+back to SO(3). Member-set-agnostic, eval-only, sel-selectable, never examined before. Added as `--avg chordal`
+(default `sixd` = original; both backward-compatible, and `--weights` from §10 applies to either).
+
+**Result (H5, select-on-sel => win125 for both operators).**
+
+| operator | sel | test8 (report) | all (overall) |
+|---|---|---|---|
+| sixd (6D mean, original) @win125 | 12.29 | 13.83 | 13.50 |
+| chordal (SVD rotation mean) @win125 | 12.27 | **13.82** | **13.49** |
+| sixd @win93 | 12.61 | 13.52 | 13.33 |
+| chordal @win93 | 12.58 | 13.51 | 13.31 |
+
+**Verdict: negligible (-0.01 report / -0.01 overall).** Chordal is the *correct* operator and is never worse, so
+the option is kept — but the gain is within metric noise. The reason is itself informative: the 6D-mean and the
+true rotation-mean diverge only where members *disagree*, and these members agree almost everywhere, so the
+operator barely matters. Another confirmation that H's members are highly correlated. Lever exhausted.
+
+**Pattern across the whole campaign.** Scale, longer training, context window, real-IMU data (OmniEgoDB), fps,
+tokens, flow, flow-token, multi-seed, LOO pruning, a different architecture class (S4D SSM, §10), and now the
+averaging operator — all dead or negligible. The errors are driven by the inherent ambiguity of 3-IMU -> full-body
+pose, not by model/init/operator variance, so same-data+same-loss members make the same mistakes and no model-side
+diversity decorrelates them. 13.83/13.50 is looking signal-limited. Last untried decorrelation mechanism = DATA-level
+member diversity (members trained on different data-source mixtures/subsets).

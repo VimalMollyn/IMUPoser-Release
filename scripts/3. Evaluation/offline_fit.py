@@ -189,6 +189,10 @@ def main():
     ap.add_argument("--members", default=",".join(DEFAULT_MEMBERS))
     ap.add_argument("--weights", default="", help="comma-separated per-member weights for the r6d average "
                     "(default: uniform). Length must match --members; need not sum to 1 (normalised).")
+    ap.add_argument("--avg", default="sixd", choices=["sixd", "chordal"],
+                    help="ensemble combine operator: 'sixd' = weighted mean of the 6D vectors then Gram-Schmidt "
+                    "(original); 'chordal' = per-member 6D->R, weighted sum of rotation matrices, SVD-project back "
+                    "to SO(3) (the true chordal/projected rotation mean; differs from sixd where members disagree).")
     ap.add_argument("--combo", default="lw_rp_h", help="sensor combo to feed/eval (key in amass_combos), e.g. lw_rw_rp")
     ap.add_argument("--iters", type=int, default=300)
     ap.add_argument("--lr", type=float, default=0.05)
@@ -277,7 +281,18 @@ def main():
         ca[:, combo] = ai[:, combo] / cfg.acc_scale; co[:, combo] = oi[:, combo]
         inp = torch.cat([ca.reshape(n, -1), co.reshape(n, -1)], 1).to(dev)
         with torch.no_grad():
-            r6 = sum(w * m(inp.unsqueeze(0), [n])[0, :, :144] for w, m in zip(mw, members)) / mw_sum   # (n,144)
+            if a.avg == "chordal" and len(members) > 1:
+                # per-member rotation matrices, weighted sum, SVD-project to SO(3) (chordal/projected mean)
+                Rs = [r6d_to_rotation_matrix(m(inp.unsqueeze(0), [n])[0, :, :144].view(n, 24, 6)).view(n, 24, 3, 3)
+                      for m in members]
+                M = sum(w * R for w, R in zip(mw, Rs)) / mw_sum                 # (n,24,3,3)
+                U, _, Vh = torch.linalg.svd(M)
+                det = torch.linalg.det(U @ Vh)                                   # (n,24), +/-1
+                U = U.clone(); U[..., :, -1] = U[..., :, -1] * det.unsqueeze(-1) # reflection fix on last col
+                R = U @ Vh                                                       # (n,24,3,3) in SO(3)
+                r6 = rotation_matrix_to_r6d(R.reshape(-1, 3, 3)).view(n, 144)
+            else:
+                r6 = sum(w * m(inp.unsqueeze(0), [n])[0, :, :144] for w, m in zip(mw, members)) / mw_sum   # (n,144)
         r6_init = r6.view(n, 24, 6)
         meas_ori = oi[:, combo].to(dev)                  # (n,S,3,3) measured global rot of sens_joints
         gt = gp.to(dev)
