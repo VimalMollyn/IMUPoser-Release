@@ -912,3 +912,26 @@ member diversity (members trained on different data-source mixtures/subsets).
 - Our DIP-like rule (dist ≤ 20°, acc95 ≤ 22, div ≥ 4) keeps 27–32 % of RoMo time ≈ **330–390 h** (MotionGV raw: 258 h).
 
 **Prior from our own record (zero-shot IMUPoser, S20, control = 17.03):** MotionGV all-raw 19.20, filtered 17.97, random 256 h 18.19, DIP-like filtered 17.69, **DIP-like raw 16.87 (the only tie)**; MotionMillion mocap 18.75; every larger new-data recipe 17.7–18.8. So video-estimated data has been neutral at best for this metric. RoMo is the better dataset of the two, but the decisive question is whether "better curated GVHMR" changes that sign — only a training A/B answers it. **Next: convert RoMo, then replicate the MotionGV grid at S20 (control + all-RoMo, control + DIP-like RoMo) for a like-for-like comparison; promote to an L60 early-SWA member only if it reaches parity.**
+
+## 19. Seed replicas of the L60 control member — seed-averaging the L vote does not help; single-model seed spread is 2.7° (2026-11-25)
+
+**Question.** H5 has architecture diversity but each member is one seed. The 10-30 test added seeds as EXTRA members (hurt). Untested: weight-PRESERVING seed-averaging of the single L60 vote. Trained exact replicas of H's L60 control recipe at seeds 2 and 3 (seed 1 = the H5 member), early-SWA each (snap 10/20/30 + top-3), evaluated at H's config (win125 / stride31).
+
+**Solo (sel / test8 / all):** seed 1 **13.04 / 14.40 / 14.11** · seed 2 **13.12 / 14.77 / 14.42** · seed 3 **14.20 / 17.12 / 16.49**. A 2.7° report-split range for one recipe. Seed 3's single best checkpoint is NOT bad (whole-set 15.78 at the default eval, better than seed 2's 16.10); its early-SWA average is (16.49 > 15.78, i.e. averaging HURT, where it helps seeds 1–2 by ~1.7°). Its top-3 checkpoints sit at epochs 55/56/57 (seed 1: 39/40/49, seed 2: 45/47/48): the later the top-3, the farther they are from the epoch-10/20/30 snapshots they are averaged with. So a large part of the "seed variance" of this recipe is variance in WHERE the best checkpoints fall, which the fixed early+top-3 averaging rule is sensitive to.
+
+**Inside H (weights over L60 seed1/seed2/seed3; other four members at 1):**
+
+| config | sel | test8 | all |
+|---|---|---|---|
+| H5 (1, 0, 0) | 12.29 | **13.83** | 13.50 |
+| avg of seeds 1+2 (½, ½, 0) | 12.25 | 13.83 | 13.49 |
+| avg of seeds 1+3 (½, 0, ½) | 12.18 | 13.88 | 13.51 |
+| avg of all three (⅓ each) | 12.18 | 13.86 | 13.50 |
+| + seed 2 (1, 1, 0) | 12.28 | 13.85 | 13.51 |
+| + seed 3 (1, 0, 1) | **12.17** | 13.95 | 13.57 |
+| + both (1, 1, 1) | 12.18 | 13.96 | 13.58 |
+| + both at ½ | 12.20 | 13.88 | 13.52 |
+
+**Verdict: no gain → seed lever CLOSED.** Selection prefers every variant containing seed 3 — the model that is 2.7° worse alone on report — and each of those is worse on report (+0.03 to +0.13). The only neutral variant (seeds 1+2) ties H5. Same sel-mirage as §12/§14/§16/§17. Headline stays 12.29 / 13.83 / 13.50.
+
+**Consequence for every single-model A/B (incl. the RoMo test, §18):** one run per arm cannot resolve differences below ~1–2° on the report split. The control reference is now a 3-seed band (test8 14.40 / 14.77 / 17.12, median 14.77), and a candidate recipe needs ≥ 2–3 seeds, read both as single-best-checkpoint and as early-SWA. Worth testing separately: a fixed-epoch averaging rule (e.g. snapshots 10/20/30 + 40/50/60) that does not depend on where the validation-best checkpoints land.

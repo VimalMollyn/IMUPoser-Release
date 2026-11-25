@@ -323,9 +323,9 @@ PLATEAU = [
     ("Context window", "shorter training windows; shorter evaluation windows",
      "a 93-frame evaluation window scores 13.53 on the report participants, but the selection participants prefer 125 frames (12.29), which keeps 13.83",
      "no gain", "the short-window gain exists only when the window is chosen on the report participants"),
-    ("More seeds of the same recipe as members", "three extra control seeds added to the ensemble",
-     "report rises from 13.52 to 13.75, whole set from 13.33 to 13.49 (93-frame evaluation)", "worse",
-     "same recipe, same errors; the ensemble gains from members that differ, and seeds do not differ enough"),
+    ("More seeds of the same recipe", "three extra control seeds as members; later, the L member's vote averaged over three seeds",
+     "extra members: report rises from 13.52 to 13.75 (93-frame evaluation). Seed-averaged vote: 13.83 at best; the variants the selection participants prefer score 13.86 to 13.95",
+     "worse", "same recipe, same errors; the ensemble gains from members that differ, and seeds do not differ enough"),
     ("A different architecture as a member", "bidirectional state-space model (S4D), 26 M",
      "alone 13.93 / 16.29 / 15.78; ensemble with it 12.37 / 14.06 / 13.69", "worse",
      "the same data and loss lead a different architecture to the same errors"),
@@ -426,21 +426,21 @@ def romo_section():
             continue
         val = f"{sips[0]:.2f}" if len(sips) == 1 else f"{sips[0]:.2f} to {sips[-1]:.2f}"
         grows += f"<tr><td>{html.escape(label)}</td><td class='num'>{hours}</td><td class='num'>{val}</td></tr>"
-    rrows, note, upd = "", "", ""
+    rrows, note, upd, seed_note = "", "", "", ""
     if runs:
         chip = {"done": "ok", "running": "run", "queued": "wait", "failed": "bad"}
         for r in runs.get("runs", []):
             rrows += (f"<tr><td class='mono'>{html.escape(r['tag'])}</td><td>{html.escape(r['what'])}</td><td>{html.escape(r['data'])}</td><td>{html.escape(r['machine'])}</td>"
                       f"<td><span class='chip {chip.get(r['status'], 'wait')}'>{html.escape(r['status'])}</span></td>"
                       f"<td class='num'>{f(r.get('sel'))}</td><td class='num'><b>{f(r.get('test8'))}</b></td><td class='num'>{f(r.get('all'))}</td><td class='muted'>{html.escape(r.get('note', ''))}</td></tr>")
-        note, upd = runs.get("romo_note", ""), runs.get("updated", "")
+        note, upd, seed_note = runs.get("romo_note", ""), runs.get("updated", ""), runs.get("seed_note", "")
     return f"""
 <h2>In progress: pretraining on RoMo, then narrowing to mocap</h2>
 <p>RoMo-SMPL (CVPR 2026) is 813,931 in-the-wild video clips, about 1,230 hours, recovered as SMPL poses with GVHMR and organised by a three-level action taxonomy (54 categories). It is the same video-estimated kind of data as MotionMillion's MotionGV part, more strictly curated. The idea being tested (2026-11-25): pretrain on RoMo alone to learn a broad motion prior, then train the standard control recipe (curated AMASS + Nymeria) starting from those weights, and compare with the same recipe trained from scratch. The second stage is identical to the control run in every setting except its starting weights.</p>
 <h3>Runs <span class="muted" style="font-weight:400">(status as of {html.escape(upd)})</span></h3>
 <p>Scores are for each model alone, with the ensemble's evaluation settings (125-frame windows, stride 31): select = participants 1 and 2, report = participants 3 to 10. A single model of this recipe varies by about 1° between seeds, so one run does not settle it; the second pretraining seed and the same-machine baseline are there to measure that spread.</p>
 <div class="tablewrap"><table><thead><tr><th>run</th><th>what it tests</th><th>training data</th><th>machine</th><th>status</th><th class="num">select SIP °</th><th class="num">report SIP °</th><th class="num">whole set SIP °</th><th>note</th></tr></thead><tbody>{rrows}</tbody></table></div>
-<p class="muted">{html.escape(note)}</p>
+<p class="muted">{html.escape(seed_note)} {html.escape(note)}</p>
 <h3>How RoMo's synthetic IMU compares with the other sources and with the real watch signal</h3>
 <p>2,048 RoMo clips were pushed through the same IMU synthesis as every other dataset and scored with the same definitions, next to the packed training sets and the real recordings. Medians over one random 4-second window per sequence at 25 Hz. Pose distance is the angle between a sequence's mean pose and the mean pose of the reference set; the wrist columns are the left and right watch sensors.</p>
 <div class="tablewrap"><table><thead><tr><th>source</th><th class="num">pose distance to the test set °</th><th class="num">to DIP °</th><th class="num">static frames</th><th class="num">wrist accel. m/s²</th><th class="num">wrist angular velocity °/s</th><th class="num">wrist angular accel. °/s²</th><th class="num">share of the real signal</th><th class="num">accel. power above 6 Hz</th><th class="num">forearm twist °</th></tr></thead><tbody>{prows}</tbody></table></div>
