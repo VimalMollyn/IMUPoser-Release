@@ -304,6 +304,153 @@ def results_rows(kind):
     return out
 
 
+# ---------------------------------------------------------------- plateau + RoMo sections (2026-11)
+# Lever families tried on top of the five-member ensemble (select 12.29 / report 13.83 / whole set 13.50): one curated
+# line each (family, what was tried, numbers, verdict, why). Triples read select / report / whole set. The individual
+# experiments since 2026-10-31 are rendered from results.jsonl (experiment_log) under the table.
+PLATEAU = [
+    ("Bigger regression model", "XL (58 M) and XXL (105 M) versions of the L leader",
+     "whole-set SIP of the best averaged model: L 14.26, XL 14.4 to 14.7, XXL 15.90 at 60 epochs and 16.14 at 120", "worse",
+     "267 h of mostly synthetic data cannot feed a 100 M model; training it longer overfits"),
+    ("More and bigger flow-matching models", "flow models from S to XXL, 60 to 180 epochs",
+     "single flow model at 120 epochs: L 14.64, M 14.73, XL 14.83, XXL 15.26; L at 180 epochs 15.61", "no gain",
+     "flow stops scaling at L, and further flow members repeat the two already in the ensemble"),
+    ("Discrete pose tokens (TokenHMR)", "token-prediction models in three sizes as extra members",
+     "single: S 15.44, L 16.22, M 16.44; ensemble with a token member: report 13.88 to 13.98", "worse",
+     "a gain on the two selection participants did not carry to the report participants"),
+    ("Flow matching in the token latent space", "S and M models",
+     "report SIP about 20 (S) and 18.86 (M); ensemble with it 14.18", "worse", "far behind the leaders at every size"),
+    ("Context window", "shorter training windows; shorter evaluation windows",
+     "a 93-frame evaluation window scores 13.53 on the report participants, but the selection participants prefer 125 frames (12.29), which keeps 13.83",
+     "no gain", "the short-window gain exists only when the window is chosen on the report participants"),
+    ("More seeds of the same recipe as members", "three extra control seeds added to the ensemble",
+     "report rises from 13.52 to 13.75, whole set from 13.33 to 13.49 (93-frame evaluation)", "worse",
+     "same recipe, same errors; the ensemble gains from members that differ, and seeds do not differ enough"),
+    ("A different architecture as a member", "bidirectional state-space model (S4D), 26 M",
+     "alone 13.93 / 16.29 / 15.78; ensemble with it 12.37 / 14.06 / 13.69", "worse",
+     "the same data and loss lead a different architecture to the same errors"),
+    ("Averaging operator", "rotation-space (chordal) mean in place of the mean of 6-D rotations",
+     "12.27 / 13.82 / 13.49 against 12.29 / 13.83 / 13.50", "no gain", "members agree almost everywhere, so the operator barely matters"),
+    ("Members trained on different motion data", "three mixtures: MotionMillion mocap, BONES-SEED with form-hoi, MotionGV video",
+     "select improves by up to 0.10; report worsens by 0.15 to 0.24", "worse",
+     "the gain on the two selection participants reverses on the other eight"),
+    ("Training directly on the SIP metric", "extra loss weight on hips and shoulders: 0, 4, 8",
+     "report SIP of the model alone: 14.40, 15.15, 15.98", "worse", "the plain loss is already the best of the three"),
+    ("Simulating real-sensor imperfections", "heading randomisation; accelerometer bias, scale and noise; gyroscope drift",
+     "report SIP of the model alone: +2.39, +2.04 and +1.47 over the control's 14.40", "worse",
+     "clean synthetic IMU is already the right training target; added noise only blurs the mapping"),
+    ("Inference settings", "denser window overlap; flow-against-regression weights",
+     "report 13.83 and whole set 13.50 in every setting chosen on the selection participants", "no gain", "the current settings are already on the flat part"),
+    ("Mounting-rotation augmentation strength", "5°, 7° (the current value), 10°, 15°",
+     "report SIP of the model alone: 15.90, 14.40, 15.07, 15.43", "already optimal", "7° is the minimum of a clean U-shaped curve"),
+    ("Extra augmentation on the loose pocket phone only", "a larger mounting angle, a mid-window shift, or both",
+     "report SIP of the model alone: 15.22, 15.96, 14.94 against 14.40", "worse",
+     "targeting only the loose sensor hurts less than applying it to all three, and still hurts"),
+]
+_VCHIP = {"worse": "bad", "no gain": "wait", "already optimal": "ok"}
+# probe rows (romo_probe.py): key prefix in the summary json -> label on the page
+_PROBE_LABELS = [("IMUPoser TEST SET", "IMUPoser test set, real watch IMU"), ("DIP-train", "DIP-train, real IMU"),
+                 ("Nymeria", "Nymeria, XSens mocap (in the control set, 232 h)"), ("AMASS CMU", "AMASS CMU, optical mocap (in the control set)"),
+                 ("MotionMillion mocap", "MotionMillion mocap subsets (200 h)"),
+                 ("MotionGV filtered", "MotionGV filtered: MotionMillion's video part, GVHMR (637 h)"),
+                 ("MotionGV raw", "MotionGV raw: MotionMillion's video part, GVHMR (724 h)"),
+                 ("RoMo-SMPL", "RoMo-SMPL: video, GVHMR (about 1,230 h)")]
+# zero-shot of the S model, 20 epochs, with MotionMillion data added to the control set (tags of imuposer_zs base rows)
+_GV_PRIOR = [("control alone, four runs", ["scale_s20_ctrl", "scale_s20_ctrl_s2", "cal_s20_ctrl_fp32", "cal_s20_ctrl_bf16"], "267"),
+             ("+ MotionGV, all of it, unfiltered", ["gvraw_ctrl_s20"], "991"), ("+ MotionGV, all of it, filtered", ["gvfilt_ctrl_s20"], "903"),
+             ("+ MotionGV, random 256 h", ["gvrand_ctrl_s20"], "523"), ("+ MotionGV filtered, DIP-like 256 h", ["gvdl20_ctrl_s20"], "523"),
+             ("+ MotionGV unfiltered, DIP-like 258 h", ["gvrawdl20_ctrl_s20"], "525"), ("+ MotionMillion mocap subsets", ["abl_mm_s20"], "467")]
+
+
+def experiment_log():
+    """results.jsonl rows in the uniform schema used since 2026-10-31: question, the ensemble's select / report /
+    whole-set SIP after the experiment, outcome."""
+    out = []
+    for line in read(REPO / "autoresearch" / "results.jsonl").splitlines():
+        try:
+            r = json.loads(line)
+        except Exception:
+            continue
+        if "sip_test8" in r and "objective" in r:
+            out.append(r)
+    return sorted(out, key=lambda r: str(r.get("ts")))
+
+
+def _load_json(name):
+    try:
+        return json.loads(read(REPO / "autoresearch" / name))
+    except Exception:
+        return None
+
+
+def plateau_section():
+    f2 = lambda v: "–" if v is None else f"{v:.2f}"
+    rows = "".join(f"<tr><td><b>{html.escape(fam)}</b><br><span class='muted'>{html.escape(what)}</span></td><td>{html.escape(nums)}</td>"
+                   f"<td><span class='chip {_VCHIP[v]}'>{v}</span></td><td>{html.escape(why)}</td></tr>" for fam, what, nums, v, why in PLATEAU)
+    log = experiment_log()
+    lrows = "".join(f"<tr><td class='num'>{html.escape(str(r.get('ts'))[:10])}</td><td class='mono'>{html.escape(r['exp'])}</td><td>{html.escape(str(r.get('objective', '')))}</td>"
+                    f"<td class='num'>{f2(r.get('sip_sel'))} / {f2(r.get('sip_test8'))} / {f2(r.get('sip_all'))}</td><td>{html.escape(str(r.get('note', '')))}</td></tr>" for r in log)
+    return f"""
+<h2>What has been tried to move the ensemble below 13.83°</h2>
+<p>The best results are averages of several models' predictions, and the best of them all stop at <b>13.83°</b> on the eight report participants. The ensemble used as the base for everything below averages five models: three regression transformers (L at 60 and 120 epochs, XL) and two flow-matching models (L, XL). It scores 12.29° on the two selection participants, 13.83° on the report participants and 13.50° on the whole dataset. Every choice below was made on the selection participants and judged on the report participants. Nothing since 2026-10-22 has improved the report score. Triples read select / report / whole set.</p>
+<div class="tablewrap"><table><thead><tr><th>lever</th><th>result</th><th>verdict</th><th>why</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p>The recurring pattern: a change that helps the two selection participants by about 0.1° makes the eight report participants worse. Three wrist-and-pocket sensors leave much of the body unobserved, and every model trained on this data makes largely the same mistakes there, so extra members and extra regularisation add little. That is why the current work changes the training data instead (next section).</p>
+<details><summary>Individual experiments since 2026-10-31 ({len(log)} rows; scores are the ensemble's select / report / whole-set SIP after the experiment)</summary>
+<div class="tablewrap"><table><thead><tr><th class="num">date</th><th>experiment</th><th>question</th><th class="num">select / report / all</th><th>working note</th></tr></thead><tbody>{lrows}</tbody></table></div></details>
+"""
+
+
+def romo_section():
+    probe, runs = _load_json("romo_probe_summary.json"), _load_json("romo_runs.json")
+    f = lambda v, nd=2: "–" if v is None or v != v else f"{v:.{nd}f}"
+    prows = ""
+    if probe:
+        real = next((v for k, v in probe.items() if k.startswith("IMUPoser TEST SET")), None)
+        for pre, label in _PROBE_LABELS:
+            v = next((v for k, v in probe.items() if k.startswith(pre)), None)
+            if not v:
+                continue
+            share = f"{100 * v['w_angacc'] / real['w_angacc']:.0f} %" if real else "–"
+            b0, b1 = ("<b>", "</b>") if pre.startswith("RoMo") else ("", "")
+            self_ = " <span class='muted'>(to itself)</span>" if pre.startswith("IMUPoser") else ""
+            static = "–" if v["static"] != v["static"] else f"{100 * v['static']:.0f} %"
+            prows += (f"<tr><td>{b0}{html.escape(label)}{b1}</td><td class='num'>{f(v['dist_imu'], 1)}{self_}</td><td class='num'>{f(v['dist_dip'], 1)}</td>"
+                      f"<td class='num'>{static}</td><td class='num'>{f(v['w_acc_med'])}</td>"
+                      f"<td class='num'>{f(v['w_angvel'], 0)}</td><td class='num'>{f(v['w_angacc'], 0)}</td><td class='num'>{share}</td>"
+                      f"<td class='num'>{f(v['w_acc_hf'], 3)}</td><td class='num'>{f(v['elbow_twist'], 1)}</td></tr>")
+    zs = {r["tag"]: r for r in results_rows("imuposer_zs") if r.get("stage") == "base"}
+    grows = ""
+    for label, tags, hours in _GV_PRIOR:
+        sips = sorted(zs[t]["sip"] for t in tags if t in zs)
+        if not sips:
+            continue
+        val = f"{sips[0]:.2f}" if len(sips) == 1 else f"{sips[0]:.2f} to {sips[-1]:.2f}"
+        grows += f"<tr><td>{html.escape(label)}</td><td class='num'>{hours}</td><td class='num'>{val}</td></tr>"
+    rrows, note, upd = "", "", ""
+    if runs:
+        chip = {"done": "ok", "running": "run", "queued": "wait", "failed": "bad"}
+        for r in runs.get("runs", []):
+            rrows += (f"<tr><td class='mono'>{html.escape(r['tag'])}</td><td>{html.escape(r['what'])}</td><td>{html.escape(r['data'])}</td><td>{html.escape(r['machine'])}</td>"
+                      f"<td><span class='chip {chip.get(r['status'], 'wait')}'>{html.escape(r['status'])}</span></td>"
+                      f"<td class='num'>{f(r.get('sel'))}</td><td class='num'><b>{f(r.get('test8'))}</b></td><td class='num'>{f(r.get('all'))}</td><td class='muted'>{html.escape(r.get('note', ''))}</td></tr>")
+        note, upd = runs.get("romo_note", ""), runs.get("updated", "")
+    return f"""
+<h2>In progress: pretraining on RoMo, then narrowing to mocap</h2>
+<p>RoMo-SMPL (CVPR 2026) is 813,931 in-the-wild video clips, about 1,230 hours, recovered as SMPL poses with GVHMR and organised by a three-level action taxonomy (54 categories). It is the same video-estimated kind of data as MotionMillion's MotionGV part, more strictly curated. The idea being tested (2026-11-25): pretrain on RoMo alone to learn a broad motion prior, then train the standard control recipe (curated AMASS + Nymeria) starting from those weights, and compare with the same recipe trained from scratch. The second stage is identical to the control run in every setting except its starting weights.</p>
+<h3>Runs <span class="muted" style="font-weight:400">(status as of {html.escape(upd)})</span></h3>
+<p>Scores are for each model alone, with the ensemble's evaluation settings (125-frame windows, stride 31): select = participants 1 and 2, report = participants 3 to 10. A single model of this recipe varies by about 1° between seeds, so one run does not settle it; the second pretraining seed and the same-machine baseline are there to measure that spread.</p>
+<div class="tablewrap"><table><thead><tr><th>run</th><th>what it tests</th><th>training data</th><th>machine</th><th>status</th><th class="num">select SIP °</th><th class="num">report SIP °</th><th class="num">whole set SIP °</th><th>note</th></tr></thead><tbody>{rrows}</tbody></table></div>
+<p class="muted">{html.escape(note)}</p>
+<h3>How RoMo's synthetic IMU compares with the other sources and with the real watch signal</h3>
+<p>2,048 RoMo clips were pushed through the same IMU synthesis as every other dataset and scored with the same definitions, next to the packed training sets and the real recordings. Medians over one random 4-second window per sequence at 25 Hz. Pose distance is the angle between a sequence's mean pose and the mean pose of the reference set; the wrist columns are the left and right watch sensors.</p>
+<div class="tablewrap"><table><thead><tr><th>source</th><th class="num">pose distance to the test set °</th><th class="num">to DIP °</th><th class="num">static frames</th><th class="num">wrist accel. m/s²</th><th class="num">wrist angular velocity °/s</th><th class="num">wrist angular accel. °/s²</th><th class="num">share of the real signal</th><th class="num">accel. power above 6 Hz</th><th class="num">forearm twist °</th></tr></thead><tbody>{prows}</tbody></table></div>
+<p><b>Better than MotionMillion's video part on motion content:</b> 4 % static frames against 15 to 28 %, about 1.5 times the wrist motion, forearm twist at the level of mocap, and 1.7 times the hours. <b>The same limit as every video-estimated source:</b> the wrist rotates about half as dynamically as in mocap and in the real watch signal (57 % of the real angular acceleration; MotionGV 31 to 41 %), while mocap-derived synthetic IMU matches the real signal. <b>Worse in two ways:</b> its poses are the farthest from the test set of any source (fitness, floor and seated poses are common), and it carries the most high-frequency jitter, so clips with tracking spikes are dropped before training.</p>
+<h3>What video-estimated data did before</h3>
+<p>Zero-shot SIP on the whole dataset for the S model at 20 epochs, with MotionMillion data mixed into the control set in a single stage. Mixing in everything hurts by up to 2°; only the subset selected to resemble DIP's poses and accelerations edges ahead of the control runs. Larger models trained on mixed data scored 17.7 to 18.8° against about 16° for control. Pretraining on broad data and then narrowing back to control was tried in October with a mix that included retargeted mocap: it recovered the loss, matched control-only training at L (15.32 against 15.37 with comparable checkpoint averaging) and fell behind it at XL. It has not been tried with RoMo, nor with the early-snapshot averaging that later produced the 14.26 leader.</p>
+<div class="tablewrap"><table style="max-width:560px"><thead><tr><th>pretraining data (S model, 20 epochs)</th><th class="num">hours</th><th class="num">zero-shot SIP °</th></tr></thead><tbody>{grows}</tbody></table></div>
+"""
+
+
 def run_times(tag):
     out = {}
     for lp in list(LOGS.glob("run_*.log")) + list(LOGS.glob("chain_*.log")) + list(LOGS.glob("queue_gpu*.log")) + list(LOGS.glob("queue_fig2_gpu*.log")):
@@ -730,6 +877,8 @@ def build(out_path):
     tl = "".join(f"<li><b>{html.escape(r['tag'])}</b>: start {r['times'].get('start','–')[5:16]}, done {r['times'].get('done','–')[5:16]}</li>"
                  for r in sorted([r for r in runs if not r.get("interim")], key=lambda r: r["times"].get("start", "9")) if r["times"].get("start"))
 
+    romo_html, plateau_html = romo_section(), plateau_section()
+
     page = f"""<title>IMUPoser Scaling Study</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -752,13 +901,15 @@ td.num,th.num{{text-align:right;font-variant-numeric:tabular-nums}} .tablewrap{{
 .grid2{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}} .grid3{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}} .panel{{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 16px;min-width:0}}
 ul{{padding-left:1.2em}} li{{margin:.25em 0}} code{{font-family:var(--mono);font-size:.86em}}
 dl{{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0}} dt{{color:var(--muted)}} dd{{margin:0}}
+details{{margin:10px 0}} summary{{cursor:pointer;color:var(--accent);font-weight:500}} summary:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
 </style>
 <div class="wrap">
 <div class="eyebrow">IMUPoser · left watch + right watch + right pocket · 25 Hz · page generated {html.escape(now)} ET</div>
 <h1>How far do data and model size take sparse-IMU pose estimation?</h1>
-<p>One benchmark throughout: pretrain on synthetic IMU from motion capture, fine-tune on real DIP-IMU training subjects, report on the held-out DIP test subjects (s09, s10). SIP is the mean angular error of hips and shoulders; lower is better. Every number on this page is that single protocol with one thing varied at a time.</p>
+<p>Models are pretrained on synthetic IMU computed from motion capture. The primary benchmark since 2026-10-06 is zero-shot: the pretrained model is scored directly on the collected IMUPoser dataset of real phone and watch recordings, with no fine-tuning. The older protocol (fine-tune on real DIP-IMU training subjects, report on the held-out DIP test subjects s09 and s10) is kept as a secondary benchmark. SIP is the mean angular error of hips and shoulders; lower is better.</p>
 <div class="headline"><div class="eyebrow">headline · primary benchmark: zero-shot on real device IMU</div><p class="big">{html.escape(head)}</p><p style="margin:0 0 6px">{html.escape(head2)}</p><p class="muted" style="margin:0">{html.escape(sub)}</p></div>
-
+{romo_html}
+{plateau_html}
 <h2>Zero-shot on the collected IMUPoser dataset (real phone, watch and head IMU)</h2>
 <p>The CHI'23 IMUPoser dataset: 10 participants, 167 recordings, 1.15 h of real device IMU (left and right wrist, left and right pocket, head) with MoSh'd SMPL ground truth; arm raises, walking, boxing, kicking, push-ups, basketball, tennis swings, jumping jacks, hopping, jogging, head movements, sitting. It is closer to the deployment setting than DIP, and nothing is trained or tuned on it. Every pretrained checkpoint is evaluated on it directly, with no DIP fine-tune: the fine-tune improves dip_test but costs 1 to 5° SIP here (last two columns), so from 2026-10-06 this zero-shot score is the primary number and dip_test is secondary. Metrics follow the paper: SIP error, angular error (MPJRE), positional error (MPJPE), mesh error (MPVPE), velocity error (MPJVE), jitter (ground-truth jitter on this set is {zs_gt_jit if zs_gt_jit is not None else 54}; on dip_test 222). "TTO" is the physics-style test-time optimisation (300 Adam steps per sequence pulling the predicted pose's forward-kinematics sensor orientations onto the measured ones, anchored to the network output), where it has been run.</p>
 <h3>SIP error (hips and shoulders, °)</h3>
@@ -849,7 +1000,7 @@ dl{{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0
 
 <h2>Method notes</h2>
 <div class="grid2">
-<div class="panel"><h3 style="margin-top:0">Protocol</h3><dl><dt>pretrain</dt><dd>AvatarPoser transformer, 125-frame windows, lw_rw_rp specialist, calibration-error augmentation 0.122 rad, select on dip_train loss</dd><dt>fine-tune</dt><dd>real DIP ftrain (32 seqs), 60 ep, lr 1e-4, select on fval (9 seqs)</dd><dt>test</dt><dd>dip_test s09/s10, last fine-tuned checkpoint</dd><dt>loader</dt><dd>streaming memory-mapped shards (verified identical to the in-RAM loader); RAM flat at any data size</dd><dt>data selection</dt><dd>DIP-like subsets keep sequences whose mean pose is within 20° of DIP's, with acceleration p95 ≤ 22 m/s² and pose diversity ≥ 4° (DATASET_KEEP; shards untouched)</dd><dt>large models</dt><dd>L and XL train with gradient-norm clipping at 1.0 and synthetic acceleration clamped to ±160 m/s² (a 16 g sensor's range) after L showed 25–30× loss spikes that M never did; an M run with the same settings is the control</dd><dt>machines</dt><dd>TITAN V + TITAN X Pascal in fp32 (16-mixed: 2× slower on Pascal, +6 % on Volta); from 2026-10-06 also fig2, 2× RTX 4060 Ti in bf16 mixed precision (1.74× faster there), with an S20 control calibration run against the fp32 numbers</dd></dl></div>
+<div class="panel"><h3 style="margin-top:0">Protocol</h3><dl><dt>pretrain</dt><dd>AvatarPoser transformer, 125-frame windows, lw_rw_rp specialist, calibration-error augmentation 0.122 rad, select on dip_train loss</dd><dt>fine-tune</dt><dd>real DIP ftrain (32 seqs), 60 ep, lr 1e-4, select on fval (9 seqs)</dd><dt>test</dt><dd>dip_test s09/s10, last fine-tuned checkpoint</dd><dt>loader</dt><dd>streaming memory-mapped shards (verified identical to the in-RAM loader); RAM flat at any data size</dd><dt>data selection</dt><dd>DIP-like subsets keep sequences whose mean pose is within 20° of DIP's, with acceleration p95 ≤ 22 m/s² and pose diversity ≥ 4° (DATASET_KEEP; shards untouched)</dd><dt>large models</dt><dd>L and XL train with gradient-norm clipping at 1.0 and synthetic acceleration clamped to ±160 m/s² (a 16 g sensor's range) after L showed 25–30× loss spikes that M never did; an M run with the same settings is the control</dd><dt>machines</dt><dd>TITAN V + TITAN X Pascal in fp32 (16-mixed: 2× slower on Pascal, +6 % on Volta); from 2026-10-06 also fig2, 2× RTX 4060 Ti in bf16 mixed precision (1.74× faster there), with an S20 control calibration run against the fp32 numbers; from 2026-11-25 also fig3 (2× RTX 2080 Ti, 3× GTX 1080 Ti, 1× GTX 1080, 72 cores) in fp32. Measured on the L model with the control data: TITAN V 352 windows/s (9.4 h for 60 epochs), RTX 2080 Ti 324 (10.2 h), GTX 1080 Ti 211 (15.7 h)</dd></dl></div>
 <div class="panel"><h3 style="margin-top:0">Converting SOMA and 272-dim motion to SMPL IMU</h3><p>SOMA-rig data (BONES-SEED BVH, form-hoi params) is retargeted closed-form: each SMPL joint copies its SOMA counterpart's global rotation with a per-joint offset calibrated from the two T-pose meshes (SOMA-X topology bridge + Kabsch). Posed per-part error 1–3° on thighs, head, pelvis and 6–10° on forearms, better than SOMA-X's own mesh fit and ~5000× faster. MotionMillion's 272-dim representation is inverted in closed form (no IK). IMU is synthesized by skinning only the six sensor vertices (exact to 1e-4 vs the full mesh, 70× faster). Mixed precision was not adopted; the real speedups were vectorizing a per-element rotation conversion (45–750×) and the mesh-free synthesis.</p></div>
 </div>
 

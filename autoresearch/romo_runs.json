@@ -1,0 +1,14 @@
+{
+  "updated": "2026-11-25",
+  "romo_hours": null,
+  "romo_note": "RoMo is downloaded on fig3 (399 shards, 43 GB) and is being converted to synthetic IMU; clips with a tracking spike above 120 m/s² are dropped (about 18 % of clips in the test shard).",
+  "runs": [
+    {"tag": "base_swa_l60snap_early_ctrl", "what": "Control from scratch, seed 1 (the L member of the current ensemble)", "data": "control, 267 h, 60 epochs", "machine": "local TITAN V", "status": "done", "sel": 13.04, "test8": 14.40, "all": 14.11, "note": "reference"},
+    {"tag": "ctrl_l60_fig3_s1", "what": "Control from scratch, seed 1, retrained on fig3 (same-machine baseline)", "data": "control, 267 h, 60 epochs", "machine": "fig3 GTX 1080 Ti", "status": "running", "sel": null, "test8": null, "all": null, "note": "started 2026-11-25; about 16 h"},
+    {"tag": "romo_pre_l15", "what": "Stage 1: pretrain on RoMo alone, seed 1", "data": "RoMo only, 15 epochs", "machine": "fig3 RTX 2080 Ti", "status": "queued", "sel": null, "test8": null, "all": null, "note": "starts when the conversion finishes"},
+    {"tag": "romo_ctrl_l60", "what": "Stage 2: the control recipe started from the stage-1 weights", "data": "control, 267 h, 60 epochs", "machine": "fig3 RTX 2080 Ti", "status": "queued", "sel": null, "test8": null, "all": null, "note": "the number to compare with the two rows above"},
+    {"tag": "romo_pre_l15_s2", "what": "Stage 1 again with a different seed, then its own stage 2", "data": "RoMo only, then control", "machine": "fig3 RTX 2080 Ti", "status": "queued", "sel": null, "test8": null, "all": null, "note": "separates pretraining luck from a real effect"},
+    {"tag": "mix_romo_l20", "what": "Contrast: RoMo mixed into the control set in a single stage", "data": "control + RoMo, 20 epochs", "machine": "fig3 GTX 1080 Ti", "status": "queued", "sel": null, "test8": null, "all": null, "note": "mixing new data in has hurt zero-shot so far"},
+    {"tag": "mix_romo_s20", "what": "Small-model screen matching the MotionGV table below", "data": "control + RoMo, S model, 20 epochs", "machine": "fig3 GTX 1080 Ti", "status": "queued", "sel": null, "test8": null, "all": null, "note": "like-for-like with MotionMillion's video data"}
+  ]
+}
