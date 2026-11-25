@@ -935,3 +935,11 @@ member diversity (members trained on different data-source mixtures/subsets).
 **Verdict: no gain → seed lever CLOSED.** Selection prefers every variant containing seed 3 — the model that is 2.7° worse alone on report — and each of those is worse on report (+0.03 to +0.13). The only neutral variant (seeds 1+2) ties H5. Same sel-mirage as §12/§14/§16/§17. Headline stays 12.29 / 13.83 / 13.50.
 
 **Consequence for every single-model A/B (incl. the RoMo test, §18):** one run per arm cannot resolve differences below ~1–2° on the report split. The control reference is now a 3-seed band (test8 14.40 / 14.77 / 17.12, median 14.77), and a candidate recipe needs ≥ 2–3 seeds, read both as single-best-checkpoint and as early-SWA. Worth testing separately: a fixed-epoch averaging rule (e.g. snapshots 10/20/30 + 40/50/60) that does not depend on where the validation-best checkpoints land.
+
+## 20. RoMo pretraining, interim read at epoch 5 (2026-11-25, 15:10 ET)
+
+**fig3 status (6.7 h in):** `romo_pre_l15` and `romo_pre_l15_s2` 7/15 epochs (57 min/epoch, finish ≈ 22:30 ET); `mix_romo_l20` 4/20 (≈ 33 h total); `mix_romo_s20` 14/20 (finish ≈ 18:00 ET) → `dl_romo_s20`; `ctrl_l60_fig3_s1` 25/60 (finish ≈ 01:30 ET). `diplike_select` on RoMo: keeps **313.6 h of 996.6 (31 %)**, keep-list written.
+
+**RoMo-only model at epoch 5, zero-shot, single unaveraged checkpoint (sel / test8 / all):** **16.86 / 19.83 / 19.19**. Reference single unaveraged control checkpoints (`l60_seed2`): epoch 10 15.31 / 19.33 / 18.47, epoch 20 14.35 / 18.19 / 17.37. In optimizer updates RoMo epoch 5 ≈ control epoch 26, so RoMo-only is ≈ 0.5–1.6° behind control on report (1.5–2.5° on sel) — a model that has never seen mocap or real IMU. Output is jitterier (180–198 vs 83–151). Not a verdict on the two-stage idea; it says the starting point is not far off.
+
+**Launched locally (GPU0):** `romo5_ctrl_l60` = the unchanged local control L60 recipe (seed 1, batch 256) warm-started from that epoch-5 snapshot, snapshots 10/20/30/40/50/60. Directly paired with local control seed 1 (13.04 / 14.40 / 14.11); gives the 5-epoch dose point about 9 h before fig3's 15-epoch chain.

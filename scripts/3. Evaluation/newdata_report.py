@@ -426,7 +426,7 @@ def romo_section():
             continue
         val = f"{sips[0]:.2f}" if len(sips) == 1 else f"{sips[0]:.2f} to {sips[-1]:.2f}"
         grows += f"<tr><td>{html.escape(label)}</td><td class='num'>{hours}</td><td class='num'>{val}</td></tr>"
-    rrows, note, upd, seed_note = "", "", "", ""
+    rrows, note, upd, seed_note, interim = "", "", "", "", ""
     if runs:
         chip = {"done": "ok", "running": "run", "queued": "wait", "failed": "bad"}
         for r in runs.get("runs", []):
@@ -434,11 +434,14 @@ def romo_section():
                       f"<td><span class='chip {chip.get(r['status'], 'wait')}'>{html.escape(r['status'])}</span></td>"
                       f"<td class='num'>{f(r.get('sel'))}</td><td class='num'><b>{f(r.get('test8'))}</b></td><td class='num'>{f(r.get('all'))}</td><td class='muted'>{html.escape(r.get('note', ''))}</td></tr>")
         note, upd, seed_note = runs.get("romo_note", ""), runs.get("updated", ""), runs.get("seed_note", "")
+        if runs.get("interim_note"):
+            interim = f"<p><b>First read.</b> {html.escape(runs['interim_note'])}</p>"
     return f"""
 <h2>In progress: pretraining on RoMo, then narrowing to mocap</h2>
 <p>RoMo-SMPL (CVPR 2026) is 813,931 in-the-wild video clips, about 1,230 hours, recovered as SMPL poses with GVHMR and organised by a three-level action taxonomy (54 categories). It is the same video-estimated kind of data as MotionMillion's MotionGV part, more strictly curated. The idea being tested (2026-11-25): pretrain on RoMo alone to learn a broad motion prior, then train the standard control recipe (curated AMASS + Nymeria) starting from those weights, and compare with the same recipe trained from scratch. The second stage is identical to the control run in every setting except its starting weights.</p>
 <h3>Runs <span class="muted" style="font-weight:400">(status as of {html.escape(upd)})</span></h3>
-<p>Scores are for each model alone, with the ensemble's evaluation settings (125-frame windows, stride 31): select = participants 1 and 2, report = participants 3 to 10. A single model of this recipe varies by about 1° between seeds, so one run does not settle it; the second pretraining seed and the same-machine baseline are there to measure that spread.</p>
+<p>Scores are for each model alone, with the ensemble's evaluation settings (125-frame windows, stride 31): select = participants 1 and 2, report = participants 3 to 10. A single model of this recipe varies by 1 to 3° between seeds, so one run does not settle it; the second pretraining seed and the same-machine baseline are there to measure that spread.</p>
+{interim}
 <div class="tablewrap"><table><thead><tr><th>run</th><th>what it tests</th><th>training data</th><th>machine</th><th>status</th><th class="num">select SIP °</th><th class="num">report SIP °</th><th class="num">whole set SIP °</th><th>note</th></tr></thead><tbody>{rrows}</tbody></table></div>
 <p class="muted">{html.escape(seed_note)} {html.escape(note)}</p>
 <h3>How RoMo's synthetic IMU compares with the other sources and with the real watch signal</h3>
