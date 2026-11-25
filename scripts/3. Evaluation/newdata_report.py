@@ -436,6 +436,8 @@ def romo_section():
         note, upd, seed_note = runs.get("romo_note", ""), runs.get("updated", ""), runs.get("seed_note", "")
         if runs.get("interim_note"):
             interim = f"<p><b>First read.</b> {html.escape(runs['interim_note'])}</p>"
+        if runs.get("screen_note"):
+            interim += f"<p><b>First finished run.</b> {html.escape(runs['screen_note'])}</p>"
     return f"""
 <h2>In progress: pretraining on RoMo, then narrowing to mocap</h2>
 <p>RoMo-SMPL (CVPR 2026) is 813,931 in-the-wild video clips, about 1,230 hours, recovered as SMPL poses with GVHMR and organised by a three-level action taxonomy (54 categories). It is the same video-estimated kind of data as MotionMillion's MotionGV part, more strictly curated. The idea being tested (2026-11-25): pretrain on RoMo alone to learn a broad motion prior, then train the standard control recipe (curated AMASS + Nymeria) starting from those weights, and compare with the same recipe trained from scratch. The second stage is identical to the control run in every setting except its starting weights.</p>
