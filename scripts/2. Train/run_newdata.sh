@@ -36,6 +36,7 @@ for spec in "$@"; do
   # matched against .pt files in $DD and shard-only dataset dirs in $SH)
   base_arm="${arm%%+*}"; plus="${arm#*+}"; [ "$plus" = "$arm" ] && plus=""
   case "$base_arm" in
+    only)      DATA="" ;;   # no base set: use with +PREFIX_ ("only+ROMO_" = pretrain on RoMo alone, then CONTINUE_FROM_TAG it)
     curated)   DATA="$CURATED" ;;
     control)   DATA="$CURATED,$NYM" ;;
     treatment) [ -n "$NEW" ] || { echo "no new-data files in $DD" >&2; exit 1; }; DATA="$CURATED,$NYM,$NEW" ;;
@@ -46,9 +47,10 @@ for spec in "$@"; do
     for pre in $(echo "$plus" | tr ',' ' '); do
       ADD="$( { ls "$DD" | grep -E "^${pre}.*\.pt$" | sed 's/\.pt$//'; ls "$SH" 2>/dev/null | grep -E "^${pre}" | grep -v '\.lock$\|\.packing$'; } | sort -u | paste -sd, -)"
       [ -n "$ADD" ] || { echo "no datasets with prefix $pre" >&2; exit 1; }
-      DATA="$DATA,$ADD"
+      DATA="${DATA:+$DATA,}$ADD"
     done
   fi
+  [ -n "$DATA" ] || { echo "arm $arm selects no datasets" >&2; exit 1; }
   # FT-stage knobs (defaults = the recipe every run so far used). BASE_FROM=<tag> reuses another run's finished
   # base checkpoint (FT-only variants: FT_LR / FT_EPOCHS / FT_SEED / FT_SCHED), so the base is trained once.
   getk(){ echo "${extra:-}" | tr ' ' '\n' | grep "^$1=" | tail -1 | cut -d= -f2-; }
