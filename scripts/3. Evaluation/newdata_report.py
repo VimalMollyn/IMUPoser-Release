@@ -436,6 +436,8 @@ def romo_section():
         note, upd, seed_note = runs.get("romo_note", ""), runs.get("updated", ""), runs.get("seed_note", "")
         if runs.get("verdict_note"):
             interim = f"<p><b>Two-stage result so far.</b> {html.escape(runs['verdict_note'])}</p>"
+        if runs.get("method_note"):
+            interim += f"<p><b>Why this is not final.</b> {html.escape(runs['method_note'])}</p>"
         if runs.get("interim_note"):
             interim += f"<p>{html.escape(runs['interim_note'])}</p>"
         if runs.get("screen_note"):

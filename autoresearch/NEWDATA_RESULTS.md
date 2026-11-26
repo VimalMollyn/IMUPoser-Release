@@ -978,3 +978,19 @@ member diversity (members trained on different data-source mixtures/subsets).
 About 5 control epochs after RoMo pretraining already equals a fully trained control single checkpoint on IMUPoser and is ≈ 1° better on DIP; validation loss (dip_train) is 0.0277–0.0285 against 0.0308 for control and rises afterwards. The other 55 epochs at constant LR 3e-4 add nothing, and all four runs have their top-3 validation checkpoints in epochs 1–14, so the standing rule will average near-identical early checkpoints. `tools/keep_last.sh` now keeps real mid-training weights (every 10 epochs) on fig3.
 
 **Follow-up launched (local GPU0):** short annealed fine-tunes from the 15-epoch RoMo weights — `romo15_ft15_cos` (15 epochs, cosine 3e-4 → 3e-6), `romo15_ft30_cos` (30 epochs), `romo15_ft15_lr1e4` (15 epochs from 1e-4). Variant chosen on sel only.
+
+**Addendum (2026-11-26, 07:50 ET) — second two-stage result, a checkpointing gap, and the restart.**
+
+- **`romo_ctrl_l60_p2`** (15 RoMo epochs with pretrain seed 2 → unchanged control L60, seed 1, fig3) finished: standing-rule average **13.81 / 16.27 / 15.74**, single best (epoch 5) 13.77 / 16.38 / 15.82, in-run default eval 15.91. Its top-3 are epochs 5, 8 and 14. **No gain** (control band on report 14.40–17.12, median 15.2).
+- **Checkpointing gap.** On Lightning 2.6.5 `last.ckpt` is only rewritten when a top-3 checkpoint is, so the `traj_ep*.ckpt` files kept by `keep_last.sh` were md5-identical copies of the last top-3 file. The table row "after 20 epochs" above is really the epoch-14 checkpoint, and no late-epoch weights exist for any warm-started run (nor the final annealed weights of the first-pass cosine fine-tunes).
+- **Fix:** `KEEP_EPOCHS=5,10,…` in the trainer (`_KeepEpochs` callback → `traj_ep<N>.ckpt` = the actual weights after epoch N). Smoke-tested on fig3: `traj_ep3` equals the epoch-3 checkpoint's weights, `traj_ep1` differs.
+- **Restarts.** fig3 `romo_ctrl_l60` / `_s2` / `_s3` were stopped at epochs 50 / 32 / 30 (nothing further could be saved) and resumed in place from their `last.ckpt` (epochs 10 / 8 / 19) with `KEEP_EPOCHS` every 5. New `ctrl_l60t_fig3_s1` (control from scratch, seed 1, same setting) is the same-rule reference. Local `romo15_ft15_cos` resumed at epoch 13 and `romo15_ft30_cos` at epoch 20 with their final weights kept; `romo15_ft15_lr1e4` runs fresh. First-pass `romo15_ft15_cos`: best mid-anneal checkpoint (epoch 8) = 16.13 whole-set by the in-run eval.
+- **Same-rule comparison available today** (uniform average of each run's top-3 checkpoints only; sel / test8 / all / dip_test):
+
+| run | top-3 epochs | sel | test8 | all | dip_test |
+|---|---|---|---|---|---|
+| `romo5_ctrl_l60` | 45, 48, 50 | 13.95 | 16.16 | 15.68 | 23.38 |
+| `romo_ctrl_l60_p2` | 5, 8, 14 | 13.98 | 16.38 | 15.87 | 23.05 |
+| control fig3 seed 1 | 43, 47, 60 | 14.10 | 16.01 | 15.60 | 23.51 |
+
+RoMo-started and control runs are level on IMUPoser under one rule. The DIP edge is 0.1–0.5°, not 1°: averaging closes most of control's single-checkpoint gap (24.33 → 23.51).

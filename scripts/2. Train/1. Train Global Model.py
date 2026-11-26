@@ -145,6 +145,25 @@ class _Snapshot(pl.Callback):
 _snap = [int(x) for x in os.environ.get("SNAPSHOT_EPOCHS", "").split(",") if x.strip()]
 _callbacks = [checkpoint_callback] + ([_Snapshot(_snap, checkpoint_callback, checkpoint_path)] if _snap else [])
 
+
+# KEEP_EPOCHS="5,10,...,60": after epoch N (1-based) save the model's ACTUAL weights at that epoch to traj_epN.ckpt.
+# Neither existing mechanism does this: SNAPSHOT_EPOCHS copies the best-so-far checkpoint, and last.ckpt is only
+# rewritten when a top-3 checkpoint is (Lightning 2.6), so a warm-started run whose val loss bottoms out in the first
+# epochs keeps nothing from the rest of training (found 2026-11-26 on the RoMo -> control runs).
+class _KeepEpochs(pl.Callback):
+    def __init__(self, epochs, dirpath):
+        self.epochs, self.dirpath = set(epochs), Path(dirpath)
+
+    def on_train_epoch_end(self, trainer, pl_module):
+        n = trainer.current_epoch + 1
+        if n in self.epochs:
+            trainer.save_checkpoint(self.dirpath / f"traj_ep{n}.ckpt")
+            print(f"[keep] epoch {n}: weights at this epoch -> traj_ep{n}.ckpt", flush=True)
+
+_keep = [int(x) for x in os.environ.get("KEEP_EPOCHS", "").split(",") if x.strip()]
+if _keep:
+    _callbacks.append(_KeepEpochs(_keep, checkpoint_path))
+
 # NOTE: deterministic="warn" (not True): the bidirectional CuDNN LSTM backward has no
 # deterministic implementation, so deterministic=True raises at the first backward pass.
 # "warn" keeps the seeded run reproducible where possible and only warns on those ops.
