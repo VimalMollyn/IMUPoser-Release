@@ -1011,3 +1011,17 @@ RoMo-started and control runs are level on IMUPoser under one rule. The DIP edge
 | `ctrl_l60t_fig3_s1` single | 20 | 14.27 | 18.35 | 17.47 | 25.42 |
 
 At equal training time the RoMo start is ~1.1° ahead on test8 (and 3° on DIP) at epoch 20, but the RoMo-started runs are flat from epoch 20 to 30 (16.2–16.5) while control keeps improving to the end (finished control: 14.40–17.12; fig3 seed 1 = 15.66). Interim only; the final rule is chosen on sel when the runs finish.
+
+**Addendum (2026-11-26, 12:40 ET) — `romo15_ft15_lr1e4` (15 control epochs, cosine from 1e-4): no gain; fine-tunes folded into H5: not adopted.**
+
+- Solo, sel / test8 / all / dip_test: average of the real weights at epochs 5, 10, 15 (the sel-chosen variant) **13.55 / 16.71 / 16.03** / 23.28; top-3 average 13.59 / 16.82 / 16.13 / 23.30; top-3 + trajectory 13.57 / 16.76 / 16.07 / 23.29; best single (epoch 8) 13.64 / 16.94 / 16.23 / 23.47; final 13.78 / 16.90 / 16.23 / 23.45. The three short fine-tunes land at 16.64 / 16.66 / 16.71 on test8: schedule length and starting LR make no difference.
+- Folded into H5 as a sixth member X (sel SIP; H5 = 12.29):
+
+| X | +1 | +0.5 | +0.25 | split L60 vote | replace L60 |
+|---|---|---|---|---|---|
+| `romo15_ft15_cos` best single | 12.28 | 12.27 | 12.28 | 12.25 | 12.25 |
+| `romo15_ft30_cos` top-3 avg | 12.29 | 12.28 | 12.28 | 12.26 | 12.26 |
+| `romo15_ft15_lr1e4` trajectory avg | 12.25 | 12.25 | 12.27 | 12.23 | **12.21** |
+
+The sel-best configuration (low-LR fine-tune replacing the L60 control member) scores **14.15 on test8 and 13.73 on all**, against 13.83 / 13.50 for H5: the 0.08° sel gain does not transfer (the same sel-mirage pattern as §12). Headline unchanged.
+- Local GPU: `ctrl_l60t_local_s1` (control from scratch, seed 1, `KEEP_EPOCHS` every 5) started 12:32 ET as a second sample for choosing the averaging rule.
