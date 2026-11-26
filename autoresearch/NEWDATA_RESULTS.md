@@ -998,3 +998,16 @@ RoMo-started and control runs are level on IMUPoser under one rule. The DIP edge
 **Addendum (2026-11-26, 08:15 ET) — `romo15_ft15_cos` (RoMo15 weights → 15 control epochs, cosine 3e-4 → 3e-6): no gain.** sel / test8 / all / dip_test: best single (epoch 8, the sel-chosen variant) **13.68 / 16.64 / 16.01** / 23.33; final annealed weights 13.90 / 17.12 / 16.43 / 23.22; top-3 average 13.78 / 16.72 / 16.09 / 23.16; top-3 + final 13.81 / 16.78 / 16.14 / 23.15. Annealing left the final model worse than the mid-anneal best, so the head start does not become a better finish this way either.
 
 **Addendum (2026-11-26, 10:00 ET) — `romo15_ft30_cos` (the same with 30 control epochs): no gain, same as 15 epochs.** sel / test8 / all / dip_test: top-3 average (epochs 8, 10, 19; the sel-chosen variant) **13.66 / 16.66 / 16.02** / 23.11; best single (epoch 10) 13.81 / 16.81 / 16.17 / 23.18; final annealed weights 14.26 / 17.19 / 16.56 / 23.28; average of the real weights at epochs 20, 25, 30: 14.17 / 17.10 / 16.47 / 23.29; top-3 + those three 13.89 / 16.82 / 16.19 / 23.18. In both annealed fine-tunes the late weights are worse on IMUPoser than the early validation-best ones, i.e. more control training after the RoMo start moves the model away from, not toward, the collected dataset.
+
+**Addendum (2026-11-26, 11:30 ET) — interim trajectory read with real weights (runs at epoch 20–30 of 60).** Uniform averages of `traj_ep<N>.ckpt`; sel / test8 / all / dip_test:
+
+| run | epochs averaged | sel | test8 | all | dip_test |
+|---|---|---|---|---|---|
+| `romo_ctrl_l60_s2` | 10, 15, 20 | 13.35 | 16.17 | 15.56 | 23.50 |
+| `ctrl_l60t_fig3_s1` (control) | 10, 15, 20 | 13.90 | 17.28 | 16.56 | 26.59 |
+| `romo_ctrl_l60` | 15, 20, 25, 30 | 13.90 | 16.46 | 15.91 | 23.48 |
+| `romo_ctrl_l60_s3` | 20, 25, 30 | 13.80 | 16.37 | 15.82 | 23.49 |
+| `romo_ctrl_l60` single | 30 | 14.12 | 17.38 | 16.68 | 24.06 |
+| `ctrl_l60t_fig3_s1` single | 20 | 14.27 | 18.35 | 17.47 | 25.42 |
+
+At equal training time the RoMo start is ~1.1° ahead on test8 (and 3° on DIP) at epoch 20, but the RoMo-started runs are flat from epoch 20 to 30 (16.2–16.5) while control keeps improving to the end (finished control: 14.40–17.12; fig3 seed 1 = 15.66). Interim only; the final rule is chosen on sel when the runs finish.
