@@ -1025,3 +1025,18 @@ At equal training time the RoMo start is ~1.1° ahead on test8 (and 3° on DIP) 
 
 The sel-best configuration (low-LR fine-tune replacing the L60 control member) scores **14.15 on test8 and 13.73 on all**, against 13.83 / 13.50 for H5: the 0.08° sel gain does not transfer (the same sel-mirage pattern as §12). Headline unchanged.
 - Local GPU: `ctrl_l60t_local_s1` (control from scratch, seed 1, `KEEP_EPOCHS` every 5) started 12:32 ET as a second sample for choosing the averaging rule.
+
+**Addendum (2026-11-26, 17:10 ET) — `romo_ctrl_l60` finished with real weights for the whole control stage: no gain.** sel / test8 / all / dip_test:
+
+| variant | sel | test8 | all | dip_test |
+|---|---|---|---|---|
+| top-3 + traj 15–60 (sel-chosen) | **13.91** | **16.26** | **15.75** | 23.27 |
+| traj 15–60 (10 points) | 14.01 | 16.39 | 15.88 | 23.46 |
+| traj 30–60 | 14.13 | 16.65 | 16.11 | 23.53 |
+| traj 45–60 | 14.23 | 16.73 | 16.19 | 23.36 |
+| top-3 (epochs 6, 13, 14) | 14.00 | 16.66 | 16.09 | 22.79 |
+| standing rule | 14.02 | 16.63 | 16.07 | — |
+| best single (epoch 14) | 14.23 | 16.84 | 16.28 | — |
+| epoch 60 single | 14.56 | 17.21 | 16.64 | 23.50 |
+
+Trajectory averaging helps a RoMo-started run by only ~0.3° and the late weights are worse than the early ones, so the checkpointing gap was not hiding a gain. Control: 14.40–17.12 on test8 (fig3 seed 1 = 15.66). New runs on fig3: `romo_nym_l60` (RoMo15 → Nymeria only, GPU2, started 16:47 ET), `nym_l60_fig3` (Nymeria-only reference, GPU4 after `ctrl_l60t_fig3_s1`), `ctrl_l60t_fig3_s2` (control seed 2 with `KEEP_EPOCHS`, GPU1 after `romo_ctrl_l60_s3`).
