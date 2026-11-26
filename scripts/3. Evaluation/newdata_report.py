@@ -434,8 +434,10 @@ def romo_section():
                       f"<td><span class='chip {chip.get(r['status'], 'wait')}'>{html.escape(r['status'])}</span></td>"
                       f"<td class='num'>{f(r.get('sel'))}</td><td class='num'><b>{f(r.get('test8'))}</b></td><td class='num'>{f(r.get('all'))}</td><td class='muted'>{html.escape(r.get('note', ''))}</td></tr>")
         note, upd, seed_note = runs.get("romo_note", ""), runs.get("updated", ""), runs.get("seed_note", "")
+        if runs.get("verdict_note"):
+            interim = f"<p><b>Two-stage result so far.</b> {html.escape(runs['verdict_note'])}</p>"
         if runs.get("interim_note"):
-            interim = f"<p>{html.escape(runs['interim_note'])}</p>"
+            interim += f"<p>{html.escape(runs['interim_note'])}</p>"
         if runs.get("screen_note"):
             interim += f"<p>{html.escape(runs['screen_note'])}</p>"
     return f"""

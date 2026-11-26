@@ -953,3 +953,28 @@ member diversity (members trained on different data-source mixtures/subsets).
 **23:00 ET — `ctrl_s20_fig3` (same-machine S20 control anchor): 17.42 whole-set**, inside the local band 17.03–17.74 → fig3 and local agree at S20. Against it: all-RoMo mix +0.71 (18.13), DIP-like RoMo mix −0.01 (17.41, neutral). Jitter 170 (control) vs 279 / 268 (RoMo mixes).
 
 **23:23 ET — `ctrl_l60_fig3_s1` (fig3 control baseline, seed 1, batch 128 × 2):** early-SWA **13.89 / 15.66 / 15.28** (sel / test8 / all), single best checkpoint 14.48 / 16.86 / 16.35. Inside the local control band → the control reference is now four runs, report **14.40 / 14.77 / 15.66 / 17.12** (median 15.2). Same seed as local seed 1 but 1.26° worse on report, i.e. the seed does not pin the outcome across machines. Scored on fig3 with `tools/score_run.sh` (same averaging rule and eval settings as local). `romo_ctrl_l60_s3` auto-started on the freed GPU at 23:23 ET.
+
+## 21. RoMo → control, first two-stage results (2026-11-26, 01:15 ET)
+
+**`romo5_ctrl_l60` (5 RoMo epochs → unchanged local control L60 recipe, seed 1): no gain.** Early-SWA by the standing rule **14.59 / 16.34 / 15.96** (sel / test8 / all); paired control seed 1 13.04 / 14.40 / 14.11; control band on report 14.40 / 14.77 / 15.66 / 17.12. Single best checkpoint (epoch 48) 14.05 / 16.22 / 15.75 ≈ control single best (fig3: 14.48 / 16.86 / 16.35).
+
+**Fold into H5 (sel / test8; H5 = 12.29 / 13.83):** + avg 12.50 / 14.07 · + avg at ½ 12.39 / 13.95 · + best 12.38 / 14.05 · + best at ½ 12.33 / 13.94 · swap L60 for avg 12.51 / 14.12 · swap for best 12.37 · mean(L60, avg) 12.38. Every variant is worse on sel (and on report) → not added; headline unchanged.
+
+**Why averaging gained nothing — a property of the snapshot rule.** `SNAPSHOT_EPOCHS` copies the *best-so-far* checkpoint at epoch N, not the weights at epoch N. A from-scratch control run keeps improving through epoch 30, so its three snapshots are three different epochs (7 / 18 / 29). A warm-started run reaches its best validation loss within a few epochs: here snap_ep10 = snap_ep20 = the epoch-8 checkpoint and snap_ep30 = snap_ep40 = epoch 28, so the "six-member" average was {8, 8, 28, 45, 48, 50}.
+
+**What the RoMo start does give: a head start.** The epoch-8 checkpoint alone scores 14.30 / 17.61 / 16.90, against 15.31 / 19.33 / 18.47 (epoch 7) and 14.35 / 18.19 / 17.37 (epoch 18) for control seed 2.
+
+**Early read of the 15-epoch-pretrain stage-2 runs on fig3 (still training), single best-val checkpoints (sel / test8 / all / dip_test):**
+
+| checkpoint | sel | test8 | all | dip_test |
+|---|---|---|---|---|
+| `romo_ctrl_l60_p2`, epoch 5 | 13.77 | 16.38 | 15.82 | 23.27 |
+| `romo_ctrl_l60`, epoch 6 | 14.27 | 17.15 | 16.53 | 23.32 |
+| `romo_ctrl_l60_s2`, epoch 6 | 13.45 | 16.30 | 15.69 | 23.14 |
+| `romo_ctrl_l60_p2`, after 20 epochs | 14.26 | 16.57 | 16.08 | 23.54 |
+| control fig3, single best (epoch 43) | 14.48 | 16.86 | 16.35 | 24.33 |
+| control fig3, early-SWA | 13.89 | 15.66 | 15.28 | 24.05 |
+
+About 5 control epochs after RoMo pretraining already equals a fully trained control single checkpoint on IMUPoser and is ≈ 1° better on DIP; validation loss (dip_train) is 0.0277–0.0285 against 0.0308 for control and rises afterwards. The other 55 epochs at constant LR 3e-4 add nothing, and all four runs have their top-3 validation checkpoints in epochs 1–14, so the standing rule will average near-identical early checkpoints. `tools/keep_last.sh` now keeps real mid-training weights (every 10 epochs) on fig3.
+
+**Follow-up launched (local GPU0):** short annealed fine-tunes from the 15-epoch RoMo weights — `romo15_ft15_cos` (15 epochs, cosine 3e-4 → 3e-6), `romo15_ft30_cos` (30 epochs), `romo15_ft15_lr1e4` (15 epochs from 1e-4). Variant chosen on sel only.
