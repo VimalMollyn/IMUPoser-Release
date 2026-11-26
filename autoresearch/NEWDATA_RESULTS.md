@@ -994,3 +994,5 @@ About 5 control epochs after RoMo pretraining already equals a fully trained con
 | control fig3 seed 1 | 43, 47, 60 | 14.10 | 16.01 | 15.60 | 23.51 |
 
 RoMo-started and control runs are level on IMUPoser under one rule. The DIP edge is 0.1–0.5°, not 1°: averaging closes most of control's single-checkpoint gap (24.33 → 23.51).
+
+**Addendum (2026-11-26, 08:15 ET) — `romo15_ft15_cos` (RoMo15 weights → 15 control epochs, cosine 3e-4 → 3e-6): no gain.** sel / test8 / all / dip_test: best single (epoch 8, the sel-chosen variant) **13.68 / 16.64 / 16.01** / 23.33; final annealed weights 13.90 / 17.12 / 16.43 / 23.22; top-3 average 13.78 / 16.72 / 16.09 / 23.16; top-3 + final 13.81 / 16.78 / 16.14 / 23.15. Annealing left the final model worse than the mid-anneal best, so the head start does not become a better finish this way either.
