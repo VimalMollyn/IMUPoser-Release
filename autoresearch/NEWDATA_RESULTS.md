@@ -1042,3 +1042,20 @@ The sel-best configuration (low-LR fine-tune replacing the L60 control member) s
 Trajectory averaging helps a RoMo-started run by only ~0.3° and the late weights are worse than the early ones, so the checkpointing gap was not hiding a gain. Control: 14.40–17.12 on test8 (fig3 seed 1 = 15.66). New runs on fig3: `romo_nym_l60` (RoMo15 → Nymeria only, GPU2, started 16:47 ET), `nym_l60_fig3` (Nymeria-only reference, GPU4 after `ctrl_l60t_fig3_s1`), `ctrl_l60t_fig3_s2` (control seed 2 with `KEEP_EPOCHS`, GPU1 after `romo_ctrl_l60_s3`).
 
 **Addendum (2026-11-26, 17:35 ET) — `mix_romo_l20` (control + all RoMo in one stage, L, 20 epochs): no gain.** sel / test8 / all / dip_test: snapshots 5/10/15 + top-3 (the sel-chosen variant) **13.82 / 17.20 / 16.47** / 23.23; top-3 (epochs 15, 18, 20) 13.98 / 16.88 / 16.26 / 23.04; best single (epoch 20) 14.42 / 16.90 / 16.36 / 23.63; the epoch-9 checkpoint 14.15 / 16.76 / 16.20 / 23.62. The run is flat on IMUPoser from epoch 9 to 20 although its DIP validation loss kept falling (0.0303 → 0.0290), so it is not extended (99 min/epoch). Across today's runs, DIP validation loss and DIP test improve with RoMo while IMUPoser does not. GPU5 now runs `ctrl_l60t_fig3_s4` (control seed 4, `KEEP_EPOCHS` every 5). Note for seed selection: the four finished control runs rank identically on sel and test8 (13.04/14.40, 13.12/14.77, 13.89/15.66, 14.20/17.12).
+
+**Addendum (2026-11-26, 18:15 ET) — like-for-like verdict: control from scratch beats RoMo → control by ~1° once both are averaged the same way.** `ctrl_l60t_fig3_s1` (control, seed 1, fig3 RTX 2080 Ti, real weights every 5 epochs) against `romo_ctrl_l60` (same machine, seed and settings, started from RoMo15); sel / test8 / all / dip_test:
+
+| variant | control from scratch | RoMo15 → control |
+|---|---|---|
+| standing rule (snap 10/20/30 + top-3) | **12.87 / 15.01 / 14.55** | 14.02 / 16.63 / 16.07 |
+| traj 15–60 | 13.03 / 15.37 / 14.86 / 24.10 | 14.01 / 16.39 / 15.88 / 23.46 |
+| top-3 + traj 15–60 | 13.08 / 15.31 / 14.83 / 23.93 | 13.91 / 16.26 / 15.75 / 23.27 |
+| traj 30–60 | 13.52 / 15.94 / 15.42 / 23.90 | 14.13 / 16.65 / 16.11 / 23.53 |
+| traj 45–60 | 13.97 / 16.44 / 15.91 / 23.98 | 14.23 / 16.73 / 16.19 / 23.36 |
+| top-3 | 14.07 / 16.27 / 15.80 / 23.55 | 14.00 / 16.66 / 16.09 / 22.79 |
+| best single | 14.25 / 16.53 / 16.04 | 14.23 / 16.84 / 16.28 |
+| epoch 60 single | 15.26 / 18.20 / 17.57 / 24.73 | 14.56 / 17.21 / 16.64 / 23.50 |
+
+- The RoMo start gives better **single** weights (≈1° at epoch 60) and a small DIP edge, but its trajectory is short (the model barely moves after the first epochs), so averaging adds ≈0.3°; control's long trajectory gains 1.5°+ from averaging and ends ≈1° ahead on test8.
+- For control, the earlier the averaged span starts, the better (45–60: 16.44; 30–60: 15.94; 15–60: 15.37; standing rule reaching back to epoch 8: 15.01). Spans from epoch 5 / 10 are being scored; rule to be chosen on sel across several control runs (`ctrl_l60t_local_s1`, `ctrl_l60t_fig3_s2`, `ctrl_l60t_fig3_s4` in progress).
+- Control band on test8 is now 14.40 / 14.77 / 15.01 / 15.66 / 17.12. This run has the best sel of any single L60 model (12.87 vs 13.04 for H5's member) but a worse test8 (15.01 vs 14.40).
