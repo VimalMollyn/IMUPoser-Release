@@ -11,6 +11,6 @@ while read -r pool gain iters; do
   else args=(--iters "$iters" --pool "$pool" --gain "$gain"); lab="pool=$pool gain=$gain iters=$iters"; fi
   echo "===== H5 selfcal | $sp | $lab" >> "$out"
   GEN_STEPS=8 TF_EVAL_WINDOW=125 TF_EVAL_STRIDE=31 CUDA_VISIBLE_DEVICES="$gpu" IMUPOSER_25FPS_DIR="$DD" uv run python "scripts/3. Evaluation/selfcal_eval.py" \
-    --data "$sp.pt" --combo lw_rw_rp --members "$H5" "${args[@]}" ${mj:+--mount_json "$mj"} --device 0 2>&1 | grep -E "^iter|SELFCAL|Error|Traceback" >> "$out"
+    --data "$sp.pt" --combo lw_rw_rp --members "$H5" "${args[@]}" ${mj:+--mount_json "$mj"} ${SAVE_PT:+--save_pt "$SAVE_PT"} --device 0 2>&1 | grep -E "^iter|^== |^  SIP|wrote|SELFCAL|Error|Traceback" >> "$out"
 done <<< "$SPECS"
 echo "H5 SELFCAL DONE" >> "$out"

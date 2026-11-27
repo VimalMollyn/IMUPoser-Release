@@ -1,10 +1,10 @@
 {
- "updated": "2026-11-27, 05:40 ET",
+ "updated": "2026-11-27, 06:40 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.67°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
-  "Estimating those offsets without ground truth and undoing them lowers the ensemble's error on the report participants from 13.83° to 12.67° (whole dataset 13.50° to 12.50°). The method: run the ensemble, find for each sensor the one rotation that best maps its readings onto the bone orientation the ensemble predicts over all of a participant's recordings, apply it, and repeat once. The settings (pooling per participant, two rounds) were chosen on the two selection participants, where the score goes from 12.29° to 11.87°, and then run once on the report participants.",
-  "With offsets fitted from the ground truth the ensemble would reach 11.99°, so about 60 % of what there is to gain is recovered so far. A network trained to estimate the offset directly is training now."
+  "Estimating those offsets without ground truth and undoing them lowers the ensemble's error on the report participants from 13.83° to 12.67°, and its mesh error from 8.11 cm to 7.40 cm (whole dataset: 13.50° to 12.50°, 7.33 cm). The method: run the ensemble, find for each sensor the one rotation that best maps its readings onto the bone orientation the ensemble predicts over all of a participant's recordings, apply it, and repeat once. The settings (pooling per participant, two rounds) were chosen on the two selection participants, where the score goes from 12.29° to 11.87°, and then run once on the report participants.",
+  "With offsets fitted from the ground truth the ensemble would reach 11.99°, so about 60 % of what there is to gain is recovered so far. Because the method pools all of a participant's recordings, it is a calibration per wearer done after recording, not something a single 5-second window can do. A network trained to estimate the offset directly is training now."
  ],
  "tables": [
   {
@@ -104,7 +104,7 @@
      "11.24"
     ]
    ],
-   "caption": "The two ceiling rows use the ground truth and only show how much there is to gain. The self-calibrated rows do not. On the selection participants more rounds do not help (11.95, 11.87, 11.88, then slowly back to 11.99 by round 8) and a doubled step diverges. Whole dataset, same settings: 13.50 to 12.50."
+   "caption": "The two ceiling rows use the ground truth and only show how much there is to gain. The self-calibrated rows do not. On the selection participants more rounds do not help (11.95, 11.87, 11.88, then slowly back to 11.99 by round 8), a doubled step diverges, and a per-recording refinement after the two rounds gives 11.84, too small a change to adopt. Calibrating the wrists alone gives 11.93 and the pocket alone 12.18, so both matter. Whole dataset, chosen settings: 13.50 to 12.50."
   },
   {
    "title": "The same damage reproduced on clean synthetic data (large model, SIP °)",
@@ -160,7 +160,7 @@
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "fig3, started 05:02 ET, about 1 h"
+   "note": "fig3, started 05:02 ET; slowed by sharing its GPU, finishes about 07:00 ET"
   },
   {
    "tag": "mountnet_v1",
@@ -169,26 +169,25 @@
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "fig3, started 05:17 ET, about 2 h; at step 2,000 on held-out synthetic data it recovers the pocket offset from 29° to 9° and the right wrist from 27° to 16°"
+   "note": "fig3, started 05:17 ET, finishes about 07:10 ET; on held-out synthetic data with offsets of 27 to 29° its per-recording error is down to 15° (left wrist), 13° (right wrist) and 7° (pocket)"
   },
   {
    "tag": "mountonly_s20",
    "what": "Simulated mounting offsets with the old world-side augmentation turned down from 7° to about 2° per axis",
-   "status": "queued",
+   "status": "running",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "starts when the RoMo physics processing ends, about 06:30 ET"
+   "note": "fig3, started 06:35 ET, about 1 h"
   },
   {
    "tag": "ctrl_s20_rep",
    "what": "Exact repeat of the control small-model run, to measure how much one such run varies",
-   "status": "queued",
+   "status": "running",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "starts about 06:30 ET"
+   "note": "fig3, started 06:35 ET, about 1 h"
   }
- ],
- "headline": "Best zero-shot on the IMUPoser dataset, no fine-tune: SIP 12.67° on the report split (participants 3-10), with the five-model ensemble plus self-calibration of sensor mounting: three constant rotations per participant, estimated from the IMU data and the ensemble's own predictions, with no ground truth. Selection split 11.87°, whole dataset 12.50°. New on 27 November; mesh error and the other metrics follow."
+ ]
 }

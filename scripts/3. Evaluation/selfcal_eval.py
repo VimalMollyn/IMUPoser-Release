@@ -160,6 +160,8 @@ def main():
             mag = {s: float(np.mean([float(ang(D[i][s], torch.eye(3))) for i in range(N)])) for s in cal_slots}
             line += "   | offset estimate vs ground-truth fit (deg): " + "  ".join(f"{SLOT_NAME[s]} {e[s]:.1f} (|D| {mag[s]:.1f})" for s in cal_slots)
         print(line + f"   ({time.time() - t0:.0f}s)", flush=True)
+        if it == a.iters:
+            OF.fmt(acc, f"FINAL after {a.iters} rounds")
         if it < a.iters:
             mode, _, lam = sched[it].partition("@")
             Dn = []
