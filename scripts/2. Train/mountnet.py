@@ -105,7 +105,7 @@ class MountNet(nn.Module):
 
 class Windows(torch.utils.data.Dataset):
     """Random-offset training windows from the control shards (orientation from FK of the stored pose)."""
-    def __init__(self, names, sigma, stride=62, calib=0.05, ori_noise=0.02, acc_noise=0.3):
+    def __init__(self, names, sigma, stride=62, calib=0.05, ori_noise=0.02, acc_noise=0.3, real=None):
         self.stores = [ShardStore(SH / n) for n in names]
         idx = []
         for si, st in enumerate(self.stores):
@@ -114,7 +114,7 @@ class Windows(torch.utils.data.Dataset):
                 idx += [(si, off + s) for s in range(0, L - W + 1, stride)]
                 off += L
         self.idx = np.array(idx, dtype=np.int64)
-        self.sigma, self.calib, self.ori_noise, self.acc_noise = sigma, calib, ori_noise, acc_noise
+        self.sigma, self.calib, self.ori_noise, self.acc_noise, self.real = sigma, calib, ori_noise, acc_noise, real or {}
         print(f"[mountnet] {len(names)} datasets, {len(self.idx)} windows ({sum(s.n_frames for s in self.stores) / FPS / 3600:.1f} h)", flush=True)
 
     def __len__(self):
@@ -125,11 +125,14 @@ class Windows(torch.utils.data.Dataset):
         st = self.stores[si]
         acc = st.read("acc", int(s), W)[:, SLOTS].clamp(-150, 150) / ACC_SCALE
         ori = bone_global(st.read("pose_aa", int(s), W))
-        return corrupt(acc, ori, self.sigma, self.calib, self.ori_noise, self.acc_noise)
+        return corrupt(acc, ori, self.sigma, self.calib, self.ori_noise, self.acc_noise, **self.real)
 
 
-def corrupt(acc, ori, sigma, calib=0.05, ori_noise=0.02, acc_noise=0.3, gen=None):
-    """acc (T,S,3) scaled, ori (T,S,3,3) bone-aligned -> (acc, raw ori, C) with bone = raw C."""
+def corrupt(acc, ori, sigma, calib=0.05, ori_noise=0.02, acc_noise=0.3, gen=None, lf=0.0, acc_bias=0.0, acc_gain=0.0):
+    """acc (T,S,3) scaled, ori (T,S,3,3) bone-aligned -> (acc, raw ori, C) with bone = raw C.
+    lf: slow sensor-frame wobble (rad, per-axis amplitude std of two random sinusoids at 0.05-0.6 Hz), the soft-tissue /
+    drift error real sensors keep after their constant offset is removed (5-8 deg on the IMUPoser and PRISM recordings);
+    acc_bias (m/s^2) and acc_gain (fraction): constant accelerometer bias and scale error per sensor and window."""
     S = ori.shape[1]
     rn = lambda *shape: torch.randn(*shape, generator=gen)
     th = (torch.rand(1, generator=gen) * 2 * pymath.pi).item()                      # heading
@@ -139,6 +142,17 @@ def corrupt(acc, ori, sigma, calib=0.05, ori_noise=0.02, acc_noise=0.3, gen=None
         ori = rotvec_to_mat(rn(S, 3) * calib).unsqueeze(0) @ ori                    # small world-side error
     if ori_noise > 0:
         ori = ori @ rotvec_to_mat(rn(ori.shape[0], S, 3) * ori_noise)               # per-frame sensor noise
+    if lf > 0:
+        t = torch.arange(ori.shape[0]).view(-1, 1, 1) / FPS
+        w = torch.zeros(ori.shape[0], S, 3)
+        for _ in range(2):
+            f = 0.05 + 0.55 * torch.rand(1, S, 1, generator=gen); ph = 2 * pymath.pi * torch.rand(1, S, 3, generator=gen)
+            w = w + rn(1, S, 3) * lf * torch.sin(2 * pymath.pi * f * t + ph)
+        ori = ori @ rotvec_to_mat(w)
+    if acc_gain > 0:
+        acc = acc * (1 + rn(1, S, 3) * acc_gain)
+    if acc_bias > 0:
+        acc = acc + rn(1, S, 3) * (acc_bias / ACC_SCALE)
     Rm = rotvec_to_mat(rn(S, 3) * torch.as_tensor(sigma).view(-1, 1))               # mounting offset: raw = bone Rm
     raw = ori @ Rm.unsqueeze(0)
     if acc_noise > 0:
@@ -203,13 +217,13 @@ def train(a):
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     names = [n for n in CURATED if (SH / n / "meta.json").exists()] + sorted(p.name for p in SH.glob("Nymeria_*") if (p / "meta.json").exists())
     sigma = [float(x) for x in a.sigma.split(",")]
-    ds = Windows(names, sigma)
+    ds = Windows(names, sigma, real=dict(lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain))
     dl = torch.utils.data.DataLoader(ds, batch_size=a.bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=True)
     model = MountNet(a.d, a.heads, a.layers, a.ff).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.steps, pct_start=0.05)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    cfg = dict(d=a.d, heads=a.heads, layers=a.layers, ff=a.ff, sigma=sigma)
+    cfg = dict(d=a.d, heads=a.heads, layers=a.layers, ff=a.ff, sigma=sigma, lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain)
     step, t0, run = 0, time.time(), [0.0, 0.0, 0]
     print(f"[mountnet] {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params, sigma {sigma} rad/axis, {a.steps} steps of {a.bs}", flush=True)
     while step < a.steps:
@@ -279,6 +293,7 @@ if __name__ == "__main__":
     t.add_argument("--out", required=True); t.add_argument("--steps", type=int, default=30000); t.add_argument("--bs", type=int, default=256)
     t.add_argument("--lr", type=float, default=3e-4); t.add_argument("--sigma", default="0.30,0.30,0.30", help="per-axis std (rad) of the offset for lw,rw,rp")
     t.add_argument("--d", type=int, default=256); t.add_argument("--heads", type=int, default=4); t.add_argument("--layers", type=int, default=4); t.add_argument("--ff", type=int, default=1024)
+    t.add_argument("--lf", type=float, default=0.0); t.add_argument("--acc_bias", type=float, default=0.0); t.add_argument("--acc_gain", type=float, default=0.0)
     t.add_argument("--workers", type=int, default=12); t.add_argument("--seed", type=int, default=1)
     t.add_argument("--val", default="prism_virtual.pt"); t.add_argument("--val_every", type=int, default=2000); t.add_argument("--log_every", type=int, default=500)
     p = sub.add_parser("apply")
