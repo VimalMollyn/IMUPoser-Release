@@ -8,6 +8,8 @@ and the rewards themselves, computed on the same predictions:
   pck@k      fraction of joints within k cm      exp      exp(-E / tau), E = mean Huber_delta(distance)
   taihri     lam * exp + (1 - lam) * pck@kappa   imu deg  mean angle between the predicted global orientation of the
                                                           device-carrying bones (full pose, root included) and the measured one
+  motion     mean joint speed of the prediction divided by that of the labels (1 = as much movement as the labels;
+             below 1 = a damped, hedged prediction)
   python eval_reward_tune.py --ckpts "base=<ckpt> pck_rl=<ckpt> ..." --files "<dir>/dip_test.pt <dir>/imuposer_test8.pt" --out <json>"""
 import argparse, json, os
 from pathlib import Path
@@ -37,13 +39,15 @@ def main():
         data = torch.load(f, weights_only=False); fn = Path(f).stem
         accs = [d.view(-1, 6, 3)[:, :5].float() for d in data["acc"]]; oris = [d.view(-1, 6, 3, 3)[:, :5].float() for d in data["ori"]]
         gts = [d.view(-1, 24, 3, 3).float() for d in data["pose"]]
-        gtj = []; gjit = 0.0; gn = 0
+        gtj = []; gjit = 0.0; gn = 0; gspd = 0.0; gsn = 0
         with torch.no_grad():
             for gt in gts:                                   # label joints once
                 t = gt.to(dev).clone(); t[:, IGNORED] = I3; gg, jg = bm.forward_kinematics(t)[:2]; gtj.append((gg, jg))
+                if len(jg) > 1: gspd += float(((jg[1:] - jg[:-1]) * FPS).norm(dim=-1).mean(1).sum()); gsn += len(jg) - 1
                 if len(jg) > 3: gjit += float(((jg[3:] - 3 * jg[2:-1] + 3 * jg[1:-2] - jg[:-3]) * FPS ** 3).norm(dim=-1).mean(1).sum()) / 100; gn += len(jg) - 3
         print(f"\n===== {fn}: {len(gts)} recordings, {sum(len(g) for g in gts)} frames; label jitter {gjit / max(gn, 1):.2f}")
-        print(f"{'model':22s} dev  joint cm    SIP  angle  jitter  pck@5 pck@10    exp taihri  imu deg")
+        gspd /= max(gsn, 1)
+        print(f"{'model':22s} dev  joint cm    SIP  angle  jitter  pck@5 pck@10    exp taihri  imu deg  motion")
         for kv in a.ckpts.split():
             name, path = kv.split("=", 1)
             model = get_model(config); sd = torch.load(path, map_location="cpu", weights_only=False)["state_dict"]
@@ -51,7 +55,7 @@ def main():
             per = {}
             with torch.no_grad():
                 for cid in COMBOS:
-                    idx = amass_combos[cid]; S = dict(je=0.0, sip=0.0, ang=0.0, jit=0.0, p5=0.0, p10=0.0, ex=0.0, imu=0.0, n=0, nj=0)
+                    idx = amass_combos[cid]; S = dict(je=0.0, sip=0.0, ang=0.0, jit=0.0, p5=0.0, p10=0.0, ex=0.0, imu=0.0, spd=0.0, n=0, nj=0, ns=0)
                     for acc, ori, gt, (gg, jg) in zip(accs, oris, gts, gtj):
                         n = len(acc); ca = torch.zeros_like(acc); co = torch.zeros_like(ori); ca[:, idx] = acc[:, idx] / config.acc_scale; co[:, idx] = ori[:, idx]
                         inp = torch.cat([ca.reshape(n, -1), co.reshape(n, -1)], 1).to(dev)
@@ -63,13 +67,14 @@ def main():
                         S["je"] += float(d.mean(1).sum()) * 100; S["sip"] += float(g[:, SIP].mean(1).sum()); S["ang"] += float(g.mean(1).sum())
                         S["p5"] += float((d < 0.05).float().mean(1).sum()); S["p10"] += float((d < a.kappa).float().mean(1).sum())
                         E = torch.where(d <= a.delta, 0.5 * d * d, a.delta * (d - 0.5 * a.delta)).mean(1); S["ex"] += float(torch.exp(-E / a.tau).sum()); S["n"] += n
+                        if n > 1: S["spd"] += float(((jp[1:] - jp[:-1]) * FPS).norm(dim=-1).mean(1).sum()); S["ns"] += n - 1
                         if n > 3: S["jit"] += float(((jp[3:] - 3 * jp[2:-1] + 3 * jp[1:-2] - jp[:-3]) * FPS ** 3).norm(dim=-1).mean(1).sum()) / 100; S["nj"] += n - 3
-                    per[cid] = {k: S[k] / S["n"] for k in ("je", "sip", "ang", "p5", "p10", "ex", "imu")} | {"jit": S["jit"] / max(S["nj"], 1)}
+                    per[cid] = {k: S[k] / S["n"] for k in ("je", "sip", "ang", "p5", "p10", "ex", "imu")} | {"jit": S["jit"] / max(S["nj"], 1), "motion": S["spd"] / max(S["ns"], 1) / max(gspd, 1e-9)}
                     per[cid]["taihri"] = a.lam * per[cid]["ex"] + (1 - a.lam) * per[cid]["p10"]
             res.setdefault(fn, {})[name] = per
             for k in (1, 2, 3):
                 cs = [c for c in COMBOS if len(amass_combos[c]) == k]; m = {q: sum(per[c][q] for c in cs) / len(cs) for q in per[cs[0]]}
-                print(f"{name:22s}  {k}   {m['je']:7.3f} {m['sip']:6.2f} {m['ang']:6.2f} {m['jit']:7.2f} {m['p5']:6.3f} {m['p10']:6.3f} {m['ex']:6.3f} {m['taihri']:6.3f} {m['imu']:7.2f}", flush=True)
+                print(f"{name:22s}  {k}   {m['je']:7.3f} {m['sip']:6.2f} {m['ang']:6.2f} {m['jit']:7.2f} {m['p5']:6.3f} {m['p10']:6.3f} {m['ex']:6.3f} {m['taihri']:6.3f} {m['imu']:7.2f} {m['motion']:7.3f}", flush=True)
             if a.out: json.dump(res, open(a.out, "w"))
     print("EVAL DONE")
 
