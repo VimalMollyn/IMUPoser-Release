@@ -1104,3 +1104,18 @@ Trajectory averaging helps a RoMo-started run by only ~0.3° and the late weight
 **Status.** Full run over all 359 RoMo shards started 2026-11-26 20:05 ET on fig3 GPUs 1 and 5 (the two extra control seeds `ctrl_l60t_fig3_s2` / `_s4` were stopped for it); GPUs 2–4 join as their runs end. Next: S20 screen `control + ROMOPHYS_` against `control +` the same clips from kinematic RoMo (references: control 17.42, control + all RoMo 18.13, control + DIP-like RoMo 17.41).
 
 **EveryWear / Ego-Elec** (arXiv 2512.21209; phone + watch + earbuds + camera glasses, 9 h, 56 daily activities, mocap ground truth) would be real-sensor data in exactly our device set, but as of 2026-11-26 the dataset is not released (project page has no link; the GitHub README lists "Release dataset" as an open to-do).
+
+**Addendum (2026-11-26, 20:35 ET) — PRISM (GRIP, CVPR 2026) downloaded; real Apple Watch vs mocap-derived signals.** Raw `PRISM.zip` (3.7 GB) and `prism_preprocessed.zip` (4.8 GB) are on fig3 under `/mnt/mx500-2/vimal_imuposer/datasets/` (`PRISM/data/PRISM/<subj>/<take>.pkl`, `GRIP/data/preprocessed/`), with both repos and GRIP's pretrained models. 150 takes, 6 subjects, 100 fps, ≈3.5 h (walking 23 takes, stepping 18, jogging 15, balancing 14, sitting 13, sports 20, ...): SMPL pose + betas + translation, real IMU at 8 sites (wrists = Apple Watch; head, pelvis, knees, feet), pressure insoles, Aria SLAM head trajectory. No thigh / pocket sensor.
+
+`physimu/prism_probe.py` — the dataset's own mocap-derived sensor signal (`imu_gt`) against the real sensor (`imu`, filtered, world frame), frames with synthesized watch data excluded, at our 25 fps format:
+
+| site | takes | acc corr | acc RMSE (m/s²) | \|acc\| median real / mocap | orientation offset (°) |
+|---|---|---|---|---|---|
+| L wrist (Apple Watch) | 125 | 0.972 | 1.23 | 4.02 / 4.09 | 19.6 |
+| R wrist (Apple Watch) | 57 | 0.959 | 1.79 | 3.70 / 3.85 | 21.9 |
+| head | 150 | 0.986 | 0.38 | 1.64 / 1.63 | 12.0 |
+| pelvis | 150 | 0.989 | 0.35 | 1.64 / 1.58 | 11.8 |
+| knees | 150 | 0.97 | 0.78–0.84 | 2.4 / 2.3 | 25–37 |
+| feet | 150 | 0.87–0.88 | 2.1–2.6 | 2.6 / 2.5 | 26 |
+
+With good mocap, kinematic acceleration already matches a real Apple Watch (corr 0.96–0.97, the same as Xsens on TotalCapture); only the feet, where ground impacts dominate, are clearly worse. This agrees with the TotalCapture check: the virtual-IMU step is not the weak link at the wrist — RoMo's problem is the motion estimate. The real orientations carry a 12–37° constant mounting offset to the bone frames, so using PRISM as real-sensor training or test data needs a per-take orientation calibration, and the pocket sensor would have to stay virtual.
