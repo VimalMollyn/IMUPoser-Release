@@ -7,7 +7,7 @@ against the labels, or a temporal smoothing of the predictions, do to SIP?  No m
 SIP is computed as in offline_fit.py (root set to identity; global orientation of hips 1, 2 and shoulders 16, 17).
   python post_shift.py <data.pt> <pred.pkl> [sync_diag json] [--only P3,P4,...]"""
 import sys, json, pickle, collections, numpy as np, torch
-args = [a for a in sys.argv[1:] if not a.startswith("--")]; only = None
+args = [a for a in sys.argv[1:] if not a.startswith("--")]; only = None; byp_only = "--by_participant" in sys.argv
 for i, a in enumerate(sys.argv):
     if a == "--only": only = set(sys.argv[i + 1].split(",")); args.remove(sys.argv[i + 1])
 d = torch.load(args[0]); P = pickle.load(open(args[1], "rb")); combo = list(P["p_m"])[0]
@@ -38,11 +38,18 @@ for n, L in enumerate(lens):
 N = sum(len(g) for _, g, _ in recs)
 def score(fn): return sum(float(ang(fn(nm, p), g).mean(1).sum()) for nm, p, g in recs) / N
 print(f"{args[0].split('/')[-1]}: {len(recs)} recordings, {N} frames.  SIP as saved: {score(lambda nm, p: p):.3f}")
-KS = [-4, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 2]
-print("global shift k (frames):  " + "  ".join(f"{k:+g}: {score(lambda nm, p, k=k: shift(p, k)):.2f}" for k in KS))
 def lag_of(nm):
     r = sync.get(nm); v = [r[s_][0] for s_ in ("lw", "rw", "rp") if r and r[s_] and abs(r[s_][0]) <= 12]
     return float(np.median(v)) if v else 0.0
+if byp_only:                                   # just the per-participant SIP of the saved predictions (and with the measured label lag removed)
+    for p in sorted({nm.split("/")[0] for nm, _, _ in recs}, key=lambda x: int(x[1:])):
+        rr = [r for r in recs if r[0].split("/")[0] == p]; n = sum(len(g) for _, g, _ in rr)
+        a = sum(float(ang(pp, g).mean(1).sum()) for _, pp, g in rr) / n
+        b = sum(float(ang(shift(pp, round(lag_of(nm))), g).mean(1).sum()) for nm, pp, g in rr) / n if sync else float("nan")
+        print(f"  {p:4s} {len(rr):3d} recordings  SIP {a:6.2f}   labels aligned {b:6.2f}")
+    sys.exit(0)
+KS = [-4, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 2]
+print("global shift k (frames):  " + "  ".join(f"{k:+g}: {score(lambda nm, p, k=k: shift(p, k)):.2f}" for k in KS))
 if sync:
     print(f"per-recording measured lag: {score(lambda nm, p: shift(p, round(lag_of(nm)))):.3f}   (median over sensors, not rounded: {score(lambda nm, p: shift(p, lag_of(nm))):.3f})")
 best = {}

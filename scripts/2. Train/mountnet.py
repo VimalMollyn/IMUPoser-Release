@@ -65,13 +65,25 @@ def angle_deg(A, B):
     return torch.rad2deg(torch.acos(((A * B).sum(dim=(-1, -2)) - 1).div(2).clamp(-1 + 1e-7, 1 - 1e-7)))
 
 
-def bone_global(aa):
-    """aa (T,24,3) axis-angle -> global rotations of BONES (T,3,3,3)."""
+def bone_global(aa, wrist_twist=None):
+    """aa (T,24,3) axis-angle -> global rotations of BONES (T,3,3,3).
+    wrist_twist=(lo, hi): a watch sits at the distal end of the forearm and follows part of the twist SMPL assigns to the
+    wrist joint (0.25-0.4 of it on the IMUPoser selection participants, mount_twist.py); each wrist sensor gets
+    forearm @ Rx(f * twist_x(wrist joint)) with f ~ U(lo, hi) per window."""
     R = rotvec_to_mat(aa)
     G = [R[:, 0]]
     for j in range(1, 24):
         G.append(G[PAR[j]] @ R[:, j])
-    return torch.stack([G[j] for j in BONES], 1)
+    out = torch.stack([G[j] for j in BONES], 1)
+    if wrist_twist is not None:
+        for s, jw in ((0, 20), (1, 21)):
+            Rw = R[:, jw]
+            th = 2.0 * torch.atan2(Rw[:, 2, 1] - Rw[:, 1, 2], 1.0 + Rw[:, 0, 0] + Rw[:, 1, 1] + Rw[:, 2, 2])
+            th = th * (wrist_twist[0] + torch.rand(()) * (wrist_twist[1] - wrist_twist[0]))
+            Rx = torch.zeros(th.shape[0], 3, 3, dtype=out.dtype)
+            Rx[:, 0, 0] = 1.0; Rx[:, 1, 1] = torch.cos(th); Rx[:, 2, 2] = torch.cos(th); Rx[:, 1, 2] = -torch.sin(th); Rx[:, 2, 1] = torch.sin(th)
+            out[:, s] = out[:, s] @ Rx
+    return out
 
 
 def features(acc, ori):
@@ -105,7 +117,8 @@ class MountNet(nn.Module):
 
 class Windows(torch.utils.data.Dataset):
     """Random-offset training windows from the control shards (orientation from FK of the stored pose)."""
-    def __init__(self, names, sigma, stride=62, calib=0.05, ori_noise=0.02, acc_noise=0.3, real=None):
+    def __init__(self, names, sigma, stride=62, calib=0.05, ori_noise=0.02, acc_noise=0.3, real=None, wrist_twist=None):
+        self.wrist_twist = wrist_twist
         self.stores = [ShardStore(SH / n) for n in names]
         idx = []
         for si, st in enumerate(self.stores):
@@ -124,7 +137,7 @@ class Windows(torch.utils.data.Dataset):
         si, s = self.idx[i]
         st = self.stores[si]
         acc = st.read("acc", int(s), W)[:, SLOTS].clamp(-150, 150) / ACC_SCALE
-        ori = bone_global(st.read("pose_aa", int(s), W))
+        ori = bone_global(st.read("pose_aa", int(s), W), self.wrist_twist)
         return corrupt(acc, ori, self.sigma, self.calib, self.ori_noise, self.acc_noise, **self.real)
 
 
@@ -217,13 +230,14 @@ def train(a):
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     names = [n for n in CURATED if (SH / n / "meta.json").exists()] + sorted(p.name for p in SH.glob("Nymeria_*") if (p / "meta.json").exists())
     sigma = [float(x) for x in a.sigma.split(",")]
-    ds = Windows(names, sigma, real=dict(lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain))
+    wt = tuple(float(x) for x in a.wrist_twist.split(",")) if a.wrist_twist else None
+    ds = Windows(names, sigma, real=dict(lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain), wrist_twist=wt)
     dl = torch.utils.data.DataLoader(ds, batch_size=a.bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=True)
     model = MountNet(a.d, a.heads, a.layers, a.ff).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.steps, pct_start=0.05)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    cfg = dict(d=a.d, heads=a.heads, layers=a.layers, ff=a.ff, sigma=sigma, lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain)
+    cfg = dict(d=a.d, heads=a.heads, layers=a.layers, ff=a.ff, sigma=sigma, lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain, wrist_twist=a.wrist_twist)
     step, t0, run = 0, time.time(), [0.0, 0.0, 0]
     print(f"[mountnet] {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params, sigma {sigma} rad/axis, {a.steps} steps of {a.bs}", flush=True)
     while step < a.steps:
@@ -250,8 +264,13 @@ def train(a):
 @torch.no_grad()
 def apply(a):
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    ck = torch.load(a.ckpt, map_location="cpu"); c = ck["cfg"]
-    model = MountNet(c["d"], c["heads"], c["layers"], c["ff"]).to(dev); model.load_state_dict(ck["state_dict"]); model.eval()
+    models = []                                                    # --ckpt a,b,c pools the window estimates of several estimators
+    for cp in a.ckpt.split(","):
+        ck = torch.load(cp, map_location="cpu"); c = ck["cfg"]
+        m = MountNet(c["d"], c["heads"], c["layers"], c["ff"]).to(dev); m.load_state_dict(ck["state_dict"]); m.eval(); models.append(m)
+    def estimate_all(ac, orr):
+        es = [estimate(m, ac, orr, dev) for m in models]
+        return torch.cat([e[0] for e in es]), torch.cat([e[1] for e in es])
     d, acc, ori = load_pt(a.data)
     N = len(acc)
     parts = [n.split("/")[0] for n in d["names"]] if (a.pool == "part" and "names" in d) else [str(i) for i in range(N)]
@@ -267,7 +286,28 @@ def apply(a):
             print(f"round {rnd}: estimate vs ground-truth fit (deg, lw rw rp) mean {f(e.mean(0))} median {f(e.median(0).values)} | size of the estimate {f(m.mean(0))}", flush=True)
         if rnd == a.rounds:
             break
-        est = [estimate(model, acc[i], ori[i] @ D[i].unsqueeze(0), dev) for i in range(N)]
+        est = [estimate_all(acc[i], ori[i] @ D[i].unsqueeze(0)) for i in range(N)]
+        if a.kappa:
+            # hierarchical pooling: each recording's own weighted sum A_i plus kappa_s x (median recording weight) x the
+            # participant's weighted mean.  kappa = 0 is per recording, a large kappa is per participant.  A grid
+            # ("0,0.3,1;..." = several settings separated by ';', each 1 or 3 values for lw,rw,rp) prints the error against
+            # the ground-truth fit for every setting; the LAST setting is the one applied.
+            pp = [n.split("/")[0] for n in d["names"]]
+            A = torch.stack([(torch.exp(-2 * est[i][1]).unsqueeze(-1).unsqueeze(-1) * est[i][0]).sum(0) for i in range(N)])      # (N,S,3,3)
+            Wt = torch.stack([torch.exp(-2 * est[i][1]).sum(0) for i in range(N)])                                               # (N,S)
+            Wmed = Wt.median(0).values
+            for setting in a.kappa.split(";"):
+                k = torch.tensor([float(x) for x in setting.split(",")]); k = k.expand(3) if k.numel() == 1 else k
+                Dn = []
+                for i in range(N):
+                    ii = [j for j in range(N) if pp[j] == pp[i]]
+                    Ap = A[ii].sum(0) / Wt[ii].sum(0).view(-1, 1, 1)
+                    Dn.append(D[i] @ proj_so3(A[i] + (k * Wmed).view(-1, 1, 1) * Ap))
+                if gt is not None:
+                    e = torch.stack([angle_deg(Dn[i], gt[i]) for i in range(N)])
+                    print(f"  kappa {setting}: estimate vs ground-truth fit mean {f(e.mean(0))} median {f(e.median(0).values)}", flush=True)
+            D = Dn
+            continue
         for p in sorted(set(parts)):
             ii = [i for i in range(N) if parts[i] == p]
             Cg = combine(torch.cat([est[i][0] for i in ii]), torch.cat([est[i][1] for i in ii]))
@@ -295,9 +335,10 @@ if __name__ == "__main__":
     t.add_argument("--d", type=int, default=256); t.add_argument("--heads", type=int, default=4); t.add_argument("--layers", type=int, default=4); t.add_argument("--ff", type=int, default=1024)
     t.add_argument("--lf", type=float, default=0.0); t.add_argument("--acc_bias", type=float, default=0.0); t.add_argument("--acc_gain", type=float, default=0.0)
     t.add_argument("--workers", type=int, default=12); t.add_argument("--seed", type=int, default=1)
+    t.add_argument("--wrist_twist", default="", help="lo,hi: wrist sensors follow a random fraction of the wrist joint's twist")
     t.add_argument("--val", default="prism_virtual.pt"); t.add_argument("--val_every", type=int, default=2000); t.add_argument("--log_every", type=int, default=500)
     p = sub.add_parser("apply")
     p.add_argument("--ckpt", required=True); p.add_argument("--data", required=True); p.add_argument("--pool", default="part", choices=["rec", "part"])
-    p.add_argument("--rounds", type=int, default=3); p.add_argument("--gain", type=float, default=1.0); p.add_argument("--out_name", default=""); p.add_argument("--mount_json", default="")
+    p.add_argument("--kappa", default="", help="hierarchical pooling weight(s), see apply()"); p.add_argument("--rounds", type=int, default=3); p.add_argument("--gain", type=float, default=1.0); p.add_argument("--out_name", default=""); p.add_argument("--mount_json", default="")
     a = ap.parse_args()
     train(a) if a.cmd == "train" else apply(a)

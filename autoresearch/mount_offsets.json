@@ -1,10 +1,11 @@
 {
- "updated": "2026-11-27, 10:05 ET",
- "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.67°",
+ "updated": "2026-11-27, 13:12 ET",
+ "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.38°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
-  "Estimating those offsets without ground truth and undoing them lowers the ensemble's error on the report participants from 13.83° to 12.67°, and its mesh error from 8.11 cm to 7.40 cm (whole dataset: 13.50° to 12.50°, 7.33 cm). The method: run the ensemble, find for each sensor the one rotation that best maps its readings onto the bone orientation the ensemble predicts over all of a participant's recordings, apply it, and repeat once. The settings (pooling per participant, two rounds) were chosen on the two selection participants, where the score goes from 12.29° to 11.87°, and then run once on the report participants.",
-  "With one offset per recording fitted from the ground truth the ensemble would reach 11.99° on the report participants. The offset has two parts: one shared by all of a participant's recordings, and a further 11 to 12° that changes from recording to recording. The method recovers most of the shared part: it scores 11.87° on the selection participants and 12.67° on the report participants, against 11.74° and 12.22° when the shared part is fitted from ground truth. Because the method pools all of a participant's recordings, it is a calibration per wearer done after recording, not something a single 5-second window can do."
+  "Estimating those offsets without ground truth and undoing them lowers the ensemble's error on the report participants from 13.83° to 12.38°, and its mesh error from 8.11 cm to 7.16 cm (whole dataset: 13.50° to 12.25°, 7.09 cm). The offsets come from a separate small network, trained only on synthetic data, that reads five seconds of the three sensors' signals and outputs each sensor's offset with a confidence. Its outputs are combined over all of a participant's recordings into three rotations, which are applied once before the ensemble runs. The settings (pooling per participant, one pass) were chosen on the two selection participants, where the score goes from 12.29° to 11.79°, and then run once on the report participants.",
+  "A simpler version needs no extra network: run the ensemble, find for each sensor the one rotation that best maps its readings onto the bone orientation the ensemble itself predicts over a participant's recordings, apply it, and repeat once. That was this morning's result: 11.87° on the selection participants and 12.67° on the report participants. The estimator network is better mostly at the twist of the wrist sensors, which shows in the error over all joints (14.08° against 14.78° on the report participants).",
+  "How much is left: with one offset per participant fitted from the ground truth the ensemble would reach 12.22° on the report participants, and with one per recording 11.99°. So the method now recovers nearly all of the part of the offset that a participant's recordings share. What remains is a further 11 to 12° that changes from recording to recording. Because the method pools all of a participant's recordings, it is a calibration per wearer done after recording, not something a single 5-second window can do."
  ],
  "tables": [
   {
@@ -76,11 +77,18 @@
      "14.40"
     ],
     [
-     "self-calibrated, no ground truth: per participant, 2 rounds (settings chosen on select)",
+     "offset estimator network, no ground truth: per participant, one pass (settings chosen on select; the headline)",
+     "11.79",
+     "12.38",
+     "12.19",
+     "12.80"
+    ],
+    [
+     "self-calibration from the ensemble's own predictions, no ground truth: per participant, 2 rounds",
      "11.87",
      "12.67",
-     "–",
-     "–"
+     "12.45",
+     "13.09"
     ],
     [
      "self-calibrated inputs plus a sixth model (the variant the selection participants prefer)",
@@ -118,7 +126,7 @@
      "11.24"
     ]
    ],
-   "caption": "The two ceiling rows use the ground truth and only show how much there is to gain. The self-calibrated rows do not. On the selection participants more rounds do not help (11.95, 11.87, 11.88, then slowly back to 11.99 by round 8), a doubled step diverges, and a per-recording refinement after the two rounds gives 11.84, too small a change to adopt. Calibrating the wrists alone gives 11.93 and the pocket alone 12.18, so both matter. Whole dataset, chosen settings: 13.50 to 12.50."
+   "caption": "The three ceiling rows use the ground truth and only show how much there is to gain. The other rows do not. Estimator network on the selection participants: more passes give 11.84 and 11.86, pooling per recording 11.84, a mix of per-participant and per-recording pooling 11.76 (too small a change to adopt), self-calibration on top of it 11.96, and combining three versions of the network is no better. Self-calibration on the selection participants: more rounds do not help (11.95, 11.87, 11.88, then slowly back to 11.99 by round 8), a doubled step diverges, and a per-recording refinement gives 11.84. Whole dataset: 13.50 as recorded, 12.50 self-calibrated, 12.25 with the estimator network."
   },
   {
    "title": "By participant: every one improves (ensemble, SIP °)",
@@ -224,13 +232,14 @@
   }
  ],
  "notes": [
-  "Calibrate once, then use: the gain holds on recordings that were not used to estimate the offsets. With each participant's offsets estimated from only their first three recordings, the ensemble's error on that participant's remaining recordings falls from 13.75° to 13.08°; from the first six, from 14.23° to 13.18°. So this is a calibration of the wearing session that carries over to new recordings, not something fitted to each recording.",
+  "Calibrate once, then use (measured with the self-calibration version): the gain holds on recordings that were not used to estimate the offsets. With each participant's offsets estimated from only their first three recordings, the ensemble's error on that participant's remaining recordings falls from 13.75° to 13.08°; from the first six, from 14.23° to 13.18°. So this is a calibration of the wearing session that carries over to new recordings, not something fitted to each recording.",
   "Why this was not seen earlier: the training augmentation rotates each sensor on the world side by about 7° per axis, and the tuning done in October only compared 7° with 10° of that form. The measured error is a sensor-to-bone rotation of about twice that size.",
   "Training with simulated mounting offsets is not the fix. A small model trained that way matches its control on the selection participants (14.79 against 14.78) and beats it on the report participants (17.43 against 18.18), but once the inputs are self-calibrated the two are level (15.37 against 15.34), and larger simulated offsets are clearly worse (18.88 against 17.42 on the whole set; a repeat of the control gives 17.13, so one such run varies by about 0.3). It is also useless as a calibrator: when the offset cannot be resolved inside a 5-second window, the best guess for the bone is the raw reading.",
-  "A network trained to estimate the offset directly (MountNet, with a confidence per window, combined over a session) lands in the same place as the ensemble's self-calibration: 11.81° against 11.87° on the selection participants, and the two estimates agree to within 4°. Averaging them (11.84°) or stacking them (12.03°) does not help. On synthetic data it recovers offsets to 5 to 12°, on the real recordings only to about 15°, so the open problem is the per-recording part on real signals. Two further versions are training (larger, and with more realistic sensor noise).",
-  "Other things tried on the calibrated recordings, none of which changes the result: writing the calibrated sensor readings straight into the predicted pose (worse: 11.87 to 12.54 on the selection participants, because the ensemble's own thigh estimate is already better than the sensor); a sixth ensemble member (a tie on the report participants); pooling over neighbouring recordings instead of the whole session (the per-recording offsets show no drift, they look like independent re-seating each time); and small models trained with less orientation noise (0.06 or 0.09 instead of 0.12 per axis: 15.30 and 15.81 against 15.34 on the report participants).",
+  "The estimator network got better with size. The first version (3 million parameters) scored 11.81° on the selection participants, level with self-calibration. The current one (11 million parameters, trained 2.5 times longer) scores 11.79° there and recovers the offsets to about 14° on the real recordings instead of 15 to 16° (4 to 10° on synthetic data). The gain over self-calibration is small in SIP on the selection participants but large in the error over all joints (12.91° against 13.83°) and in mesh error (6.83 against 7.08 cm), and it carried over to the report participants on every measure. A version trained with more realistic sensor noise changed nothing. A version whose synthetic watches follow part of the wrist's twist is training.",
+  "Other things tried on the calibrated recordings, none of which changes the result: writing the calibrated sensor readings straight into the predicted pose (worse: 11.87 to 12.54 on the selection participants, because the ensemble's own thigh estimate is already better than the sensor); a sixth ensemble member (a tie on the report participants); pooling over neighbouring recordings instead of the whole session (the per-recording offsets show no drift, they look like independent re-seating each time); and small models trained with less orientation noise or more of it (0.06, 0.09 or 0.17 instead of 0.12 per axis: 15.30, 15.81 and 16.09 against 15.34 and 14.98 for two control runs on the report participants).",
   "PRISM cross-check: PRISM (CVPR 2026) has real Apple Watch data with motion capture and was never trained on. With its watches calibrated, the ensemble scores 11.19° on real watch signals and 10.76° on synthetic ones for the same 47 takes. So real watch signals themselves cost only 0.3 to 0.4°, and about 11° is what this ensemble reaches on a well-calibrated recording, here and on our own data.",
-  "Also measured: in our recordings the IMU streams run ahead of the ground-truth pose by one frame (40 ms) at the median and four to five frames in a few recordings. Correcting it changes the orientation gap by less than 1°, so it is not being pursued."
+  "Label timing: the IMU streams and the ground-truth pose are offset in time by a different amount in each recording (one frame, 40 ms, at the median, and up to ten frames). Aligning each recording's labels to its sensors lowers the ensemble's error on the report participants by about 0.45° (12.67° to 12.22°, measured on self-calibrated inputs). Finding that offset needs the ground truth, and it is an error in the labels rather than in the model, so it is not applied to the headline. One shift for all recordings does not help, and neither does smoothing the predictions.",
+  "What is left between a sensor and its bone after the constant offset changes quickly, not slowly: of about 10° at the wrists, 9° remains after removing a 5-second average and 7° after a 1-second average. So simulating a slow wobble in training has nothing to model. Part of it is forearm twist: a watch follows about a third of the twist that the body model assigns to the wrist joint. Two small models trained with that effect simulated are running."
  ],
  "runs": [
   {
@@ -281,11 +290,11 @@
   {
    "tag": "mountnet_v2",
    "what": "Larger offset estimator, trained 2.5 times longer",
-   "status": "running",
-   "sel": null,
-   "test8": null,
-   "all": null,
-   "note": "fig3, at step 30,000 of 60,000 at 09:50 ET; finishes early afternoon"
+   "status": "done",
+   "sel": 11.79,
+   "test8": 12.38,
+   "all": 12.25,
+   "note": "the headline: ensemble score on inputs corrected by it, pooled per participant, one pass; large model alone 12.19 / 12.80 / 12.67"
   },
   {
    "tag": "mountnet_v3",
@@ -295,6 +304,24 @@
    "test8": null,
    "all": null,
    "note": "ensemble score on inputs corrected by it; same as the first version, so sensor-noise realism is not what limits it"
+  },
+  {
+   "tag": "mountnet_v4",
+   "what": "Same estimator, trained with synthetic watches that follow a random 10 to 60 % of the wrist joint's twist",
+   "status": "running",
+   "sel": null,
+   "test8": null,
+   "all": null,
+   "note": "fig3, started 13:11 ET, about 6 hours"
+  },
+  {
+   "tag": "wtwist_s20",
+   "what": "Small pose model, control data, with the same wrist-twist effect simulated in training (two runs)",
+   "status": "running",
+   "sel": null,
+   "test8": null,
+   "all": null,
+   "note": "fig3, started 12:51 ET, about 1.5 hours; compared with two control runs scored the same way"
   }
  ]
 }
