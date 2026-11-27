@@ -282,6 +282,7 @@ def apply(a):
         from scipy.spatial.transform import Rotation as sRot
         gt = [torch.from_numpy(sRot.from_rotvec(np.array(r["rm"])[SLOTS]).as_matrix()).float() for r in json.load(open(a.mount_json))]
     D = [torch.eye(3).expand(3, 3, 3).clone() for _ in range(N)]
+    used_for_calib = set()
     f = lambda x: " ".join(f"{v:.1f}" for v in x.tolist())
     for rnd in range(a.rounds + 1):
         if gt is not None:
@@ -313,7 +314,13 @@ def apply(a):
             continue
         for p in sorted(set(parts)):
             ii = [i for i in range(N) if parts[i] == p]
-            Cg = combine(torch.cat([est[i][0] for i in ii]), torch.cat([est[i][1] for i in ii]))
+            src = ii
+            if a.calib_first and a.pool == "part":                 # calibrate once, then use: only the participant's first K recordings
+                import re
+                key = lambda i: int(re.match(r"\s*(\d+)", d["names"][i].split("/", 1)[1]).group(1))
+                src = sorted(ii, key=key)[:a.calib_first]
+                used_for_calib.update(src)
+            Cg = combine(torch.cat([est[i][0] for i in src]), torch.cat([est[i][1] for i in src]))
             if a.gain != 1.0:
                 from scipy.spatial.transform import Rotation as sRot
                 Cg = torch.from_numpy(sRot.from_rotvec(a.gain * sRot.from_matrix(Cg.numpy()).as_rotvec()).as_matrix()).float()
@@ -327,6 +334,12 @@ def apply(a):
                 o[:, s] = o[:, s] @ D[i][k].to(o.dtype)
             new["ori"].append(o)
         torch.save(new, DD / f"{a.out_name}.pt"); print("wrote", DD / f"{a.out_name}.pt")
+        if a.calib_first:                                          # the recordings NOT used for calibration, as their own file
+            keep = [i for i in range(N) if i not in used_for_calib]
+            held = {k: ([v[i] for i in keep] if isinstance(v, list) and len(v) == N else v) for k, v in new.items()}
+            raw_held = {k: ([v[i] for i in keep] if isinstance(v, list) and len(v) == N else v) for k, v in d.items()}
+            torch.save(held, DD / f"{a.out_name}_held.pt"); torch.save(raw_held, DD / f"{a.out_name}_heldraw.pt")
+            print("wrote", f"{a.out_name}_held.pt", f"{a.out_name}_heldraw.pt", f"({len(keep)} of {N} recordings)")
     print("MOUNTNET APPLY DONE", flush=True)
 
 
@@ -343,6 +356,6 @@ if __name__ == "__main__":
     t.add_argument("--val", default="prism_virtual.pt"); t.add_argument("--val_every", type=int, default=2000); t.add_argument("--log_every", type=int, default=500)
     p = sub.add_parser("apply")
     p.add_argument("--ckpt", required=True); p.add_argument("--data", required=True); p.add_argument("--pool", default="part", choices=["rec", "part"])
-    p.add_argument("--kappa", default="", help="hierarchical pooling weight(s), see apply()"); p.add_argument("--rounds", type=int, default=3); p.add_argument("--gain", type=float, default=1.0); p.add_argument("--out_name", default=""); p.add_argument("--mount_json", default="")
+    p.add_argument("--calib_first", type=int, default=0, help="per participant: estimate from the first K recordings (session order) only"); p.add_argument("--kappa", default="", help="hierarchical pooling weight(s), see apply()"); p.add_argument("--rounds", type=int, default=3); p.add_argument("--gain", type=float, default=1.0); p.add_argument("--out_name", default=""); p.add_argument("--mount_json", default="")
     a = ap.parse_args()
     train(a) if a.cmd == "train" else apply(a)
