@@ -440,6 +440,8 @@ def romo_section():
             interim += f"<p><b>Checkpoint averaging.</b> {html.escape(runs['method_note'])}</p>"
         if runs.get("physics_note"):
             interim += f"<p><b>Physics-tracked RoMo (new).</b> {html.escape(runs['physics_note'])}</p>"
+        if runs.get("prism_note"):
+            interim += f"<p><b>PRISM, real Apple Watch data (new).</b> {html.escape(runs['prism_note'])}</p>"
         if runs.get("interim_note"):
             interim += f"<p>{html.escape(runs['interim_note'])}</p>"
         if runs.get("screen_note"):
