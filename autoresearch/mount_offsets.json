@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-27, 07:40 ET",
+ "updated": "2026-11-27, 10:05 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.67°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
@@ -83,6 +83,13 @@
      "–"
     ],
     [
+     "self-calibrated inputs plus a sixth model (the variant the selection participants prefer)",
+     "11.78",
+     "12.67",
+     "–",
+     "–"
+    ],
+    [
      "self-calibrated, no ground truth: per recording, 2 rounds",
      "11.89",
      "–",
@@ -112,6 +119,78 @@
     ]
    ],
    "caption": "The two ceiling rows use the ground truth and only show how much there is to gain. The self-calibrated rows do not. On the selection participants more rounds do not help (11.95, 11.87, 11.88, then slowly back to 11.99 by round 8), a doubled step diverges, and a per-recording refinement after the two rounds gives 11.84, too small a change to adopt. Calibrating the wrists alone gives 11.93 and the pocket alone 12.18, so both matter. Whole dataset, chosen settings: 13.50 to 12.50."
+  },
+  {
+   "title": "By participant: every one improves (ensemble, SIP °)",
+   "columns": [
+    "participant",
+    "as recorded",
+    "self-calibrated",
+    "change"
+   ],
+   "rows": [
+    [
+     "1 (select)",
+     "14.20",
+     "13.58",
+     "-0.62"
+    ],
+    [
+     "2 (select)",
+     "9.89",
+     "9.73",
+     "-0.16"
+    ],
+    [
+     "3",
+     "14.32",
+     "12.89",
+     "-1.43"
+    ],
+    [
+     "4",
+     "13.50",
+     "12.73",
+     "-0.77"
+    ],
+    [
+     "5",
+     "11.31",
+     "9.85",
+     "-1.46"
+    ],
+    [
+     "6",
+     "17.75",
+     "15.28",
+     "-2.47"
+    ],
+    [
+     "7",
+     "13.10",
+     "12.06",
+     "-1.04"
+    ],
+    [
+     "8",
+     "13.01",
+     "12.66",
+     "-0.35"
+    ],
+    [
+     "9",
+     "14.42",
+     "13.66",
+     "-0.76"
+    ],
+    [
+     "10",
+     "12.89",
+     "12.01",
+     "-0.88"
+    ]
+   ],
+   "caption": "The gain is largest for participant 6, whose sensors had the largest offsets (33° and 48° at the wrists), and smallest for participant 2."
   },
   {
    "title": "The same damage reproduced on clean synthetic data (large model, SIP °)",
@@ -148,6 +227,7 @@
   "Why this was not seen earlier: the training augmentation rotates each sensor on the world side by about 7° per axis, and the tuning done in October only compared 7° with 10° of that form. The measured error is a sensor-to-bone rotation of about twice that size.",
   "Training with simulated mounting offsets is not the fix. A small model trained that way matches its control on the selection participants (14.79 against 14.78) and beats it on the report participants (17.43 against 18.18), but once the inputs are self-calibrated the two are level (15.37 against 15.34), and larger simulated offsets are clearly worse (18.88 against 17.42 on the whole set; a repeat of the control gives 17.13, so one such run varies by about 0.3). It is also useless as a calibrator: when the offset cannot be resolved inside a 5-second window, the best guess for the bone is the raw reading.",
   "A network trained to estimate the offset directly (MountNet, with a confidence per window, combined over a session) lands in the same place as the ensemble's self-calibration: 11.81° against 11.87° on the selection participants, and the two estimates agree to within 4°. Averaging them (11.84°) or stacking them (12.03°) does not help. On synthetic data it recovers offsets to 5 to 12°, on the real recordings only to about 15°, so the open problem is the per-recording part on real signals. Two further versions are training (larger, and with more realistic sensor noise).",
+  "Other things tried on the calibrated recordings, none of which changes the result: writing the calibrated sensor readings straight into the predicted pose (worse: 11.87 to 12.54 on the selection participants, because the ensemble's own thigh estimate is already better than the sensor); a sixth ensemble member (a tie on the report participants); pooling over neighbouring recordings instead of the whole session (the per-recording offsets show no drift, they look like independent re-seating each time); and small models trained with less orientation noise (0.06 or 0.09 instead of 0.12 per axis: 15.30 and 15.81 against 15.34 on the report participants).",
   "PRISM cross-check: PRISM (CVPR 2026) has real Apple Watch data with motion capture and was never trained on. With its watches calibrated, the ensemble scores 11.19° on real watch signals and 10.76° on synthetic ones for the same 47 takes. So real watch signals themselves cost only 0.3 to 0.4°, and about 11° is what this ensemble reaches on a well-calibrated recording, here and on our own data.",
   "Also measured: in our recordings the IMU streams run ahead of the ground-truth pose by one frame (40 ms) at the median and four to five frames in a few recordings. Correcting it changes the orientation gap by less than 1°, so it is not being pursued."
  ],
@@ -182,11 +262,11 @@
   {
    "tag": "mountonly_s20",
    "what": "Simulated mounting offsets with the old world-side augmentation turned down from 7° to about 2° per axis",
-   "status": "running",
+   "status": "done",
    "sel": null,
    "test8": null,
-   "all": null,
-   "note": "fig3, started 06:35 ET, about 1 h"
+   "all": 17.33,
+   "note": "whole set, default evaluation settings; same as control (17.42 and 17.13)"
   },
   {
    "tag": "ctrl_s20_rep",
@@ -204,16 +284,16 @@
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "fig3, started about 06:50 ET, about 3 h"
+   "note": "fig3, at step 30,000 of 60,000 at 09:50 ET; finishes early afternoon"
   },
   {
    "tag": "mountnet_v3",
    "what": "Offset estimator trained with more realistic sensor noise (slow orientation wobble, accelerometer bias and gain error)",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": 11.8,
    "test8": null,
    "all": null,
-   "note": "local GPU, started 07:35 ET, about 1 h"
+   "note": "ensemble score on inputs corrected by it; same as the first version, so sensor-noise realism is not what limits it"
   }
  ]
 }
