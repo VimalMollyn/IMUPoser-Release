@@ -30,7 +30,7 @@ Sampled dimensions: for the pose rewards only the 15 scored joints are sampled (
 and would only add noise to the estimator); for the IMU reward all 24.
 
   python reward_tune.py --ckpt <base.ckpt> --data_dir <processed_25fps dir> --out <dir> --reward pck --mode rl \
-      [--lr 1e-6] [--steps 10000] [--bs 256] [--sigma_scale 1.0] [--seed 1] [--eval_every 1000]
+      [--lr 1e-6] [--steps 10000] [--bs 256] [--sigma_scale 1.0] [--seed 1] [--eval_every 1000] [--real_files "a.pt b.pt"]
 Logs every --log_every steps; validates mu on a fixed slice of the AMASS validation sets (ACCAD, MPI_HDM05) by number
 of devices: joint error (cm), SIP (deg), jitter (10^2 m/s^3), reward.  Saves step_<n>.ckpt ({"state_dict": ...},
 readable by eval_dip.py and eval_reward_tune.py)."""
@@ -41,9 +41,9 @@ import numpy as np, torch
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 from imuposer.config import Config, amass_combos
 from imuposer.models.utils import get_model
-from imuposer.datasets.utils import get_datamodule
+from imuposer.datasets.utils import get_datamodule, pad_seq
 from imuposer.smpl.parametricModel import ParametricModel
-from imuposer.math.angular import r6d_to_rotation_matrix
+from imuposer.math.angular import r6d_to_rotation_matrix, rotation_matrix_to_r6d
 
 REPO = Path(__file__).resolve().parents[2]
 IGNORED = [0, 7, 8, 10, 11, 20, 21, 22, 23]; SIP = [1, 2, 16, 17]; IMU_J = [18, 19, 1, 2, 15]; FPS = 25.0
@@ -102,6 +102,29 @@ class Rewards:
         return out
 
 
+class RealWindows(torch.utils.data.Dataset):
+    """Windows of REAL recordings (evaluator-format files: acc / ori / pose lists) paired with every device combination,
+    for tuning with a label-free reward on unlabelled sensor data.  The labels are returned only so that the usual
+    logging works; the imu reward never reads them."""
+    def __init__(self, files, acc_scale, win=300):
+        self.items, self.combos = [], list(amass_combos.values())
+        for f in files:
+            d = torch.load(f, weights_only=False)
+            for acc, ori, pose in zip(d["acc"], d["ori"], d["pose"]):
+                acc = acc.view(-1, 6, 3)[:, :5].float() / acc_scale; ori = ori.view(-1, 6, 3, 3)[:, :5].float()
+                r6 = rotation_matrix_to_r6d(pose.view(-1, 3, 3).float()).view(-1, 144)
+                for s0 in range(0, len(acc), win):
+                    if len(acc) - s0 >= 30: self.items.append((acc[s0:s0 + win], ori[s0:s0 + win], r6[s0:s0 + win]))
+
+    def __len__(self):
+        return len(self.items) * len(self.combos)
+
+    def __getitem__(self, i):
+        acc, ori, r6 = self.items[i // len(self.combos)]; c = self.combos[i % len(self.combos)]
+        a = torch.zeros_like(acc); o = torch.zeros_like(ori); a[:, c] = acc[:, c]; o[:, c] = ori[:, c]
+        return torch.cat([a.flatten(1), o.flatten(1)], 1), r6
+
+
 def flat(t, lens):                                   # (B,T,...) padded -> valid frames concatenated
     return torch.cat([t[i, :L] for i, L in enumerate(lens)])
 
@@ -141,6 +164,7 @@ def main():
     ap.add_argument("--sigma_scale", type=float, default=1.0); ap.add_argument("--learn_sigma", type=int, default=1)
     ap.add_argument("--kappa", type=float, default=0.10); ap.add_argument("--delta", type=float, default=0.10); ap.add_argument("--tau", type=float, default=0.01); ap.add_argument("--lam", type=float, default=0.5)
     ap.add_argument("--imu_acc", type=float, default=0.0); ap.add_argument("--smooth", type=int, default=1, help="box length (frames) of the sampling noise; 1 = independent per frame")
+    ap.add_argument("--real_files", default="", help="tune on these real recordings (evaluator-format .pt, space separated) instead of the training set; sigma still comes from the training set")
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--save_at", default=""); ap.add_argument("--val_batches", type=int, default=24); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
     a = ap.parse_args()
@@ -171,6 +195,10 @@ def main():
             if i >= a.sigma_batches: break
             x, tgt = x.to(dev), tgt.to(dev); r = flat(model(x, lens)[:, :, :144] - tgt[:, :, :144], lens); s2 += (r ** 2).sum(0); n += len(r)
         sig_mle = (s2 / n).sqrt().clamp_min(1e-3)
+    if a.real_files:
+        rd = RealWindows(a.real_files.split(), config.acc_scale)
+        train = torch.utils.data.DataLoader(rd, batch_size=a.bs, collate_fn=pad_seq, num_workers=int(os.environ.get("NUM_WORKERS", "4")), shuffle=True, drop_last=len(rd) >= a.bs)
+        print(f"[reward_tune] tuning on REAL recordings: {len(rd.items)} windows x {len(rd.combos)} combinations = {len(rd)} items, {len(train)} batches/epoch", flush=True)
     log_sigma = torch.nn.Parameter((sig_mle * a.sigma_scale).log())
     print(f"[reward_tune] MLE sigma per 6D dim: mean {float(sig_mle.mean()):.4f}, min {float(sig_mle.min()):.4f}, max {float(sig_mle.max()):.4f} (x {a.sigma_scale}); sampled dims {int(active.sum())}", flush=True)
     params = list(model.dip_model.parameters()) + ([log_sigma] if (a.mode == "rl" and a.learn_sigma) else [])
