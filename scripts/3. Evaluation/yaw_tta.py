@@ -44,6 +44,20 @@ subsets = [[float(x) for x in s.split(",")] for s in sys.argv[4].split(";")] if 
 for ss in subsets:
     m = proj(sum(P[k][:, 1:] for k in ss)); pr = torch.cat([P[ss[0]][:, :1], m], 1)
     print(f"  mean over headings {ss}: SIP {sip(pr):6.3f}   local-rotation error {local(pr):6.3f}")
+# paired comparison with heading 0 over recordings (per-recording frame sums, bootstrap over recordings; uses labels)
+if 0.0 in P and len(P) > 1:
+    rec = torch.cat([torch.full((L,), n) for n, L in enumerate(lens)]); L_ = torch.tensor(lens, dtype=torch.float64)
+    def per_rec(pr): return torch.zeros(len(lens), dtype=torch.float64).index_add_(0, rec, ang(sipG(pr), G).mean(1))
+    base = per_rec(P[0.0]); g = torch.Generator().manual_seed(0); bi = torch.randint(0, len(lens), (4000, len(lens)), generator=g)
+    part = [n.split("/")[0] for n in d["names"]]; plist = sorted(set(part), key=lambda x: int(x[1:]))
+    sj = ang(sipG(P[0.0]), G).mean(0)
+    print("  paired against heading 0: difference in SIP, recordings better / worse, 95% interval, by participant, by SIP joint (L hip, R hip, L sh, R sh)")
+    for k in sorted(P):
+        if k == 0.0: continue
+        e = per_rec(P[k]); dd_ = e - base; boot = (dd_[bi].sum(1) / L_[bi].sum(1)).sort().values
+        byp = " ".join(f"{p} {float(sum(dd_[i] for i in range(len(lens)) if part[i] == p) / sum(lens[i] for i in range(len(lens)) if part[i] == p)):+.2f}" for p in plist)
+        dj = ang(sipG(P[k]), G).mean(0) - sj
+        print(f"    {k:+6g}: {float(dd_.sum() / N):+.3f}   {int((dd_ < 0).sum())}/{int((dd_ > 0).sum())}   [{float(boot[100]):+.3f}, {float(boot[3899]):+.3f}]   {byp}   joints " + " ".join(f"{float(x):+.2f}" for x in dj))
 # per recording: which single heading is best (diagnostic, uses labels), and SIP by recording at heading 0 against the mean
 if 0.0 in P:
     s = 0; best = []

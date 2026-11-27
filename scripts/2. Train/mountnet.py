@@ -117,14 +117,14 @@ class MountNet(nn.Module):
 
 class Windows(torch.utils.data.Dataset):
     """Random-offset training windows from the control shards (orientation from FK of the stored pose)."""
-    def __init__(self, names, sigma, stride=62, calib=0.05, ori_noise=0.02, acc_noise=0.3, real=None, wrist_twist=None):
+    def __init__(self, names, sigma, stride=62, calib=0.05, ori_noise=0.02, acc_noise=0.3, real=None, wrist_twist=None, strides=None):
         self.wrist_twist = wrist_twist
         self.stores = [ShardStore(SH / n) for n in names]
         idx = []
         for si, st in enumerate(self.stores):
-            off = 0
+            off = 0; sd = strides.get(names[si], stride) if strides else stride     # per-dataset window stride (extra data mix)
             for L in st.seq_lens:
-                idx += [(si, off + s) for s in range(0, L - W + 1, stride)]
+                idx += [(si, off + s) for s in range(0, L - W + 1, sd)]
                 off += L
         self.idx = np.array(idx, dtype=np.int64)
         self.sigma, self.calib, self.ori_noise, self.acc_noise, self.real = sigma, calib, ori_noise, acc_noise, real or {}
@@ -233,13 +233,15 @@ def train(a):
     names = [n for n in CURATED if (SH / n / "meta.json").exists()] + sorted(p.name for p in SH.glob("Nymeria_*") if (p / "meta.json").exists())
     sigma = [float(x) for x in a.sigma.split(",")]
     wt = tuple(float(x) for x in a.wrist_twist.split(",")) if a.wrist_twist else None
-    ds = Windows(names, sigma, real=dict(lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain), wrist_twist=wt)
+    extra = [q.name for pat in a.extra.split(",") if pat for q in sorted(SH.glob(pat)) if (q / "meta.json").exists()]
+    if extra: print(f"[mountnet] + {len(extra)} extra datasets ({a.extra}) at window stride {a.extra_stride}", flush=True)
+    ds = Windows(names + extra, sigma, real=dict(lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain), wrist_twist=wt, strides={n: a.extra_stride for n in extra})
     dl = torch.utils.data.DataLoader(ds, batch_size=a.bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=True)
     model = MountNet(a.d, a.heads, a.layers, a.ff).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.steps, pct_start=0.05)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    cfg = dict(d=a.d, heads=a.heads, layers=a.layers, ff=a.ff, sigma=sigma, lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain, wrist_twist=a.wrist_twist, W=W)
+    cfg = dict(d=a.d, heads=a.heads, layers=a.layers, ff=a.ff, sigma=sigma, lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain, wrist_twist=a.wrist_twist, W=W, extra=a.extra, extra_stride=a.extra_stride)
     step, t0, run = 0, time.time(), [0.0, 0.0, 0]
     print(f"[mountnet] {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params, sigma {sigma} rad/axis, {a.steps} steps of {a.bs}", flush=True)
     while step < a.steps:
@@ -353,6 +355,7 @@ if __name__ == "__main__":
     t.add_argument("--workers", type=int, default=12); t.add_argument("--seed", type=int, default=1)
     t.add_argument("--window", type=int, default=125, help="window length in frames")
     t.add_argument("--wrist_twist", default="", help="lo,hi: wrist sensors follow a random fraction of the wrist joint's twist")
+    t.add_argument("--extra", default="", help="comma-separated shard-name globs added to the control data (e.g. 'ROMO_train_*')"); t.add_argument("--extra_stride", type=int, default=62, help="window stride for the extra data (sets its share of the mix)")
     t.add_argument("--val", default="prism_virtual.pt"); t.add_argument("--val_every", type=int, default=2000); t.add_argument("--log_every", type=int, default=500)
     p = sub.add_parser("apply")
     p.add_argument("--ckpt", required=True); p.add_argument("--data", required=True); p.add_argument("--pool", default="part", choices=["rec", "part"])

@@ -1244,3 +1244,22 @@ Running: `mountnet_v4` (v2 + wrist sensors following U(0.1, 0.6) of the wrist jo
 - **World frame of the sensors** (scratch check on sel, M2 fits with lw / rw / rp): the labels are z-up and the sensors y-up (the fitted world rotation is the 180° turn that swaps y and z; irrelevant to the root-relative metrics). On motion-rich recordings the sensors' vertical is within 1–3° of the labels' (walking 1.1 / 2.8, jogging 0.8 / 2.5; larger values on static recordings are fit ambiguity) → no tilt problem. Heading: in the sensor world the wearer faces +z in nearly every recording (first-frame facing yaw −31 … +14°), as in most training hours (BONES, BMLmovi face yaw ≈ 0; ACCAD ≈ ±180, BioMotionLab ≈ ±90), which is why the random-yaw augmentation hurt. No root translation is released with the recordings, so synthetic accelerations for them cannot be built.
 - **Started:** heading sweep of H5 on the MountNet-corrected sel file (`scripts/3. Evaluation/yaw_tta.py`, `fig3/yaw_sweep.sh`; every sensor turned about the vertical by 0, ±10, ±20, ±30, ±45, 90, 180°, and the mean of the predictions over headings as test-time augmentation). First values: 0° 11.79, −10° 11.85, +10° 11.75.
 - Still running: `mountnet_v4` (GPU 2), `mountnet_v6` (GPU 3, d 512 × 8, 25.6M params, 100k steps), `mountnet_v2_s2` (GPU 5, seed repeat), `kinmatch_romo_s20_s2` (GPU 1), `mountnet_v5` (local, 10 s windows). All estimators are scored on sel only.
+
+**Addendum (2026-11-27, 14:45 ET) — where the remaining 12.38° is; per-wearer constant offsets (diagnostic, uses labels).** `scripts/3. Evaluation/pred_breakdown.py` on the saved H5 predictions for the headline inputs.
+- **By joint (report):** L hip 9.4, R hip 10.0, L shoulder 15.6, R shoulder 14.5. Split into direction of the bone / twist about it: hips 8.5–8.8 / 3.1–3.8, shoulders 11.0–12.4 / 7.5–7.8 → mostly the direction of the upper arm, not twist.
+- **By activity (report; share of frames, SIP):** walking 23.7 % 11.68; lower body 9.9 % 14.04; head movements 8.7 % 9.13; arm raises 6.9 % 11.53; jogging 5.8 % 12.93; arm swings 4.7 % 11.14; sitting 4.5 % 17.02; waving 4.2 % 11.92; arms crossing 4.0 % 11.09; basketball 3.6 % 15.00; jumping jacks 3.6 % 12.68; tennis 3.6 % 10.70; hopping 2.8 % 11.85; boxing 2.5 % 12.82; clapping 2.3 % 12.34; kicking 2.0 % 11.07; push-ups 1.8 % 20.43. In the standing arm activities the hips are at 6–8° and the shoulders at 14–19°.
+- **Per-wearer constant offsets.** For each participant the predicted SIP orientations differ from the labelled ones by a constant bone-side rotation (P ≈ G·B) of 2–14° per joint; at the hips mostly a pelvis pitch common to both sides (about x: P1 +7 / +4, P2 +6 / +3, P3 −7 / −7, P9 −4 / −10, P10 +5 / +3), at the shoulders mostly about y (6–13°).
+
+| SIP | sel | report | all |
+|---|---|---|---|
+| headline | 11.79 | 12.38 | 12.25 |
+| each participant's own constants removed | 9.04 | 9.85 | 9.67 |
+| … twist part of the constants only | 11.58 | 11.55 | – |
+| label lag removed (per recording) | 11.48 | 11.92 | 11.82 |
+| lag and own constants removed | 8.66 | 9.31 | 9.17 |
+| later recordings: as is → constants from the participant's first 3 recordings | 12.02 → 10.67 | 12.52 → 11.07 | – |
+| one constant for all report participants | 11.66 | 11.88 | – |
+| constants fitted on the selection participants | 9.42 | 13.32 | – |
+
+  So ≈ 2.5° of the 12.4° is a fixed offset between each wearer's labels and the model's output (it carries over between a wearer's recordings, not between wearers), plus ≈ 0.45° of label timing. None of it is visible without labels; the zero-shot headline stays 12.38. With GT mounting constants per participant the score is 12.22, so these offsets are not sensor mounting.
+- Other scratch checks: no root translation in the release (synthetic accelerations cannot be built for these recordings); the sensors' vertical agrees with the labels' to 1–3° on motion-rich recordings.
