@@ -73,7 +73,12 @@ def main():
     ap.add_argument("--iters", type=int, default=4)
     ap.add_argument("--gain", type=float, default=1.0)
     ap.add_argument("--pool", default="rec", choices=["rec", "part"], help="estimate one offset per recording or per participant")
+    ap.add_argument("--schedule", default="", help="comma list, one entry per round, overriding --pool/--iters: 'part', 'rec', or 'rec@L' = "
+                    "per-recording estimate shrunk towards the previous one with weight L (L=1: the prior counts as much as the recording)")
     ap.add_argument("--slots", default="", help="comma list of sensor slots to calibrate (default: all in the combo)")
+    ap.add_argument("--save_pt", default="", help="write the data file with the final offsets applied (ori_s <- raw_s D_s) under this name, "
+                    "so the standard evaluator can score it; with --no_final the last scoring pass is skipped")
+    ap.add_argument("--no_final", action="store_true")
     ap.add_argument("--mount_json", default="", help="mount_diag_<split>.json: compare the estimate with the ground-truth fit")
     ap.add_argument("--device", default="0")
     a = ap.parse_args()
@@ -129,9 +134,11 @@ def main():
         r6 = sum(x * m(inp.unsqueeze(0), [n])[0, :, :144] for x, m in zip(w, models)) / sum(w)
         return r6d_to_rotation_matrix(r6.view(n, 24, 6)).view(n, 24, 3, 3)
 
+    sched = a.schedule.split(",") if a.schedule else [a.pool] * a.iters
+    a.iters = len(sched)
     D = [{s: torch.eye(3) for s in cal_slots} for _ in range(N)]        # current offset estimate per recording
     t0 = time.time()
-    for it in range(a.iters + 1):
+    for it in range(a.iters + (0 if a.no_final else 1)):
         acc = dict(sip=0, mpjre=0, mpjpe=0, mpvpe=0, n=0, mpjve=0, nv=0, jp=0, jg=0, nj=0, perjoint=torch.zeros(24))
         Msum = [{s: torch.zeros(3, 3) for s in cal_slots} for _ in range(N)]
         for i in range(N):
@@ -147,18 +154,30 @@ def main():
                 Gp = fk_global(pc).cpu()
                 for s in cal_slots:
                     Msum[i][s] = torch.einsum("tji,tjk->ik", O[i][:, s], Gp[:, OF.JI5[s]])
-        line = f"iter {it}: SIP {acc['sip'] / acc['n']:.2f}  MPJRE {acc['mpjre'] / acc['n']:.2f}  MPJPE {acc['mpjpe'] / acc['n'] * 100:.2f} cm"
+        line = f"iter {it}: SIP {acc['sip'] / acc['n']:.2f}  MPJRE {acc['mpjre'] / acc['n']:.2f}  mesh {acc['mpvpe'] / acc['n']:.2f} cm"
         if gt_rm is not None:
             e = {s: float(np.mean([float(ang(D[i][s], gt_rm[i][s])) for i in range(N)])) for s in cal_slots}
             mag = {s: float(np.mean([float(ang(D[i][s], torch.eye(3))) for i in range(N)])) for s in cal_slots}
             line += "   | offset estimate vs ground-truth fit (deg): " + "  ".join(f"{SLOT_NAME[s]} {e[s]:.1f} (|D| {mag[s]:.1f})" for s in cal_slots)
         print(line + f"   ({time.time() - t0:.0f}s)", flush=True)
         if it < a.iters:
+            mode, _, lam = sched[it].partition("@")
+            Dn = []
             for i in range(N):
-                grp = [j for j in range(N) if parts[j] == parts[i]] if a.pool == "part" else [i]
-                for s in cal_slots:
-                    D[i][s] = rot_pow(proj(sum(Msum[j][s] for j in grp)), a.gain)
-    print(f"SELFCAL DONE {a.data} pool={a.pool} gain={a.gain} slots={cal_slots}")
+                grp = [j for j in range(N) if parts[j] == parts[i]] if mode == "part" else [i]
+                prior = (float(lam) * A[i].shape[0]) if lam else 0.0
+                Dn.append({s: rot_pow(proj(sum(Msum[j][s] for j in grp) + prior * D[i][s]), a.gain) for s in cal_slots})
+            D = Dn
+    if a.save_pt:
+        new = dict(data); new["ori"] = []
+        for i, o in enumerate(data["ori"]):
+            o = o.clone().view(-1, 6, 3, 3)
+            for s_ in cal_slots:
+                o[:, s_] = o[:, s_] @ D[i][s_].to(o.dtype)
+            new["ori"].append(o)
+        torch.save(new, OF.DD / f"{a.save_pt}.pt"); print("wrote", OF.DD / f"{a.save_pt}.pt")
+        json.dump([{SLOT_NAME[s_]: D[i][s_].tolist() for s_ in cal_slots} for i in range(N)], open(OF.DD.parent / "logs" / f"{a.save_pt}_offsets.json", "w"))
+    print(f"SELFCAL DONE {a.data} schedule={','.join(sched)} gain={a.gain} slots={cal_slots}")
 
 
 if __name__ == "__main__":

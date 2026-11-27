@@ -746,6 +746,11 @@ def build(out_path):
         head = "No zero-shot evaluation yet."
     head2 = (f"The paper's own DIP-fine-tuned model on this set, same sensors, without end effectors: 22.21°, 8.56 cm, 10.12 cm. "
              + (f"Secondary benchmark, dip_test after the DIP fine-tune: best single model {best['eval']['sip']:.2f} ({best['size']}, {best['arm'].rstrip('+')}{' ' + best['extra'] if best['extra'] else ''}), previous deliverable {PREV_DELIVERABLE:.2f}." if best else ""))
+    _mo = _load_json("mount_offsets.json")
+    if _mo and _mo.get("headline"):
+        _pre = "Best zero-shot on the IMUPoser dataset, no fine-tune: "
+        head2 = "Before self-calibration: " + (head[len(_pre):] if head.startswith(_pre) else head) + " " + head2
+        head = _mo["headline"]
     sub = f"{len(fin)} finished runs ({len(zfin)} with zero-shot scores), {sum(1 for r in runs if r['base'].get('status')=='running')} running, page generated {now} ET. Seed noise on dip_test is about ±{NOISE} deg."
 
     # ---- scaling charts for a metric: model axis per data arm, data axis per size, compute proxy

@@ -1,9 +1,10 @@
 {
- "updated": "2026-11-27, 04:15 ET",
- "title": "New lead: the real sensors sit 15 to 25° off the orientation the models assume",
+ "updated": "2026-11-27, 05:40 ET",
+ "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.67°",
  "lead": [
-  "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that, and in a different form.",
-  "Removing the offsets lowers the ensemble's error on the report participants from 13.83° to 11.99°. That number uses constants fitted from the ground truth, so it is a ceiling to aim for and not a result: the headline stays at 13.83°. The open task is to estimate the offsets without ground truth, or to train models that tolerate them."
+  "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
+  "Estimating those offsets without ground truth and undoing them lowers the ensemble's error on the report participants from 13.83° to 12.67° (whole dataset 13.50° to 12.50°). The method: run the ensemble, find for each sensor the one rotation that best maps its readings onto the bone orientation the ensemble predicts over all of a participant's recordings, apply it, and repeat once. The settings (pooling per participant, two rounds) were chosen on the two selection participants, where the score goes from 12.29° to 11.87°, and then run once on the report participants.",
+  "With offsets fitted from the ground truth the ensemble would reach 11.99°, so about 60 % of what there is to gain is recovered so far. A network trained to estimate the offset directly is training now."
  ],
  "tables": [
   {
@@ -68,35 +69,42 @@
    ],
    "rows": [
     [
-     "as recorded (the headline)",
+     "as recorded (the previous headline)",
      "12.29",
      "13.83",
      "13.04",
      "14.40"
     ],
     [
-     "mounting offsets removed, constants fitted from ground truth",
+     "self-calibrated, no ground truth: per participant, 2 rounds (settings chosen on select)",
+     "11.87",
+     "12.67",
+     "–",
+     "–"
+    ],
+    [
+     "self-calibrated, no ground truth: per recording, 2 rounds",
+     "11.89",
+     "–",
+     "12.52",
+     "–"
+    ],
+    [
+     "ceiling: mounting offsets removed with constants fitted from ground truth",
      "11.29",
      "11.99",
      "11.43",
      "12.40"
     ],
     [
-     "replaced by the ground-truth bone orientation",
+     "ceiling: orientation replaced by the ground-truth bone orientation",
      "10.57",
      "10.84",
      "10.72",
      "11.24"
-    ],
-    [
-     "offsets estimated from the model's own predictions, no ground truth (2 rounds)",
-     "–",
-     "–",
-     "12.52",
-     "–"
     ]
    ],
-   "caption": "The second and third rows use the ground truth and only show how much there is to gain. The last row is the first attempt without it: the model mostly follows its mis-mounted inputs, so its own predictions recover little of the offset."
+   "caption": "The two ceiling rows use the ground truth and only show how much there is to gain. The self-calibrated rows do not. On the selection participants more rounds do not help (11.95, 11.87, 11.88, then slowly back to 11.99 by round 8) and a doubled step diverges. Whole dataset, same settings: 13.50 to 12.50."
   },
   {
    "title": "The same damage reproduced on clean synthetic data (large model, SIP °)",
@@ -130,23 +138,42 @@
   }
  ],
  "notes": [
-  "Why this was not seen earlier: the training augmentation rotates each sensor on the world side by about 7° per axis, and the tuning done in October only compared 7° with 10° of that form. The measured error is a sensor-to-bone rotation of about twice that size. A matching augmentation now exists in the training code and its first small-model run is training.",
-  "PRISM cross-check: PRISM (CVPR 2026) has real Apple Watch data with motion capture and was never trained on. With its watches calibrated, the ensemble scores 11.19° on real watch signals and 10.76° on synthetic ones for the same 47 takes. So real watch signals themselves cost only 0.3 to 0.4°, and about 11° is what this ensemble reaches on any well-calibrated recording, here and on our own data.",
+  "Why this was not seen earlier: the training augmentation rotates each sensor on the world side by about 7° per axis, and the tuning done in October only compared 7° with 10° of that form. The measured error is a sensor-to-bone rotation of about twice that size.",
+  "Training with simulated mounting offsets is not the fix by itself. A small model trained that way scores the same as its control on the selection participants (14.79 against 14.78), better on the report participants (17.43 against 18.18), and is useless as a calibrator: when the offset cannot be resolved inside a 5-second window, the best guess for the bone is the raw reading, so its predictions follow the mis-mounted sensor even more closely.",
+  "PRISM cross-check: PRISM (CVPR 2026) has real Apple Watch data with motion capture and was never trained on. With its watches calibrated, the ensemble scores 11.19° on real watch signals and 10.76° on synthetic ones for the same 47 takes. So real watch signals themselves cost only 0.3 to 0.4°, and about 11° is what this ensemble reaches on a well-calibrated recording, here and on our own data.",
   "Also measured: in our recordings the IMU streams run ahead of the ground-truth pose by one frame (40 ms) at the median and four to five frames in a few recordings. Correcting it changes the orientation gap by less than 1°, so it is not being pursued."
  ],
  "runs": [
   {
    "tag": "mount_s20",
    "what": "Small model, control data, with mounting offsets simulated in training (about 22° median at the wrists, 17° at the pocket) on top of the usual augmentation",
+   "status": "done",
+   "sel": 14.79,
+   "test8": 17.43,
+   "all": 16.87,
+   "note": "control small model scored the same way: 14.78 / 18.18 / 17.45"
+  },
+  {
+   "tag": "mount_s20_hi",
+   "what": "Same with larger simulated offsets (about 35° median at the wrists, 26° at the pocket)",
    "status": "running",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "fig3, started 04:04 ET, about 2 h; reference: control small model 17.42 on the whole set"
+   "note": "fig3, started 05:02 ET, about 1 h"
+  },
+  {
+   "tag": "mountnet_v1",
+   "what": "Network that estimates the mounting offset directly from a 5-second window, with a confidence; estimates are combined over a participant's whole session",
+   "status": "running",
+   "sel": null,
+   "test8": null,
+   "all": null,
+   "note": "fig3, started 05:17 ET, about 2 h; at step 2,000 on held-out synthetic data it recovers the pocket offset from 29° to 9° and the right wrist from 27° to 16°"
   },
   {
    "tag": "mountonly_s20",
-   "what": "Same, with the old world-side augmentation turned down from 7° to about 2° per axis",
+   "what": "Simulated mounting offsets with the old world-side augmentation turned down from 7° to about 2° per axis",
    "status": "queued",
    "sel": null,
    "test8": null,
@@ -162,5 +189,6 @@
    "all": null,
    "note": "starts about 06:30 ET"
   }
- ]
+ ],
+ "headline": "Best zero-shot on the IMUPoser dataset, no fine-tune: SIP 12.67° on the report split (participants 3-10), with the five-model ensemble plus self-calibration of sensor mounting: three constant rotations per participant, estimated from the IMU data and the ensemble's own predictions, with no ground truth. Selection split 11.87°, whole dataset 12.50°. New on 27 November; mesh error and the other metrics follow."
 }
