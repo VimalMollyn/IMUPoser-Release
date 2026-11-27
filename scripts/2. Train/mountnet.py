@@ -226,6 +226,8 @@ def validate(model, dev, val_name, sigma, seed=0):
 
 
 def train(a):
+    global W
+    W = a.window                                                    # window length in frames (default 125 = 5 s)
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     names = [n for n in CURATED if (SH / n / "meta.json").exists()] + sorted(p.name for p in SH.glob("Nymeria_*") if (p / "meta.json").exists())
@@ -237,7 +239,7 @@ def train(a):
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.steps, pct_start=0.05)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    cfg = dict(d=a.d, heads=a.heads, layers=a.layers, ff=a.ff, sigma=sigma, lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain, wrist_twist=a.wrist_twist)
+    cfg = dict(d=a.d, heads=a.heads, layers=a.layers, ff=a.ff, sigma=sigma, lf=a.lf, acc_bias=a.acc_bias, acc_gain=a.acc_gain, wrist_twist=a.wrist_twist, W=W)
     step, t0, run = 0, time.time(), [0.0, 0.0, 0]
     print(f"[mountnet] {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params, sigma {sigma} rad/axis, {a.steps} steps of {a.bs}", flush=True)
     while step < a.steps:
@@ -264,9 +266,10 @@ def train(a):
 @torch.no_grad()
 def apply(a):
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    global W
     models = []                                                    # --ckpt a,b,c pools the window estimates of several estimators
     for cp in a.ckpt.split(","):
-        ck = torch.load(cp, map_location="cpu"); c = ck["cfg"]
+        ck = torch.load(cp, map_location="cpu"); c = ck["cfg"]; W = c.get("W", 125)      # (pooled estimators must share a window length)
         m = MountNet(c["d"], c["heads"], c["layers"], c["ff"]).to(dev); m.load_state_dict(ck["state_dict"]); m.eval(); models.append(m)
     def estimate_all(ac, orr):
         es = [estimate(m, ac, orr, dev) for m in models]
@@ -335,6 +338,7 @@ if __name__ == "__main__":
     t.add_argument("--d", type=int, default=256); t.add_argument("--heads", type=int, default=4); t.add_argument("--layers", type=int, default=4); t.add_argument("--ff", type=int, default=1024)
     t.add_argument("--lf", type=float, default=0.0); t.add_argument("--acc_bias", type=float, default=0.0); t.add_argument("--acc_gain", type=float, default=0.0)
     t.add_argument("--workers", type=int, default=12); t.add_argument("--seed", type=int, default=1)
+    t.add_argument("--window", type=int, default=125, help="window length in frames")
     t.add_argument("--wrist_twist", default="", help="lo,hi: wrist sensors follow a random fraction of the wrist joint's twist")
     t.add_argument("--val", default="prism_virtual.pt"); t.add_argument("--val_every", type=int, default=2000); t.add_argument("--log_every", type=int, default=500)
     p = sub.add_parser("apply")
