@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-27, 14:45 ET",
+ "updated": "2026-11-27, 15:25 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.38°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
@@ -252,7 +252,8 @@
   "Label timing: the IMU streams and the ground-truth pose are offset in time by a different amount in each recording (one frame, 40 ms, at the median, and up to ten frames). Aligning each recording's labels to its sensors would lower the headline on the report participants from 12.38° to 11.92° (whole dataset: 12.25° to 11.82°). Finding that offset needs the ground truth, and it is an error in the labels rather than in the model, so it is not applied to the headline. One shift for all recordings does not help, and neither does smoothing the predictions.",
   "What is left between a sensor and its bone after the constant offset changes quickly, not slowly: of about 10° at the wrists, 9° remains after removing a 5-second average and 7° after a 1-second average. So simulating a slow wobble in training has nothing to model. Part of it is forearm twist: a watch follows about a third of the twist that the body model assigns to the wrist joint. Two small pose models trained with that effect simulated do better on the two selection participants, where the effect was measured (12.62° and 12.56° against 12.87°, 12.94° and 12.83° for three control runs, self-calibrated inputs), but not on the report participants (16.33° and 15.35° against 15.34°, 14.98° and 15.40°), so no full-size model is trained that way.",
   "Where the remaining error is (report participants, headline setting): the upper arms carry more of it than the thighs (15.6° and 14.5° for the left and right shoulder against 9.4° and 10.0° for the hips). By activity, push-ups (20.4°), sitting (17.0°), basketball (15.0°) and the lower-body exercises (14.0°) are the worst; walking, a quarter of all frames, is at 11.7° and standing head movements at 9.1°.",
-  "A fifth of what is left is a fixed per-wearer offset between the predictions and the labels, not a motion error. For every participant the predicted hip and shoulder orientations differ from the labelled ones by a constant rotation of 2 to 14°; at the hips it is mostly a forward or backward pelvis tilt that differs from person to person. Taking each participant's own constants out would move the report score from 12.38° to 9.85°, and to 9.31° with the label timing aligned as well. Constants measured on a participant's first three recordings and applied to their later ones give 11.07° instead of 12.52°. All of this needs ground-truth poses of the wearer, so none of it is in the zero-shot headline. The offsets do not carry over between people: the ones fitted on the two selection participants make the report participants worse (13.32°), and a single constant for everyone would give 11.88°."
+  "A fifth of what is left is a fixed per-wearer offset between the predictions and the labels, not a motion error. For every participant the predicted hip and shoulder orientations differ from the labelled ones by a constant rotation of 2 to 14°; at the hips it is mostly a forward or backward pelvis tilt that differs from person to person. Taking each participant's own constants out would move the report score from 12.38° to 9.85°, and to 9.31° with the label timing aligned as well. Constants measured on a participant's first three recordings and applied to their later ones give 11.07° instead of 12.52°. All of this needs ground-truth poses of the wearer, so none of it is in the zero-shot headline. The offsets do not carry over between people: the ones fitted on the two selection participants make the report participants worse (13.32°), and a single constant for everyone would give 11.88°.",
+  "Two test-time settings looked like gains on the selection participants and were not adopted: turning the whole sensor frame by 90° about the vertical (11.48° against 11.79°) and multiplying the accelerations by 1.25 (11.57°). In both cases the predictions only move by a fixed rotation of about 1° at the hips and shoulders, towards those two participants' own label offsets; with each participant's offsets taken out, both settings are worse than the unchanged inputs (9.19° and 9.32° against 9.04°). Measured directly on clean standing recordings, the real wrist accelerations are 1.0 to 1.1 times the synthetic ones the models were trained on, so there is no scale error to correct. Neither setting was run on the report participants. Averaging the predictions over several headings, or over the two calibrations, changes nothing (11.72° to 11.78°)."
  ],
  "runs": [
   {
@@ -362,6 +363,15 @@
    "test8": null,
    "all": null,
    "note": "fig3, started about 14:25 ET"
+  },
+  {
+   "tag": "mountnet_v7",
+   "what": "Same estimator trained on control data plus RoMo (video-estimated motion with far more varied activities), about half and half",
+   "status": "running",
+   "sel": null,
+   "test8": null,
+   "all": null,
+   "note": "fig3, started about 15:00 ET, about 6 hours; scored on the selection participants only"
   }
  ]
 }
