@@ -1,10 +1,10 @@
 {
- "updated": "2026-11-27, 06:40 ET",
+ "updated": "2026-11-27, 07:40 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.67°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
   "Estimating those offsets without ground truth and undoing them lowers the ensemble's error on the report participants from 13.83° to 12.67°, and its mesh error from 8.11 cm to 7.40 cm (whole dataset: 13.50° to 12.50°, 7.33 cm). The method: run the ensemble, find for each sensor the one rotation that best maps its readings onto the bone orientation the ensemble predicts over all of a participant's recordings, apply it, and repeat once. The settings (pooling per participant, two rounds) were chosen on the two selection participants, where the score goes from 12.29° to 11.87°, and then run once on the report participants.",
-  "With offsets fitted from the ground truth the ensemble would reach 11.99°, so about 60 % of what there is to gain is recovered so far. Because the method pools all of a participant's recordings, it is a calibration per wearer done after recording, not something a single 5-second window can do. A network trained to estimate the offset directly is training now."
+  "With one offset per recording fitted from the ground truth the ensemble would reach 11.99° on the report participants. The offset has two parts: one shared by all of a participant's recordings, and a further 11 to 12° that changes from recording to recording. The method recovers most of the shared part: it scores 11.87° on the selection participants and 12.67° on the report participants, against 11.74° and 12.22° when the shared part is fitted from ground truth. Because the method pools all of a participant's recordings, it is a calibration per wearer done after recording, not something a single 5-second window can do."
  ],
  "tables": [
   {
@@ -90,7 +90,14 @@
      "–"
     ],
     [
-     "ceiling: mounting offsets removed with constants fitted from ground truth",
+     "ceiling: one constant per participant fitted from ground truth",
+     "11.74",
+     "12.22",
+     "–",
+     "–"
+    ],
+    [
+     "ceiling: one constant per recording fitted from ground truth",
      "11.29",
      "11.99",
      "11.43",
@@ -139,7 +146,8 @@
  ],
  "notes": [
   "Why this was not seen earlier: the training augmentation rotates each sensor on the world side by about 7° per axis, and the tuning done in October only compared 7° with 10° of that form. The measured error is a sensor-to-bone rotation of about twice that size.",
-  "Training with simulated mounting offsets is not the fix by itself. A small model trained that way scores the same as its control on the selection participants (14.79 against 14.78), better on the report participants (17.43 against 18.18), and is useless as a calibrator: when the offset cannot be resolved inside a 5-second window, the best guess for the bone is the raw reading, so its predictions follow the mis-mounted sensor even more closely.",
+  "Training with simulated mounting offsets is not the fix. A small model trained that way matches its control on the selection participants (14.79 against 14.78) and beats it on the report participants (17.43 against 18.18), but once the inputs are self-calibrated the two are level (15.37 against 15.34), and larger simulated offsets are clearly worse (18.88 against 17.42 on the whole set; a repeat of the control gives 17.13, so one such run varies by about 0.3). It is also useless as a calibrator: when the offset cannot be resolved inside a 5-second window, the best guess for the bone is the raw reading.",
+  "A network trained to estimate the offset directly (MountNet, with a confidence per window, combined over a session) lands in the same place as the ensemble's self-calibration: 11.81° against 11.87° on the selection participants, and the two estimates agree to within 4°. Averaging them (11.84°) or stacking them (12.03°) does not help. On synthetic data it recovers offsets to 5 to 12°, on the real recordings only to about 15°, so the open problem is the per-recording part on real signals. Two further versions are training (larger, and with more realistic sensor noise).",
   "PRISM cross-check: PRISM (CVPR 2026) has real Apple Watch data with motion capture and was never trained on. With its watches calibrated, the ensemble scores 11.19° on real watch signals and 10.76° on synthetic ones for the same 47 takes. So real watch signals themselves cost only 0.3 to 0.4°, and about 11° is what this ensemble reaches on a well-calibrated recording, here and on our own data.",
   "Also measured: in our recordings the IMU streams run ahead of the ground-truth pose by one frame (40 ms) at the median and four to five frames in a few recordings. Correcting it changes the orientation gap by less than 1°, so it is not being pursued."
  ],
@@ -156,20 +164,20 @@
   {
    "tag": "mount_s20_hi",
    "what": "Same with larger simulated offsets (about 35° median at the wrists, 26° at the pocket)",
-   "status": "running",
+   "status": "done",
    "sel": null,
    "test8": null,
-   "all": null,
-   "note": "fig3, started 05:02 ET; slowed by sharing its GPU, finishes about 07:00 ET"
+   "all": 18.88,
+   "note": "whole set, default evaluation settings; control 17.42, repeat of control 17.13"
   },
   {
    "tag": "mountnet_v1",
    "what": "Network that estimates the mounting offset directly from a 5-second window, with a confidence; estimates are combined over a participant's whole session",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": 11.81,
    "test8": null,
    "all": null,
-   "note": "fig3, started 05:17 ET, finishes about 07:10 ET; on held-out synthetic data with offsets of 27 to 29° its per-recording error is down to 15° (left wrist), 13° (right wrist) and 7° (pocket)"
+   "note": "ensemble score on inputs corrected by it (one round, pooled per participant); not adopted, level with the self-calibration"
   },
   {
    "tag": "mountonly_s20",
@@ -183,11 +191,29 @@
   {
    "tag": "ctrl_s20_rep",
    "what": "Exact repeat of the control small-model run, to measure how much one such run varies",
+   "status": "done",
+   "sel": null,
+   "test8": null,
+   "all": 17.13,
+   "note": "whole set, default evaluation settings; the original control run scored 17.42"
+  },
+  {
+   "tag": "mountnet_v2",
+   "what": "Larger offset estimator, trained 2.5 times longer",
    "status": "running",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "fig3, started 06:35 ET, about 1 h"
+   "note": "fig3, started about 06:50 ET, about 3 h"
+  },
+  {
+   "tag": "mountnet_v3",
+   "what": "Offset estimator trained with more realistic sensor noise (slow orientation wobble, accelerometer bias and gain error)",
+   "status": "running",
+   "sel": null,
+   "test8": null,
+   "all": null,
+   "note": "local GPU, started 07:35 ET, about 1 h"
   }
  ]
 }
