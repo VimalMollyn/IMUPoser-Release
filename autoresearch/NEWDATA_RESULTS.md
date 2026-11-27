@@ -1227,3 +1227,20 @@ Running: `mountnet_v4` (v2 + wrist sensors following U(0.1, 0.6) of the wrist jo
 - Sel (33 recordings): hierarchical pooling κ = 1 vs per participant −0.08 (18 / 15; −0.26 to +0.09), κ = 0.3 −0.04, κ = 3,3,0.3 −0.03 → not distinguishable from chance, not adopted, never run on test8. For the record, self-calibration vs MountNet on sel is +0.09 (−0.13 to +0.32): the SIP difference on sel alone was not significant either; the choice of MountNet rested on its all-joint (12.91 vs 13.83) and mesh (6.83 vs 7.08 cm) advantage there, and the report split then confirmed it on every metric.
 - Label-timing diagnostic with the headline inputs: report 12.38 → 11.92, whole set 12.25 → 11.82 (not applied). Locally re-applying MountNet v2 reproduces the fig3 whole-set score (12.25).
 - Started: `mountnet_v5` (v2 with 10 s windows, `--window 250`; local GPU, fills its 12 GB, so evaluations run on fig3 meanwhile); queued on fig3 GPU 4: calibrate-once test with MountNet v2 (`fig3/mn_first.sh`, first 3 / 6 recordings per participant).
+
+**Addendum (2026-11-27, 14:40 ET) — wrist-twist training not adopted; calibrate-once works better with MountNet; heading is the next test.**
+- **Wrist-twist training** (`AUG_WRIST_TWIST=0.1,0.6`, S20, two seeds) against three controls (`ctrl_s20_fig3`, `ctrl_s20_rep`, new `ctrl_s20_s2`), H config, sel / test8 / all:
+
+| run | raw | self-calibrated | default eval, all |
+|---|---|---|---|
+| `ctrl_s20_fig3` | 14.78 / 18.18 / 17.45 | 12.87 / 15.34 / 14.81 | 17.42 |
+| `ctrl_s20_rep` | 14.64 / 17.81 / 17.13 | 12.94 / 14.98 / 14.55 | 17.13 |
+| `ctrl_s20_s2` | 14.95 / 18.28 / 17.57 | 12.83 / 15.40 / 14.85 | 17.53 |
+| `wtwist_s20` | 14.53 / 18.71 / 17.81 | 12.62 / 16.33 / 15.54 | 17.79 |
+| `wtwist_s20_s2` | 14.55 / 18.11 / 17.35 | 12.56 / 15.35 / 14.75 | 17.32 |
+
+  Both wrist-twist runs are below all three controls on sel (−0.29 calibrated, −0.25 raw) but not on test8 (+0.60 calibrated on average: one run 1° worse, one level). The effect was measured on the two selection participants and the gain stays with them → not adopted, no full-size run.
+- **Calibrate once with MountNet v2** (`fig3/mn_first.sh`, `mountnet.py apply --calib_first K`; whole set, per participant, one round). Offsets from each participant's first 3 recordings, H5 on the other 137: 13.75 → **12.86** (self-calibration 13.08; MPJRE 16.29 → 14.85, mesh 7.92 → 7.34 cm). First 6, other 107: 14.23 → **12.81** (self-calibration 13.18). Whole set with those offsets: 12.61 (K = 3), 12.35 (K = 6), 12.25 (all recordings).
+- **World frame of the sensors** (scratch check on sel, M2 fits with lw / rw / rp): the labels are z-up and the sensors y-up (the fitted world rotation is the 180° turn that swaps y and z; irrelevant to the root-relative metrics). On motion-rich recordings the sensors' vertical is within 1–3° of the labels' (walking 1.1 / 2.8, jogging 0.8 / 2.5; larger values on static recordings are fit ambiguity) → no tilt problem. Heading: in the sensor world the wearer faces +z in nearly every recording (first-frame facing yaw −31 … +14°), as in most training hours (BONES, BMLmovi face yaw ≈ 0; ACCAD ≈ ±180, BioMotionLab ≈ ±90), which is why the random-yaw augmentation hurt. No root translation is released with the recordings, so synthetic accelerations for them cannot be built.
+- **Started:** heading sweep of H5 on the MountNet-corrected sel file (`scripts/3. Evaluation/yaw_tta.py`, `fig3/yaw_sweep.sh`; every sensor turned about the vertical by 0, ±10, ±20, ±30, ±45, 90, 180°, and the mean of the predictions over headings as test-time augmentation). First values: 0° 11.79, −10° 11.85, +10° 11.75.
+- Still running: `mountnet_v4` (GPU 2), `mountnet_v6` (GPU 3, d 512 × 8, 25.6M params, 100k steps), `mountnet_v2_s2` (GPU 5, seed repeat), `kinmatch_romo_s20_s2` (GPU 1), `mountnet_v5` (local, 10 s windows). All estimators are scored on sel only.
