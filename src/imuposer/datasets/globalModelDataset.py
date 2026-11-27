@@ -77,6 +77,12 @@ class GlobalModelDataset(Dataset):
         # AUG_MOUNT_RAD=0.25 ~ median 22 deg. AUG_MOUNT_RAD_SLOTS="3=0.19" overrides single sensor slots (0 lw, 1 rw,
         # 2 lp, 3 rp, 4 head).
         self.aug_mount = float(os.environ.get("AUG_MOUNT_RAD", "0"))
+        # A watch sits at the DISTAL end of the forearm, so it turns with part of what SMPL assigns to the wrist joint, while
+        # the virtual sensor is given the elbow joint's orientation. On the IMUPoser selection participants the real watch
+        # follows 0.25-0.4 of the wrist joint's twist about the forearm axis (mount_twist.py). AUG_WRIST_TWIST="lo,hi":
+        # per window and wrist, ori <- ori @ Rx(f * twist_x(local wrist rotation)) with f ~ U(lo, hi).
+        _wt = [float(x) for x in os.environ.get("AUG_WRIST_TWIST", "").split(",") if x.strip()]
+        self.aug_wrist_twist = (_wt[0], _wt[-1]) if _wt else None
         self.aug_mount_slots = {int(k): float(v) for k, v in (kv.split("=") for kv in os.environ.get("AUG_MOUNT_RAD_SLOTS", "").split(",") if "=" in kv)}
         # GlobalPose-style orientation DRIFT: real IMU orientation comes from gyro
         # integration and drifts over time. Model it as a per-sensor constant angular-
@@ -333,6 +339,18 @@ class GlobalModelDataset(Dataset):
 
         # domain randomization: perturb the PRESENT sensors only (absent stay zero)
         if self.augment:
+            if self.aug_wrist_twist is not None:
+                _Rl = _pose_src.reshape(_pose_src.shape[0], -1, 3, 3)
+                for c, jw in ((0, 20), (1, 21)):
+                    if c not in combo:
+                        continue
+                    Rw_ = _Rl[:, jw]
+                    th = 2.0 * torch.atan2(Rw_[:, 2, 1] - Rw_[:, 1, 2], 1.0 + Rw_[:, 0, 0] + Rw_[:, 1, 1] + Rw_[:, 2, 2])
+                    th = th * (self.aug_wrist_twist[0] + torch.rand(()) * (self.aug_wrist_twist[1] - self.aug_wrist_twist[0]))
+                    Rx = torch.zeros(th.shape[0], 3, 3, dtype=_combo_ori.dtype)
+                    Rx[:, 0, 0] = 1.0; Rx[:, 1, 1] = torch.cos(th); Rx[:, 2, 2] = torch.cos(th)
+                    Rx[:, 1, 2] = -torch.sin(th); Rx[:, 2, 1] = torch.sin(th)
+                    _combo_ori[:, c] = torch.matmul(_combo_ori[:, c], Rx)
             # GlobalPose-style calibration/mounting error: rotate each present sensor's
             # orientation by a random rotation, constant over the window (per-sensor).
             if self.aug_calib > 0 or (self.loose_sensors and self.aug_loose_calib > 0):
