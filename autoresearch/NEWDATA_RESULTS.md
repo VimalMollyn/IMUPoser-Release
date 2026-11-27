@@ -1066,3 +1066,41 @@ Trajectory averaging helps a RoMo-started run by only ~0.3° and the late weight
 
 - `romo_ctrl_l60_s3` (seed 3, real weights from epoch 20), sel / test8 / all / dip_test: top-3 (the sel-chosen variant) **13.64 / 16.47 / 15.86** / 23.16; top-3 + traj 20–60 13.74 / 16.17 / 15.65 / 23.23; traj 20–60 14.00 / 16.29 / 15.80 / 23.37; standing rule 13.78 / 16.47 / 15.90; best single 14.45 / 16.73 / 16.24; epoch 60 single 14.64 / 16.98 / 16.48 / 23.93. All four RoMo → control runs land at 16.2–16.5 on test8 (low spread), against 14.40–17.12 for control (median 15.01).
 - `ctrl_l60t_fig3_s1` (best sel of any single L60, 12.87) folded into H5 on fig3 (H5 baseline reproduces 12.29 on sel there). sel: +1 12.24, +0.5 12.26, +0.25 12.27, split L60 vote 12.23, **replace L60 12.19**. The sel-best scores **13.88 on test8 and 13.52 on all** against 13.83 / 13.50 (MPVPE 8.00 / 7.90 cm against 8.11 / 8.04): a tie on SIP, so the headline configuration is unchanged.
+
+
+## 22. Physics-tracked virtual IMU — re-performing RoMo with a pretrained physics tracker (PHC+), ground-truth check on real IMU (2026-11-26)
+
+**Idea (user).** Train RL controllers that track each RoMo clip in a physics simulator and distill from them: a simulated body must balance and step with contact forces, so its motion (and the IMU derived from it) is physically valid. A pretrained general tracker gives the same thing without per-clip training: **PHC+** (`ZhengyiLuo/PHC`, Isaac Gym Preview 4; `phc_comp_3` = rotation + keypoint model, `phc_comp_kp_2` = keypoint model "for video"). Setup on fig3 under `/mnt/mx500-2/vimal_imuposer/physimu` (see `scripts/1. Preprocessing/physimu/README.md`); a recorder patch stores every body's position + rotation after each physics step (60 Hz); the rollout is converted back to SMPL pose + translation (FK of our skeleton reproduces the simulated bodies to 0.1 mm) and pushed through the unchanged `synthesize_sequences` + `amass_dir_to_25fps`.
+
+**One RoMo clip** (`0HQm9g765bxSSvveXBK2j_segment_3`, "man walks and gestures", 8.7 s): both models hold it to the end (global MPJPE 34 mm `phc_comp_3`, 38 mm `phc_comp_kp_2`; 23 mm on PHC's own sample). Kinematic → physics, 25 fps training format: wrist |acc| median 2.30 → 2.64 / 2.82 m/s², wrist angular acceleration 1028 → 1114 / 1355 °/s², thigh |acc| 0.96 → 1.17 / 1.21, share of power above 6 Hz at the wrist 0.041 → 0.015 / 0.024 and at the thigh 0.027 → 0.048 / 0.059. More energetic, more footstep content, less wrist jitter — but RoMo has no real IMU, so this cannot separate realism from tracker wobble.
+
+**Ground truth: TotalCapture `s1_walking1`** (61 s, AMASS mocap with translation + REAL Xsens IMU from the DIP release; TransPose sensor layout). Acceleration RMSE in m/s² / correlation against the real sensor at 25 fps:
+
+| input | source | l forearm | r forearm | l shank | r shank | head | pelvis |
+|---|---|---|---|---|---|---|---|
+| clean mocap | kinematic (ours) | 1.03 / 0.97 | 1.24 / 0.96 | 1.65 / 0.94 | 3.08 / 0.81 | 0.63 / 0.94 | 0.76 / 0.94 |
+| clean mocap | PHC+ `phc_comp_3` | 1.78 / 0.92 | 1.66 / 0.93 | 2.24 / 0.88 | 3.09 / 0.81 | 1.27 / 0.81 | 1.12 / 0.90 |
+| clean mocap | PHC+ `phc_comp_kp_2` | 2.55 / 0.87 | 2.26 / 0.88 | 2.46 / 0.86 | 3.21 / 0.80 | 1.91 / 0.64 | 1.36 / 0.85 |
+| clean mocap | PHC+ `phc_comp_3` + 8 Hz | 1.67 / 0.93 | 1.57 / 0.94 | 2.02 / 0.90 | 2.96 / 0.83 | 1.21 / 0.83 | 0.97 / 0.92 |
+| clean mocap | ProtoMotions v3.1 SMPL + 8 Hz | 1.47 / 0.94 | 1.43 / 0.94 | 1.97 / 0.91 | 3.17 / 0.80 | 1.52 / 0.72 | 1.13 / 0.86 |
+| RoMo-like | kinematic (ours) | 2.19 / 0.84 | 2.22 / 0.83 | 2.86 / 0.82 | 3.74 / 0.74 | 1.75 / 0.51 | 1.80 / 0.59 |
+| RoMo-like | kinematic + Savitzky–Golay | 2.00 / 0.88 | 1.98 / 0.89 | 2.75 / 0.85 | 3.63 / 0.78 | 1.29 / 0.73 | 1.75 / 0.64 |
+| RoMo-like | PHC+ `phc_comp_3` | 2.83 / 0.72 | 2.88 / 0.69 | 3.81 / 0.63 | 4.26 / 0.62 | 1.99 / 0.51 | 2.12 / 0.51 |
+| RoMo-like | PHC+ `phc_comp_3` + 8 Hz | 2.56 / 0.76 | 2.64 / 0.74 | 3.26 / 0.71 | 3.79 / 0.70 | 1.75 / 0.57 | 1.79 / 0.61 |
+| RoMo-like | PHC+ `phc_comp_3` + 5 Hz | — | 2.54 / 0.76 | — | 3.71 / 0.72 | — | 1.71 / 0.65 |
+| RoMo-like | ProtoMotions v3.1 SMPL + 8 Hz | 3.13 / 0.67 | 3.50 / 0.60 | 4.18 / 0.59 | 5.14 / 0.47 | 3.18 / 0.34 | 2.66 / 0.30 |
+
+"RoMo-like" = the same clip degraded to RoMo's two measured signatures (§18): a 1 Hz zero-phase low-pass (wrist angular acceleration 58 % of clean; target 57 %) plus 0.1° / 0.5 mm per-frame jitter (wrist power above 6 Hz 0.060; target 0.066). I.e. RoMo behaves like real motion with everything above ~1 Hz removed.
+
+**Reading.**
+- **A tracker adds its own error.** On clean mocap the physics rollout (20 mm tracking error) is further from the real sensor than plain kinematics at every sensor, and overshoots magnitude (forearm |acc| median 3.96 vs 3.51 real, kinematic 3.75).
+- **It restores strength, not truth.** On RoMo-like input the kinematic signal is 25–50 % too weak (pelvis median 0.99 vs 1.99 real; shank p95 4.7 vs 9.8); physics brings it back (pelvis 1.70, shank p95 7.8) because the body must really step and balance, but correlation with the real sensor drops (forearm 0.83 → 0.70): the restored content is plausible, not recovered. Dynamics the video estimate never had cannot come back.
+- **Controller wobble is the main artifact**, and a light low-pass removes it: unfiltered rollouts carry 9–14 % of their 25 fps power above 6 Hz (real < 4 %); 8 Hz brings that to 2–5 % and makes physics level with kinematics at shank / pelvis (still behind at the forearm) while keeping the stronger magnitudes.
+- **PHC+ beats ProtoMotions on noisy input.** ProtoMotions' SMPL tracker (v3.1, trained in Isaac Lab, run here in Isaac Gym) is level on clean mocap but chases the jitter on RoMo-like input (10–19 % of power above 6 Hz even after 8 Hz filtering; pelvis correlation 0.30). Its MaskedMimic model is untested.
+- **Per-clip fidelity is not the criterion for training data**: each rollout is a self-consistent (IMU, pose) pair of a physically valid motion. Whether that helps the pose model needs a training A/B.
+
+**Batch pipeline** (`scripts/1. Preprocessing/romophys_convert.py`, `physimu/romophys_worker.sh`): RoMo parquet shard → PHC motion pickle (the clips the kinematic converter kept) → `phc_comp_3` with 1,024 envs → clips the tracker lost (> 0.5 m) or tracked worse than 100 mm are dropped → 8 Hz low-pass → our IMU pipeline → `ROMOPHYS_<split>_<idx>` shards (+ unfiltered 60 fps motion in `romophys_raw/`). Shard `train_00007`: 2.28 h in 347 s on a GTX 1080 (**24× real time**; ≈ 7 min per shard end to end); tracker success **75.5 %** (1,214 / 1,607; loss by category: Repair 50 %, Maintenance 40 %, Fitness 38 %, Daily Life 31 %, Sport 28 %, Gestures 24 %, Communication 17 %, Dance 6 %); tracking error of the successes: median 44 mm, p90 136 mm. Same clips, kinematic → physics (8 Hz): wrist |acc| median 0.88 → 1.08, wrist angular acceleration 643 → 795 °/s², thigh |acc| p95 2.39 → 3.13, head power above 6 Hz 0.120 → 0.031. The real watch signal sits at 2.95 m/s² and 1,079 °/s², so most of RoMo's gap is content, not physics.
+
+**Status.** Full run over all 359 RoMo shards started 2026-11-26 20:05 ET on fig3 GPUs 1 and 5 (the two extra control seeds `ctrl_l60t_fig3_s2` / `_s4` were stopped for it); GPUs 2–4 join as their runs end. Next: S20 screen `control + ROMOPHYS_` against `control +` the same clips from kinematic RoMo (references: control 17.42, control + all RoMo 18.13, control + DIP-like RoMo 17.41).
+
+**EveryWear / Ego-Elec** (arXiv 2512.21209; phone + watch + earbuds + camera glasses, 9 h, 56 daily activities, mocap ground truth) would be real-sensor data in exactly our device set, but as of 2026-11-26 the dataset is not released (project page has no link; the GitHub README lists "Release dataset" as an open to-do).
