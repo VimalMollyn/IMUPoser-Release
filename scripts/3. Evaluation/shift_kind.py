@@ -29,6 +29,13 @@ for f in sys.argv[3:]:
     Ac = A @ Mj                                                  # A with only that constant shift applied
     print(f"B = {f.split('/')[-1]}: SIP {float(ang(B, G).mean()):.3f} ({float(ang(B, G).mean() - ang(A, G).mean()):+.3f});  A with B's constant shift only {float(ang(Ac, G).mean()):.3f} ({float(ang(Ac, G).mean() - ang(A, G).mean()):+.3f});  "
           f"own constants removed {float(ang(own_removed(B), G).mean()):.3f} ({float(ang(own_removed(B), G).mean() - ang(own_removed(A), G).mean()):+.3f})")
+    # paired over recordings: raw SIP and SIP with each participant's own constants removed (bootstrap over recordings)
+    rec = torch.cat([torch.full((L,), n) for n, L in enumerate(lens)]); Lt = torch.tensor(lens, dtype=torch.float64)
+    g = torch.Generator().manual_seed(0); bi = torch.randint(0, len(lens), (4000, len(lens)), generator=g)
+    for lab, ea, eb in (("raw", ang(A, G), ang(B, G)), ("own constants removed", ang(own_removed(A), G), ang(own_removed(B), G))):
+        dd = torch.zeros(len(lens), dtype=torch.float64).index_add_(0, rec, (eb - ea).mean(1)); boot = (dd[bi].sum(1) / Lt[bi].sum(1)).sort().values
+        byp = " ".join(f"P{p} {float(dd[[i for i in range(len(lens)) if d['names'][i].startswith(f'P{p}/')]].sum() / sum(lens[i] for i in range(len(lens)) if d['names'][i].startswith(f'P{p}/'))):+.2f}" for p in ps)
+        print(f"      paired, {lab}: {float(dd.sum() / Lt.sum()):+.3f}   {int((dd < 0).sum())}/{int((dd > 0).sum())} recordings   95% [{float(boot[100]):+.3f}, {float(boot[3899]):+.3f}]   {byp}")
     print("      constant shift B vs A per joint (deg, bone frame; L hip, R hip, L sh, R sh): " + " ".join(rv(Mj[j]) for j in range(4)) + f"   mean |B vs A| {float(ang(B, A).mean()):.2f}")
     for p in ps:
         m = part == p; print(f"      P{p}: label offsets of A {' '.join(rv(fit_right(A[m], G[m])[j]) for j in range(4))}  ->  of B {' '.join(rv(fit_right(B[m], G[m])[j]) for j in range(4))}")
