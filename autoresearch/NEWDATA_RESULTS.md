@@ -1277,3 +1277,19 @@ Running: `mountnet_v4` (v2 + wrist sensors following U(0.1, 0.6) of the wrist jo
 - × 1.25 against × 1, paired over recordings: −0.22, 20 / 13, 95 % interval −0.37 to −0.06 — but P1 −0.42 and P2 +0.03, left hip −0.46 and left shoulder −0.39 with the right side unchanged.
 - `shift_kind.py`: the constant part alone is −0.49; with each participant's own label offsets removed the unscaled accelerations are best (× 0.75 9.14, **× 1 9.04**, × 1.1 9.13, × 1.25 9.32, × 1.5 9.71). That agrees with the direct measurement (real = 1.0–1.1 × synthetic). Not adopted, never run on test8.
 - Rule from now on: a test-time setting chosen on sel has to survive `shift_kind.py` (own-constants-removed comparison) before it gets a test8 run.
+
+**Addendum (2026-11-27, 15:50 ET) — hierarchical pooling re-opened with the offset-removed comparison; κ = 3 chosen on sel, one test8 run queued.** `shift_kind.py` now prints paired tests over recordings for raw SIP and for SIP with each participant's own constant label offsets removed. Against the headline (MountNet v2, per participant, sel):
+
+| setting | raw SIP (paired) | own constants removed (paired) |
+|---|---|---|
+| self-calibration | 11.87 (+0.09, 13 / 20, −0.13 … +0.32) | 9.18 (+0.14, 11 / 22, +0.01 … +0.27) |
+| heading +90° | 11.48 (−0.31, 16 / 17, −0.74 … +0.11) | 9.19 (+0.15, 12 / 21, −0.10 … +0.45) |
+| accelerations × 1.25 | 11.57 (−0.22, 20 / 13, −0.37 … −0.06) | 9.32 (+0.28, 9 / 24, +0.16 … +0.41) |
+| pooling κ = 0 (per recording) | 11.84 (+0.05) | 8.94 (−0.10, 17 / 16, n.s.) |
+| κ = 0.3 | 11.74 (−0.04) | 8.82 (−0.22, 18 / 15, −0.54 … +0.07) |
+| κ = 1 | 11.71 (−0.08, 18 / 15, −0.26 … +0.09) | 8.77 (−0.27, 23 / 10, −0.55 … −0.03) |
+| **κ = 3** | **11.70** (−0.08, 20 / 13, −0.22 … +0.04) | 8.81 (−0.23, 24 / 9, −0.44 … −0.05) |
+| κ = 10 | 11.73 (−0.05, 22 / 11, −0.13 … +0.02) | 8.91 (−0.13, 25 / 8, −0.24 … −0.03) |
+
+- The offset-removed comparison would have made this morning's call (MountNet over self-calibration) correctly, and on the report participants the same comparison gives −0.13 (86 / 48, −0.21 … −0.05) next to the raw −0.29.
+- Pooling strength has an interior optimum at κ = 1–3 on every measure (MPJRE 12.85–12.86 vs 12.91, mesh 6.81 vs 6.83 cm). Per-sensor settings add nothing (8.78–8.81). κ = 3 chosen (lowest raw SIP and MPJRE of the scalar sweep; offset-removed gain excludes zero). Running once on test8 / all (`fig3/kappa_sweep.sh mountnet_v2 4 imuposer_test8 "3"`).

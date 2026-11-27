@@ -1,12 +1,19 @@
 """Is the gain of a test-time setting (pred B vs pred A, same recordings) a CONSTANT shift of the predicted SIP
 orientations (which would only suit these wearers' label offsets) or motion-dependent?  sel only.
-  python shift_kind.py <data.pt> <A.pkl> <B.pkl> [more B ...]"""
+  python shift_kind.py <data.pt> <A.pkl> <B.pkl> [more B ...] [--parts 3-10]"""
 import sys, pickle, numpy as np, torch
 from scipy.spatial.transform import Rotation as R
-d = torch.load(sys.argv[1]); lens = [len(o) for o in d["ori"]]
+# --parts 3-10 keeps only those participants (e.g. the report participants of imuposer_all)
+keep = None
+if "--parts" in sys.argv:
+    i = sys.argv.index("--parts"); lo, hi = (int(x) for x in sys.argv[i + 1].split("-")); keep = (lo, hi); del sys.argv[i:i + 2]
+d = torch.load(sys.argv[1]); lens_all = [len(o) for o in d["ori"]]
+ok = [keep is None or keep[0] <= int(n.split("/")[0][1:]) <= keep[1] for n in d["names"]]
+fmask = torch.cat([torch.full((L,), bool(o)) for L, o in zip(lens_all, ok)])
+d = {"names": [n for n, o in zip(d["names"], ok) if o], "ori": [x for x, o in zip(d["ori"], ok) if o]}; lens = [len(o) for o in d["ori"]]
 def load(f):
     X = pickle.load(open(f, "rb")); c = list(X["p_m"])[0]
-    return torch.from_numpy(X["p_m"][c]).double().view(-1, 24, 3, 3), torch.from_numpy(X["t_m"][c]).double().view(-1, 24, 3, 3)
+    return torch.from_numpy(X["p_m"][c]).double().view(-1, 24, 3, 3)[fmask], torch.from_numpy(X["t_m"][c]).double().view(-1, 24, 3, 3)[fmask]
 def sipG(Rl):
     sp = Rl[:, 3] @ Rl[:, 6] @ Rl[:, 9]
     return torch.stack([Rl[:, 1], Rl[:, 2], sp @ Rl[:, 13] @ Rl[:, 16], sp @ Rl[:, 14] @ Rl[:, 17]], 1)
