@@ -75,6 +75,8 @@ def main():
     ap.add_argument("--pool", default="rec", choices=["rec", "part"], help="estimate one offset per recording or per participant")
     ap.add_argument("--schedule", default="", help="comma list, one entry per round, overriding --pool/--iters: 'part', 'rec', or 'rec@L' = "
                     "per-recording estimate shrunk towards the previous one with weight L (L=1: the prior counts as much as the recording)")
+    ap.add_argument("--calib_first", type=int, default=0, help="estimate each participant's offsets from their first K recordings only "
+                    "(session order) and apply them to all; also reports SIP on the recordings NOT used for calibration")
     ap.add_argument("--slots", default="", help="comma list of sensor slots to calibrate (default: all in the combo)")
     ap.add_argument("--save_pt", default="", help="write the data file with the final offsets applied (ori_s <- raw_s D_s) under this name, "
                     "so the standard evaluator can score it; with --no_final the last scoring pass is skipped")
@@ -124,6 +126,14 @@ def main():
     G = [d.view(-1, 24, 3, 3).float() for d in data["pose"]]
     parts = [n.split("/")[0] for n in data.get("names", [str(i) for i in range(len(A))])]
     N = len(A)
+    rank = [0] * N
+    if a.calib_first:
+        import re
+        num = [int(re.match(r"\s*(\d+)", n.split("/")[-1]).group(1)) for n in data["names"]]
+        for p_ in set(parts):
+            ii = sorted([i for i in range(N) if parts[i] == p_], key=lambda i: num[i])
+            for r_, i in enumerate(ii):
+                rank[i] = r_
 
     @torch.no_grad()
     def predict(models, w, ai, oi):
@@ -141,6 +151,7 @@ def main():
     for it in range(a.iters + (0 if a.no_final else 1)):
         acc = dict(sip=0, mpjre=0, mpjpe=0, mpvpe=0, n=0, mpjve=0, nv=0, jp=0, jg=0, nj=0, perjoint=torch.zeros(24))
         Msum = [{s: torch.zeros(3, 3) for s in cal_slots} for _ in range(N)]
+        held = dict(sip=0.0, n=0)
         for i in range(N):
             oi = O[i].clone()
             for s in cal_slots:
@@ -149,6 +160,8 @@ def main():
             m = OF.seq_metrics(pr, G[i].to(dev), bm, dev)
             for k in acc:
                 acc[k] += m[k]
+            if a.calib_first and rank[i] >= a.calib_first:
+                held["sip"] += m["sip"]; held["n"] += m["n"]
             if it < a.iters:
                 pc = pr if cal_members is members else predict(cal_members, cw, A[i], oi)
                 Gp = fk_global(pc).cpu()
@@ -159,6 +172,8 @@ def main():
             e = {s: float(np.mean([float(ang(D[i][s], gt_rm[i][s])) for i in range(N)])) for s in cal_slots}
             mag = {s: float(np.mean([float(ang(D[i][s], torch.eye(3))) for i in range(N)])) for s in cal_slots}
             line += "   | offset estimate vs ground-truth fit (deg): " + "  ".join(f"{SLOT_NAME[s]} {e[s]:.1f} (|D| {mag[s]:.1f})" for s in cal_slots)
+        if a.calib_first and held["n"]:
+            line += f"   | held-out recordings only: SIP {held['sip'] / held['n']:.2f}"
         print(line + f"   ({time.time() - t0:.0f}s)", flush=True)
         if it == a.iters:
             OF.fmt(acc, f"FINAL after {a.iters} rounds")
@@ -167,6 +182,8 @@ def main():
             Dn = []
             for i in range(N):
                 grp = [j for j in range(N) if parts[j] == parts[i]] if mode == "part" else [i]
+                if a.calib_first and mode == "part":
+                    grp = [j for j in grp if rank[j] < a.calib_first]
                 prior = (float(lam) * A[i].shape[0]) if lam else 0.0
                 Dn.append({s: rot_pow(proj(sum(Msum[j][s] for j in grp) + prior * D[i][s]), a.gain) for s in cal_slots})
             D = Dn
