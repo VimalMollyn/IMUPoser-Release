@@ -1,0 +1,166 @@
+{
+ "updated": "2026-11-27, 04:15 ET",
+ "title": "New lead: the real sensors sit 15 to 25° off the orientation the models assume",
+ "lead": [
+  "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that, and in a different form.",
+  "Removing the offsets lowers the ensemble's error on the report participants from 13.83° to 11.99°. That number uses constants fitted from the ground truth, so it is a ceiling to aim for and not a result: the headline stays at 13.83°. The open task is to estimate the offsets without ground truth, or to train models that tolerate them."
+ ],
+ "tables": [
+  {
+   "title": "How far the real sensors are from their bones (°)",
+   "columns": [
+    "orientation gap between real sensor and ground-truth bone",
+    "select: left wrist",
+    "right wrist",
+    "right pocket",
+    "report: left wrist",
+    "right wrist",
+    "right pocket"
+   ],
+   "rows": [
+    [
+     "read the way the models assume (sensor = bone, one world frame per recording)",
+     "23.5",
+     "25.4",
+     "17.6",
+     "25.4",
+     "30.3",
+     "15.8"
+    ],
+    [
+     "after removing one constant mounting offset per sensor and recording",
+     "7.4",
+     "7.5",
+     "5.1",
+     "9.7",
+     "9.5",
+     "6.5"
+    ],
+    [
+     "size of that mounting offset, median",
+     "22.7",
+     "22.2",
+     "16.8",
+     "20.6",
+     "24.3",
+     "15.4"
+    ],
+    [
+     "size of that mounting offset, 90th percentile",
+     "36.0",
+     "36.9",
+     "39.9",
+     "42.2",
+     "47.1",
+     "30.1"
+    ]
+   ],
+   "caption": "Select = participants 1 and 2 (33 recordings), report = participants 3 to 10 (134 recordings); time-weighted means. The offset is mostly shared by a participant's recordings and moves by another 10 to 15° from one recording to the next. For comparison, the real Apple Watches of the PRISM dataset sit 6.3° and 6.8° from the forearm once their constants are removed, so what remains here is ordinary sensor error."
+  },
+  {
+   "title": "What the offsets cost (SIP °, zero-shot)",
+   "columns": [
+    "sensor orientation fed to the model",
+    "ensemble, select",
+    "ensemble, report",
+    "large model, select",
+    "large model, report"
+   ],
+   "rows": [
+    [
+     "as recorded (the headline)",
+     "12.29",
+     "13.83",
+     "13.04",
+     "14.40"
+    ],
+    [
+     "mounting offsets removed, constants fitted from ground truth",
+     "11.29",
+     "11.99",
+     "11.43",
+     "12.40"
+    ],
+    [
+     "replaced by the ground-truth bone orientation",
+     "10.57",
+     "10.84",
+     "10.72",
+     "11.24"
+    ],
+    [
+     "offsets estimated from the model's own predictions, no ground truth (2 rounds)",
+     "–",
+     "–",
+     "12.52",
+     "–"
+    ]
+   ],
+   "caption": "The second and third rows use the ground truth and only show how much there is to gain. The last row is the first attempt without it: the model mostly follows its mis-mounted inputs, so its own predictions recover little of the offset."
+  },
+  {
+   "title": "The same damage reproduced on clean synthetic data (large model, SIP °)",
+   "columns": [
+    "PRISM motion capture, 47 takes, all sensors synthetic",
+    "SIP °"
+   ],
+   "rows": [
+    [
+     "no offset",
+     "12.20"
+    ],
+    [
+     "offsets drawn from the measured ones, applied as mounting rotations",
+     "15.56"
+    ],
+    [
+     "the same rotations applied on the world side",
+     "15.41"
+    ],
+    [
+     "20° in a random direction, mounting side",
+     "14.56"
+    ],
+    [
+     "20° in a random direction, world side",
+     "14.49"
+    ]
+   ],
+   "caption": "Injecting offsets of the measured size into clean data costs 2.3 to 3.4°. This gives a test bed where the true offset is known."
+  }
+ ],
+ "notes": [
+  "Why this was not seen earlier: the training augmentation rotates each sensor on the world side by about 7° per axis, and the tuning done in October only compared 7° with 10° of that form. The measured error is a sensor-to-bone rotation of about twice that size. A matching augmentation now exists in the training code and its first small-model run is training.",
+  "PRISM cross-check: PRISM (CVPR 2026) has real Apple Watch data with motion capture and was never trained on. With its watches calibrated, the ensemble scores 11.19° on real watch signals and 10.76° on synthetic ones for the same 47 takes. So real watch signals themselves cost only 0.3 to 0.4°, and about 11° is what this ensemble reaches on any well-calibrated recording, here and on our own data.",
+  "Also measured: in our recordings the IMU streams run ahead of the ground-truth pose by one frame (40 ms) at the median and four to five frames in a few recordings. Correcting it changes the orientation gap by less than 1°, so it is not being pursued."
+ ],
+ "runs": [
+  {
+   "tag": "mount_s20",
+   "what": "Small model, control data, with mounting offsets simulated in training (about 22° median at the wrists, 17° at the pocket) on top of the usual augmentation",
+   "status": "running",
+   "sel": null,
+   "test8": null,
+   "all": null,
+   "note": "fig3, started 04:04 ET, about 2 h; reference: control small model 17.42 on the whole set"
+  },
+  {
+   "tag": "mountonly_s20",
+   "what": "Same, with the old world-side augmentation turned down from 7° to about 2° per axis",
+   "status": "queued",
+   "sel": null,
+   "test8": null,
+   "all": null,
+   "note": "starts when the RoMo physics processing ends, about 06:30 ET"
+  },
+  {
+   "tag": "ctrl_s20_rep",
+   "what": "Exact repeat of the control small-model run, to measure how much one such run varies",
+   "status": "queued",
+   "sel": null,
+   "test8": null,
+   "all": null,
+   "note": "starts about 06:30 ET"
+  }
+ ]
+}

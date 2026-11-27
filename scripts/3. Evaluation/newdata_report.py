@@ -400,6 +400,27 @@ def plateau_section():
 """
 
 
+def mount_section():
+    """Mounting offsets of the real sensors (autoresearch/mount_offsets.json): measurement, headroom, runs."""
+    m = _load_json("mount_offsets.json")
+    if not m:
+        return ""
+    esc = html.escape
+    def table(t):
+        head = "".join(f"<th{'' if i == 0 else ' class=\'num\''}>{esc(h)}</th>" for i, h in enumerate(t["columns"]))
+        body = "".join("<tr>" + "".join(f"<td{'' if i == 0 else ' class=\'num\''}>{esc(str(c))}</td>" for i, c in enumerate(r)) + "</tr>" for r in t["rows"])
+        cap = f"<p class='muted'>{esc(t['caption'])}</p>" if t.get("caption") else ""
+        return f"<h3>{esc(t['title'])}</h3><div class='tablewrap'><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>{cap}"
+    chip = {"done": "ok", "running": "run", "queued": "wait", "failed": "bad"}
+    f = lambda v: "–" if v is None else f"{v:.2f}"
+    rrows = "".join(f"<tr><td class='mono'>{esc(r['tag'])}</td><td>{esc(r['what'])}</td><td><span class='chip {chip.get(r['status'], 'wait')}'>{esc(r['status'])}</span></td>"
+                    f"<td class='num'>{f(r.get('sel'))}</td><td class='num'><b>{f(r.get('test8'))}</b></td><td class='num'>{f(r.get('all'))}</td><td class='muted'>{esc(r.get('note', ''))}</td></tr>" for r in m.get("runs", []))
+    runs = (f"<h3>Runs <span class='muted' style='font-weight:400'>(status as of {esc(m.get('updated', ''))})</span></h3><div class='tablewrap'><table><thead><tr><th>run</th><th>what it tests</th><th>status</th>"
+            f"<th class='num'>select SIP °</th><th class='num'>report SIP °</th><th class='num'>all SIP °</th><th>note</th></tr></thead><tbody>{rrows}</tbody></table></div>") if rrows else ""
+    return (f"<h2>{esc(m['title'])}</h2>" + "".join(f"<p>{esc(x)}</p>" for x in m.get("lead", [])) + "".join(table(t) for t in m.get("tables", []))
+            + "".join(f"<p>{esc(x)}</p>" for x in m.get("notes", [])) + runs)
+
+
 def romo_section():
     probe, runs = _load_json("romo_probe_summary.json"), _load_json("romo_runs.json")
     f = lambda v, nd=2: "–" if v is None or v != v else f"{v:.{nd}f}"
@@ -890,7 +911,7 @@ def build(out_path):
     tl = "".join(f"<li><b>{html.escape(r['tag'])}</b>: start {r['times'].get('start','–')[5:16]}, done {r['times'].get('done','–')[5:16]}</li>"
                  for r in sorted([r for r in runs if not r.get("interim")], key=lambda r: r["times"].get("start", "9")) if r["times"].get("start"))
 
-    romo_html, plateau_html = romo_section(), plateau_section()
+    romo_html, plateau_html, mount_html = romo_section(), plateau_section(), mount_section()
 
     page = f"""<title>IMUPoser Scaling Study</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -921,6 +942,7 @@ details{{margin:10px 0}} summary{{cursor:pointer;color:var(--accent);font-weight
 <h1>How far do data and model size take sparse-IMU pose estimation?</h1>
 <p>Models are pretrained on synthetic IMU computed from motion capture. The primary benchmark since 2026-10-06 is zero-shot: the pretrained model is scored directly on the collected IMUPoser dataset of real phone and watch recordings, with no fine-tuning. The older protocol (fine-tune on real DIP-IMU training subjects, report on the held-out DIP test subjects s09 and s10) is kept as a secondary benchmark. SIP is the mean angular error of hips and shoulders; lower is better.</p>
 <div class="headline"><div class="eyebrow">headline · primary benchmark: zero-shot on real device IMU</div><p class="big">{html.escape(head)}</p><p style="margin:0 0 6px">{html.escape(head2)}</p><p class="muted" style="margin:0">{html.escape(sub)}</p></div>
+{mount_html}
 {romo_html}
 {plateau_html}
 <h2>Zero-shot on the collected IMUPoser dataset (real phone, watch and head IMU)</h2>

@@ -1124,4 +1124,40 @@ With good mocap, kinematic acceleration already matches a real Apple Watch (corr
 
 **Addendum (2026-11-26, 22:20 ET) — `ctrl_l60t_local_s1` (control, local, real weights every 5 epochs): averaging sweep confirmed, and one seed varies by ~1.5°.** sel / test8 / all / dip_test: standing rule **14.17 / 15.85 / 15.49**; top-3 + traj 15–60 13.98 / 15.89 / 15.48 / 23.87; traj 15–60 14.02 / 15.96 / 15.54 / 24.12; traj 10–60 14.10 / 15.82 / 15.45 / 24.33; top-3 14.17 / 16.32 / 15.86 / 23.42; best single 14.09 / 16.23 / 15.77; epoch 60 single 14.33 / 17.11 / 16.52 / 23.74. Every wide variant is within 0.15° on test8, as on `ctrl_l60t_fig3_s1`: dense real-weight averaging is not a lever. This run shares machine and seed with H5's L60 member (13.04 / 14.40 / 14.11), so run-to-run nondeterminism alone is ≈1.5° on test8. Control band (standing rule, six runs): 14.40, 14.77, 15.01, 15.66, 15.85, 17.12 (mean 15.47) against 16.28 for the five RoMo → control runs. `ctrl_l60_half_s1` (half the control data, 133.9 h, same steps) started 22:00 ET on the local GPU.
 
-**Addendum (2026-11-27, 02:35 ET) — RoMo → Nymeria alone: a small gain over Nymeria alone, both far behind control.** `romo_nym_l60` (RoMo15 weights → Nymeria only, L60, seed 1) against `nym_l60_fig3` (Nymeria only from scratch), standing rule, sel / test8 / all: **19.13 / 25.99 / 24.52** against **20.43 / 26.79 / 25.43** (−1.30 / −0.80 / −0.91); best single checkpoints 19.26 / 26.07 / 24.61 against 19.96 / 26.88 / 25.40. One run each, so the difference sits inside the ≈1.5° single-run variation measured on control, but it is the only RoMo comparison that leans positive: a RoMo start adds something when stage 2 is one narrow dataset and nothing once the 267 h control mix is used (control ≈15.5 on test8, ≈10° ahead of both). No effect on the headline.
+**Addendum (2026-11-27, 02:27 ET) — RoMo → Nymeria alone: a small gain over Nymeria alone, both far behind control.** `romo_nym_l60` (RoMo15 weights → Nymeria only, L60, seed 1) against `nym_l60_fig3` (Nymeria only from scratch), standing rule, sel / test8 / all: **19.13 / 25.99 / 24.52** against **20.43 / 26.79 / 25.43** (−1.30 / −0.80 / −0.91); best single checkpoints 19.26 / 26.07 / 24.61 against 19.96 / 26.88 / 25.40. One run each, so the difference sits inside the ≈1.5° single-run variation measured on control, but it is the only RoMo comparison that leans positive: a RoMo start adds something when stage 2 is one narrow dataset and nothing once the 267 h control mix is used (control ≈15.5 on test8, ≈10° ahead of both). No effect on the headline.
+
+## 23. Mounting offsets in the real test data (2026-11-27) — a 1.8–2.0° headroom the models are not trained for
+
+**How it was found.** PRISM (§22 addendum) was converted to our format (`scripts/1. Preprocessing/prism_convert.py`: real Apple Watch wrists where the take has them, pocket and head virtual, plus an all-virtual twin `PRISMV_00000`; eval files `prism_real*.pt` / `prism_virtual*.pt`). Its real watch orientation needs TWO constant rotations per take against the forearm bone, `bone(t) ≈ R_w · raw(t) · R_m` (sensor-side mount offset `R_m`, world-side tilt `R_w` ≈ 11°): residual 12.1° with `R_m` only → 5.4° with both, stable across halves of a take (5.9°), and `R_w` fitted on orientation alone halves the acceleration error (RMSE 1.46 → 0.74 m/s², corr 0.97 → 0.99). Converted set: 150 takes / 3.74 h, real left watch 118 takes (2.83 h), real right watch 52 (1.04 h), both 47 (0.94 h); residual 6.3° / 6.8°, acc corr 0.992 / 0.993.
+
+**H5 on PRISM, zero-shot (never trained on), lw_rw_rp, H eval config.** 47 both-watch takes: real **11.19** vs virtual **10.76** (L60 alone 12.52 vs 12.20); all 150 takes: 10.98 vs 10.71 (L60 12.06 vs 11.85). Calibrated real watch signals cost 0.3–0.4°, and the ensemble is ≈3° better than on our report split (13.83) — which sent the same measurement to our own test data.
+
+**Measurement on the IMUPoser recordings** (`scripts/3. Evaluation/mount_diag.py`; orientation gap between stored real sensor orientation and the ground-truth bone, time-weighted mean, °):
+
+| model of the gap | sel lw | rw | rp | test8 lw | rw | rp |
+|---|---|---|---|---|---|---|
+| M1 one world rotation per recording, sensors bone-aligned (= the training convention) | 23.5 | 25.4 | 17.6 | 25.4 | 30.3 | 15.8 |
+| M2 + one constant mount offset per sensor and recording | 7.4 | 7.5 | 5.1 | 9.7 | 9.5 | 6.5 |
+| M4 + own world rotation per sensor | 6.3 | 6.3 | 4.4 | 8.6 | 8.2 | 6.0 |
+| M3 world-side constant per sensor, no mount offset | 10.5 | 13.7 | 6.2 | 15.1 | 18.0 | 7.3 |
+| mount offset size, median / p90 | 22.7 / 36.0 | 22.2 / 36.9 | 16.8 / 39.9 | 20.6 / 42.2 | 24.3 / 47.1 | 15.4 / 30.1 |
+
+Per participant the mean offset is consistent (e.g. P3 lw 39°, P6 rw 48°, P7 lw 6°) with a 10–15° spread between recordings; at the wrists it is mostly about the forearm axis (watch rotated around the wrist). **Fit caveat (cost me an hour of wrong numbers):** alternating least squares for the two-sided fit started from the identity gets stuck in local minima on rich motion (it gave 24–28° "residuals" and a false "worse when the arms move" pattern). `mount_diag.py` starts from the closed-form world rotation given by RELATIVE rotations (`bone_t bone_sᵀ = R_w raw_t raw_sᵀ R_wᵀ`) plus the identity and the three 180° flips, and keeps the best.
+
+**Headroom (uses ground truth: a ceiling, not a result).** `*_mountfix.pt` = `raw_c · R_m,c` (M2 constants), `*_oracleori.pt` = ground-truth bone orientation in the stored world frame; acceleration untouched.
+
+| orientation input | H5 sel | H5 test8 | L60 sel | L60 test8 |
+|---|---|---|---|---|
+| as recorded | 12.29 | 13.83 | 13.04 | 14.40 |
+| mount offsets removed (GT-fitted constants) | 11.29 | **11.99** | 11.43 | 12.40 |
+| GT bone orientation | 10.57 | 10.84 | 10.72 | 11.24 |
+
+**Reproduced on clean synthetic data** (L60, PRISM virtual, 47 takes, clean 12.20; `mount_side.py`): measured-distribution offsets injected on the mount side 15.56, the same rotations on the world side 15.41; isotropic 20° mount side 14.56, world side 14.49. The damage depends on the size, not the side. → a test bed with known offsets.
+
+**Why the recipe misses it.** `AUG_CALIB_RAD=0.12217` rotates each sensor on the LEFT (world side) by σ = 7°/axis (median |offset| ≈ 11°); §16 only compared 7° with 10° of that form. The real error is ≈ twice that size and is better explained as a RIGHT-side sensor-to-bone rotation (M2 vs M3 above, clearest at the wrists).
+
+**Without ground truth, first attempt** (`scripts/3. Evaluation/selfcal_eval.py`: fit the constant that maps each raw sensor onto the bone orientation the model itself predicts, re-run, repeat). L60 on sel: 13.04 → 12.58 → **12.52** → 12.58 → 12.67 over four rounds; the estimate stays ≈20° from the GT-fitted offset (it follows the mis-mounted input and drifts). Not enough; needs a model that does not follow the offset.
+
+**Also measured** (`sync_diag.py`): the IMU streams lead the ground-truth pose by 1 frame at the median (p10–p90: −4 to +1 frames; angular-speed correlation 0.78 → 0.92 at the best lag). Correcting it changes the orientation gap by < 1°; not pursued.
+
+**Now running / queued (fig3).** New augmentation `AUG_MOUNT_RAD` (per-axis σ of a right-side rotation, constant per window; `AUG_MOUNT_RAD_SLOTS` per-slot override; sized from sel only: 0.25 rad wrists ≈ median 22°, 0.19 rad pocket ≈ 17°). `mount_s20` (S20, control, mount aug on top of the default recipe; GPU 2 since 04:04 ET, taken out of the PHC pool at a shard boundary), then after PHC `mountonly_s20` (same, `AUG_CALIB_RAD=0.03`) and `ctrl_s20_rep` (exact repeat of the 17.42 S20 control, for noise). Two uses: a better pose model directly, and a calibrator for H5 through `selfcal_eval.py --cal_members`. The PRISM training screens (control + PRISM real / all-virtual) are deferred: with calibrated watches real ≈ virtual to 0.4°, so little is expected from them.
