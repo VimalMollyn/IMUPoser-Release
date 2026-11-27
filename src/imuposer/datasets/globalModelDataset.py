@@ -68,6 +68,16 @@ class GlobalModelDataset(Dataset):
         # vs the body segment, which our perfect FK orientation lacks. GlobalPose uses
         # ~0.1*sqrt(pi/8) ≈ 0.063 rad (~3.6 deg/axis).
         self.aug_calib = float(os.environ.get("AUG_CALIB_RAD", "0"))
+        # MOUNTING offset (radians, per-axis std; constant over a window): the sensor sits rotated ON the segment, so its
+        # orientation is bone @ Rm^T (a rotation on the RIGHT), unlike AUG_CALIB_RAD above, which rotates on the LEFT (a
+        # world-side error). Measured on the collected IMUPoser recordings (tools/mount_diag.py, selection participants
+        # P1-2, constants fitted against the ground truth): a constant mount offset per recording of median 22 deg at
+        # the wrists and 17 deg at the pocket explains the real-vs-bone orientation gap (23-25 deg -> 5-7 deg), and
+        # removing it lowers zero-shot SIP by 1.0-1.6 deg. Median |offset| of an isotropic Gaussian = 1.54 std, so
+        # AUG_MOUNT_RAD=0.25 ~ median 22 deg. AUG_MOUNT_RAD_SLOTS="3=0.19" overrides single sensor slots (0 lw, 1 rw,
+        # 2 lp, 3 rp, 4 head).
+        self.aug_mount = float(os.environ.get("AUG_MOUNT_RAD", "0"))
+        self.aug_mount_slots = {int(k): float(v) for k, v in (kv.split("=") for kv in os.environ.get("AUG_MOUNT_RAD_SLOTS", "").split(",") if "=" in kv)}
         # GlobalPose-style orientation DRIFT: real IMU orientation comes from gyro
         # integration and drifts over time. Model it as a per-sensor constant angular-
         # velocity bias (rad/s) integrated over the window -> a time-growing rotation.
@@ -333,6 +343,15 @@ class GlobalModelDataset(Dataset):
                     aa = torch.randn(3) * mag                                  # axis-angle (rad)
                     Rc = math.axis_angle_to_rotation_matrix(aa.unsqueeze(0))[0]  # 3x3
                     _combo_ori[:, c] = torch.matmul(Rc, _combo_ori[:, c])      # (W,3,3)
+            # mounting offset: rotate each present sensor's orientation on the RIGHT (sensor-to-bone), constant over the window
+            if self.aug_mount > 0 or self.aug_mount_slots:
+                for c in combo:
+                    mag = self.aug_mount_slots.get(int(c), self.aug_mount)
+                    if mag <= 0:
+                        continue
+                    aa = torch.randn(3) * mag
+                    Rm = math.axis_angle_to_rotation_matrix(aa.unsqueeze(0))[0]
+                    _combo_ori[:, c] = torch.matmul(_combo_ori[:, c], Rm)
             # orientation drift: per-sensor constant angular-velocity bias integrated over time
             if self.aug_drift > 0 or (self.loose_sensors and self.aug_loose_drift > 0):
                 W = _combo_ori.shape[0]

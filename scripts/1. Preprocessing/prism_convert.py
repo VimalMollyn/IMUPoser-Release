@@ -19,7 +19,7 @@ Per take:
                   alternating least squares:  R_forearm(t) ~ R_w  R_real(t)  R_m
                   R_m = sensor-to-bone mounting offset; R_w = the tilt of the watch's world frame against the mocap
                   world (about 11 deg on average, mostly not heading). Measured on 23 take-wrists: sensor-side constant
-                  only leaves 12.1 deg, both leave 5.4 deg; fitted on the first half of a take it gives 5.9 deg on the
+                  only leaves 12.1 deg, both leave 5.4 deg (fit started in closed form, see fit_lr); fitted on the first half of a take it gives 5.9 deg on the
                   second half, so it really is constant; and R_w, fitted on orientation alone, halves the acceleration
                   error when applied to the acceleration (RMSE 1.46 -> 0.74 m/s^2, corr 0.97 -> 0.99). A live system
                   gets the same two rotations from its calibration pose.
@@ -52,13 +52,30 @@ def proj_so3(Mx):
     return U @ np.diag([1.0, 1.0, np.linalg.det(U @ Vt)]) @ Vt
 
 
-def fit_lr(raw, bone, it=30):
-    """bone(t) ~ Rw raw(t) Rm, alternating least squares on (T,3,3) stacks."""
-    Rw = np.eye(3)
-    for _ in range(it):
-        Rm = proj_so3(np.einsum("tji,tjk->ik", Rw @ raw, bone) / len(raw))
-        Rw = proj_so3(np.einsum("tij,tkj->ik", bone, raw @ Rm) / len(raw))
-    return Rw, Rm
+def _relvec(Rs, deltas=(10, 22, 40, 80)):
+    from scipy.spatial.transform import Rotation as sRot
+    return np.concatenate([sRot.from_matrix(Rs[dl:] @ np.swapaxes(Rs[:-dl], -1, -2)).as_rotvec() for dl in deltas if len(Rs) > dl + 2])
+
+
+def fit_lr(raw, bone, it=40):
+    """bone(t) ~ Rw raw(t) Rm on (T,3,3) stacks. Alternating least squares gets stuck in local minima on rich motion when
+    started from the identity, so it is started from several candidates and the best fit is kept: the closed-form world
+    rotation from RELATIVE rotations (bone_t bone_s^T = Rw raw_t raw_s^T Rw^T, so their rotation vectors are related by
+    Rw alone), the identity, and the three 180-degree flips."""
+    from scipy.spatial.transform import Rotation as sRot
+    vr, vb = _relvec(raw), _relvec(bone); a = np.linalg.norm(vb, axis=1)
+    ok = (a > np.radians(8)) & (a < np.radians(150)) & (np.linalg.norm(vr, axis=1) > np.radians(8))
+    cands = ([proj_so3(vb[ok].T @ vr[ok])] if ok.sum() >= 20 else []) + [np.eye(3)] + [sRot.from_euler(ax, 180, degrees=True).as_matrix() for ax in "xyz"]
+    best = None
+    for Rw in cands:
+        for _ in range(it):
+            Rm = proj_so3(np.einsum("tji,tjk->ik", Rw @ raw, bone))
+            Rw = proj_so3(np.einsum("tij,tkj->ik", bone, raw @ Rm))
+        Rm = proj_so3(np.einsum("tji,tjk->ik", Rw @ raw, bone))
+        e = float(ang(Rw @ raw @ Rm, bone).mean())
+        if best is None or e < best[0]:
+            best = (e, Rw, Rm)
+    return best[1], best[2]
 
 
 def ang(A, B):
