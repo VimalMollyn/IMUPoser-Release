@@ -1,119 +1,197 @@
 # Reward tuning for sparse-IMU pose estimation (IMUPoser, 1–3 devices)
 
-Question (user brief, 2026-11-27): does the reward-tuning recipe of "Tuning computer vision models with task rewards"
-(arXiv 2302.08242: REINFORCE on an already-trained model, a second sample as the baseline, tiny constant learning
-rate, no regularisation) help IMUPoser-style pose estimation, and does it add anything over the same term used as an
-ordinary loss?
+Question (brief of 27 Nov 2026): does the reward-tuning recipe of "Tuning computer vision models with task rewards"
+(arXiv 2302.08242: REINFORCE on an already-trained model, two samples per input with the second sample's reward as the
+baseline, a tiny constant learning rate, no extra regularisation) help IMUPoser-style pose estimation with 1–3 devices,
+and does it add anything over the same term used as an ordinary loss?
+
+## Answer in short
+
+1. **Label-based rewards (−joint error, joints within 10 cm, the TAIHRI blend) are worth little.** On the plain
+   regressor nothing moves beyond checkpoint noise with either REINFORCE or the loss. On a properly pretrained generative
+   model REINFORCE gains 0.5–0.7 cm (DIP) and 0.9–1.3 cm (IMUPoser recordings) with one device, but that only brings the
+   generative model back to the level of the untuned regressor.
+2. **REINFORCE against the same term as a loss:** on the generative model REINFORCE is ahead of both loss forms for
+   −joint error by 0.3–0.4 cm on DIP and 0.25 cm on the IMUPoser recordings (0.3 and 0.1 cm with the mean read-out). That
+   is at the edge of the noise floor (0.45 / 0.3 cm); second seeds are in the table below when finished. The thresholded
+   reward, which has no loss form, is 0.5–0.6 cm ahead of its nearest smooth stand-in under either read-out, and it helps
+   most with one device, as hypothesised. Continuing likelihood training for the same steps gains nothing, so these
+   gains come from the reward and not from extra training.
+3. **IMU consistency (no labels) is the one reward that helps a lot**: one device, generative model, 15.1 → 12.5 cm on
+   DIP and 15.0 → 9.7 cm on the IMUPoser recordings (SIP 32 → 20°); regressor 13.5 → 10.5 cm. It works when the tuning
+   data are unlabeled real recordings of other people. Here REINFORCE and the loss land in the same place, so the loss
+   (cheaper, no sampling) is the form to use.
+4. **Watch-outs for the IMU reward:** it makes the output quieter (predicted joint speed falls from 0.66 to about 0.4 of
+   the labelled speed), accuracy on held-out *synthetic* data gets worse while the reward rises, and a ten times larger
+   learning rate overshoots. It has not been tried on the campaign's own models; their predictions already agree with
+   their sensors to 2.5–8° (this base model: 10–13°), and fitting poses to the sensors at test time was neutral for them
+   earlier, so I expect little there.
 
 ## Setup
-- **Base model:** the public IMUPoser generalist (2-layer bidirectional LSTM, all 24 device combinations, 6D rotations),
-  trained with the original recipe on the 17 original AMASS training sets (`baseline_original_only`, epoch 11).
-- **Evaluation:** DIP-IMU test (real Xsens) and the collected IMUPoser recordings, report participants 3–10 (real
-  phone / watch / earbud); all 24 combinations, averaged within 1, 2 and 3 devices. Official IMUPoser convention (root,
-  ankles, feet, wrists, hands set to identity). `scripts/3. Evaluation/eval_reward_tune.py`.
-  "motion" = predicted joint speed / labelled joint speed (1 = as lively as the labels, lower = damped / hedged).
-- **Tuning data:** the base model's own training set (synthetic IMU from AMASS), all combinations, 256 sequences per step.
-- Code: `scripts/2. Train/reward_tune.py`, `gen_pretrain.py`, `src/imuposer/models/gen_poser.py`.
 
-## Part A — the shortcut the brief started with: regressor + fitted Gaussian (10,000 steps, lr 1e-6, one seed)
-Sampling head: Gaussian around the regressor's output, one sigma per output dimension fitted by maximum likelihood
-(mean 0.079 in 6D units); REINFORCE per frame, two samples; Adam; only the 15 scored joints are sampled for the pose
-rewards. TAIHRI's constants are not in the paper: threshold = Huber width = 10 cm, temperature (10 cm)², blend 0.5.
+- **Base models.** (a) The public IMUPoser generalist (2-layer bidirectional LSTM, all 24 device combinations, 6D
+  rotations), original recipe on the 17 original AMASS training sets (`baseline_original_only`, epoch 11), with a
+  Gaussian of fitted width around its output as the sampling policy: the shortcut the brief started with.
+  (b) After the steer "first train a generative model properly": the same network with a mixture-density head
+  (`GenPoser`: 5 body parts, 4 components each, input-dependent weights and widths), trained by maximum likelihood from
+  the regressor for 8,000 steps with the regressor's 20 % input dropout (`gen_k4d`). Held-out likelihood rises from
+  0.71 to 1.52 nats per dimension; with one device the best of 8 samples is 1.2 cm better than the committed output
+  (11.63 against 12.87 cm on held-out AMASS), so the samples do spread over better poses.
+- **Tuning.** REINFORCE per frame, two samples, second sample's reward as baseline, Adam, constant learning rate
+  (1e-6 regressor, 1e-5 generative model), 256 sequences per step, 5,000 steps, 20 % input dropout as in the original
+  recipe, no other regularisation. Tuning data: the base model's own synthetic training set unless stated.
+- **"As a loss"** = the same quantity computed on the model's committed output and minimised by backpropagation.
+  "Expected-reward loss" = the reward of each mixture component's mean, weighted by the mixture weights (so the weights
+  are trained too). The thresholded count has no gradient; its loss arm is the smooth exp(−error) term.
+- **Rewards.** 1: −mean joint error (official IMUPoser convention). 2a: fraction of joints within 10 cm. 2b: TAIHRI
+  blend 0.5·exp(−E/τ) + 0.5·(2a); the paper gives no constants, so threshold = Huber width = 10 cm, τ = (10 cm)².
+  3: IMU consistency = −angle between the predicted global orientation of each device-carrying bone and the orientation
+  that device measured (no pose labels).
+- **Evaluation** (`scripts/3. Evaluation/eval_reward_tune.py`): DIP-IMU test (real Xsens) and the collected IMUPoser
+  recordings, report participants 3–10 (real phone / watch / earbud), all 24 combinations averaged within 1, 2 and 3
+  devices. Columns: joint error (cm), SIP (°), and for ONE device on the IMUPoser recordings: jitter, motion =
+  predicted / labelled joint speed (1 = as lively as the labels), sensor mismatch = the angle of reward 3 (°).
+- **Noise floor.** Three checkpoints of the base model's own training run differ by up to 0.45 cm on DIP and 0.3 cm on
+  the IMUPoser recordings. Differences below that are not findings. One seed per row unless a second is shown.
+- Code: `scripts/2. Train/reward_tune.py`, `gen_pretrain.py`, `src/imuposer/models/gen_poser.py`; tables are printed by
+  `scripts/3. Evaluation/rt_table.py` from the evaluation files.
 
-Joint error (cm) / SIP (°), 1 · 2 · 3 devices. **All numbers below are from completed runs.**
+## Results 1 — generative model (the main line)
 
-| run | DIP-IMU test, joint | DIP SIP | IMUPoser report, joint | IMUPoser SIP | motion (IMUPoser) |
-|---|---|---|---|---|---|
-| untuned base | 14.02 · 11.75 · 10.01 | 35.1 · 31.2 · 28.4 | 13.47 · 11.69 · 9.80 | 28.7 · 24.7 · 21.0 | 0.64 · 0.71 · 0.80 |
-| 1 −joint error, REINFORCE | 14.46 · 12.10 · 10.20 | 35.5 · 31.6 · 28.6 | 14.18 · 12.13 · 9.98 | 30.4 · 25.5 · 21.0 | 0.63 · 0.71 · 0.79 |
-| 1 −joint error, as a loss | 14.70 · 12.20 · 10.19 | 36.0 · 31.9 · 28.6 | 14.50 · 12.41 · 10.21 | 31.4 · 26.3 · 21.6 | 0.65 · 0.74 · 0.82 |
-| 2a joints within 10 cm, REINFORCE | 14.26 · 11.95 · 10.20 | 34.9 · 31.1 · 28.4 | 13.74 · 11.74 · 9.75 | 29.3 · 24.6 · 20.4 | 0.63 · 0.70 · 0.79 |
-| 2b TAIHRI blend, REINFORCE | 14.30 · 12.03 · 10.18 | 35.1 · 31.4 · 28.5 | 13.95 · 11.92 · 9.83 | 29.8 · 25.0 · 20.6 | 0.63 · 0.71 · 0.79 |
-| 3 IMU consistency, REINFORCE | 13.28 · 11.36 · 9.79 | 33.0 · 30.0 · 27.4 | 12.54 · 10.77 · 9.06 | 26.2 · 22.3 · 18.8 | 0.60 · 0.68 · 0.77 |
-| 3 IMU consistency, as a loss | **12.70 · 11.04 · 9.45** | **32.2 · 29.6 · 27.1** | **10.58 · 9.64 · 8.67** | **21.5 · 19.9 · 18.3** | 0.43 · 0.58 · 0.70 |
+Joint error in cm for 1 · 2 · 3 devices. Last column: change for one device against the untuned generative model.
+All rows are completed runs.
 
-Held-out synthetic AMASS (ACCAD + MPI_HDM05), joint error cm, step 0 → 10,000: base 12.02 · 10.15 · 8.71; −joint error
-REINFORCE 11.90 · 9.99 · 8.54, as a loss 11.84 · 9.90 · 8.42; within-10-cm 11.89 · 9.99 · 8.55; TAIHRI 11.89 · 9.99 · 8.54;
-IMU consistency REINFORCE 11.84 · 10.01 · 8.60, as a loss 12.25 · 10.34 · 8.86 (best 11.74 · 9.91 · 8.49 at step 2,000).
+| run | DIP joint cm (1 · 2 · 3) | IMUPoser joint cm (1 · 2 · 3) | DIP SIP | IMUPoser SIP | jitter | motion | sensor mismatch | Δ one device, DIP / IMUPoser |
+|---|---|---|---|---|---|---|---|---|
+| regressor, untuned (for reference) | 14.02 · 11.74 · 10.01 | 13.47 · 11.69 · 9.80 | 35.1 · 31.2 · 28.4 | 28.7 · 24.7 · 21.0 | 0.49 | 0.64 | 10.6 | −1.09 / −1.52 |
+| generative model, untuned | 15.11 · 12.21 · 10.20 | 14.99 · 12.68 · 10.14 | 36.6 · 31.5 · 28.5 | 32.3 · 27.0 · 21.6 | 1.01 | 0.66 | 10.9 | 0 |
+| control: likelihood training continued | 15.24 · 12.29 · 10.21 | 15.06 · 12.85 · 10.25 | 36.7 · 31.6 · 28.5 | 32.3 · 27.3 · 21.8 | 1.01 | 0.66 | 10.9 | +0.14 / +0.07 |
+| 1 −joint error, REINFORCE | 14.63 · 12.00 · 9.87 | 14.05 · 12.15 · 9.92 | 35.8 · 31.4 · 28.3 | 30.2 · 25.7 · 21.1 | 0.45 | 0.61 | 11.0 | −0.48 / −0.94 |
+| 1 −joint error, loss on the committed output | 15.01 · 12.09 · 10.06 | 14.30 · 12.45 · 10.16 | 36.2 · 31.4 · 28.3 | 31.0 · 26.5 · 21.7 | 0.67 | 0.65 | 10.9 | −0.10 / −0.69 |
+| 1 −joint error, expected-reward loss | 14.94 · 12.06 · 10.04 | 14.27 · 12.41 · 10.09 | 36.0 · 31.2 · 28.3 | 30.8 · 26.4 · 21.6 | 0.51 | 0.63 | 11.0 | −0.17 / −0.71 |
+| 2a joints within 10 cm, REINFORCE | 14.39 · 11.73 · 9.87 | 13.65 · 11.70 · 9.65 | 35.5 · 31.3 · 28.7 | 29.2 · 24.9 · 20.5 | 0.44 | 0.60 | 11.0 | −0.72 / −1.34 |
+| 2b TAIHRI blend, REINFORCE | 14.48 · 11.78 · 9.83 | 13.82 · 11.89 · 9.76 | 35.5 · 31.3 · 28.6 | 29.6 · 25.2 · 20.8 | 0.45 | 0.61 | 11.0 | −0.62 / −1.17 |
+| 2 smooth stand-in exp(−error), loss | 14.99 · 12.08 · 10.04 | 14.27 · 12.46 · 10.17 | 36.3 · 31.5 · 28.4 | 30.9 · 26.5 · 21.7 | 0.67 | 0.65 | 10.9 | −0.12 / −0.72 |
+| 2a, only the mixture-weight head trained, REINFORCE | 14.51 · 11.83 · 10.03 | 13.91 · 12.00 · 9.78 | 35.2 · 30.7 · 28.2 | 29.9 · 25.3 · 20.6 | 0.52 | 0.57 | 10.8 | −0.60 / −1.08 |
+| 2a, only the mixture-weight head trained, expected-reward loss | 14.82 · 12.11 · 10.26 | 14.17 · 12.23 · 9.94 | 35.7 · 31.2 · 28.5 | 30.3 · 25.7 · 21.0 | 0.59 | 0.59 | 10.8 | −0.29 / −0.82 |
+| 3 IMU consistency, REINFORCE | 12.61 · 11.05 · 9.66 | 9.81 · 9.24 · 8.59 | 32.0 · 29.5 · 27.3 | 19.6 · 18.6 · 17.6 | 0.29 | 0.37 | 4.7 | −2.50 / −5.18 |
+| 3 IMU consistency, loss | 12.49 · 10.88 · 9.40 | 9.72 · 9.17 · 8.53 | 31.9 · 29.3 · 26.9 | 19.5 · 18.9 · 18.0 | 0.45 | 0.38 | 3.4 | −2.62 / −5.27 |
+| 3 tuned on unlabeled DIP-train recordings, REINFORCE | 12.37 · 10.66 · 9.21 | 9.68 · 9.06 · 8.44 | 31.8 · 28.8 · 26.2 | 20.2 · 19.1 · 18.1 | 0.30 | 0.41 | 5.2 | −2.74 / −5.31 |
+| 3 tuned on unlabeled DIP-train recordings, loss | 12.05 · 10.42 · 8.99 | 9.52 · 9.04 · 8.47 | 31.1 · 28.2 · 25.5 | 20.0 · 19.4 · 18.5 | 0.53 | 0.41 | 3.9 | −3.06 / −5.47 |
 
-What this says (shortcut policy only):
-1. **The loop works** — every reward rises under REINFORCE — but with this policy REINFORCE is a slower version of the
-   plain loss: at equal steps the loss arm moves 2–3× further, in the same direction, on both rewards that have a loss arm.
-2. **Label-based rewards do not transfer.** More synthetic supervision at this point improves held-out synthetic data and
-   makes both real sets worse (−joint error as a loss: 13.47 → 14.50 cm for one device on the IMUPoser recordings). The
-   thresholded reward does the least harm but no good, and least of all with one device — the opposite of the hypothesis.
-3. **IMU consistency is the one reward that helps on real data, and by a lot**: one device on the IMUPoser recordings
-   13.47 → 10.58 cm and 28.7 → 21.5° SIP as a loss (REINFORCE gets about a third of that in the same steps); every one of
-   the 24 combinations and every joint improves, on both real sets. On held-out SYNTHETIC data the same run gets worse
-   after step 2,000 — synthetic validation is the wrong judge for this reward.
-4. It does not de-hedge: the consistency-tuned model moves less (motion 0.64 → 0.43 for one device) and is smoother.
-   None of the rewards changes the damping of the label-based arms (0.63–0.65).
-5. **The IMU gain is not a side effect of damping or of ignoring accelerations** (controls on the untuned model, IMUPoser
-   report participants, joint cm 1 · 2 · 3 devices; base 13.47 · 11.69 · 9.80): accelerations removed 14.50 · 12.95 · 10.99
-   (worse); output box-smoothed over 9 frames 13.46 · 11.69 · 9.81 (unchanged, motion 0.47), over 25 frames
-   13.71 · 12.08 · 10.36 (worse, motion 0.23).
-6. **It is still improving at 10,000 steps on the IMUPoser recordings** (one device, as a loss: 13.47 → 12.82 at step
-   2,000 → 11.62 at 5,000 → 10.58 at 10,000; sensor mismatch 10.6° → 8.0° → 5.8° → 3.9°) and flattening on DIP
-   (14.02 → 13.47 → 12.92 → 12.70). REINFORCE: 13.47 → 13.07 at 5,000 → 12.54 at 10,000.
-Open: where does it peak (10× learning rate runs)? reward design variants (tolerance, mount-invariant angular velocity,
-anchor, tuning on unlabelled real recordings).
+Same checkpoints read out as the mixture mean instead of the most likely component (one device, cm, DIP / IMUPoser):
+untuned 14.88 / 14.56; control 14.99 / 14.65; −joint error REINFORCE 14.64 / 14.06, loss 14.92 / 14.16, expected-reward
+loss 14.93 / 14.27; within 10 cm REINFORCE 14.38 / 13.66; exp(−error) loss 14.92 / 14.14.
 
-## Correction to Part A (28 Nov): the runs above tuned with the regressor's input dropout switched off
-The original regressor trains with 20 % dropout on its input; Part A set it to zero while tuning, and the first
-generative model (Part B) had none. Three checks, joint error in cm for 1 · 2 · 3 devices:
-- **Continue-training control** (original loss, lr 1e-6): dropout off, DIP 14.02 → 14.65 (2,000 steps) → 14.93 (10,000),
-  report split 13.47 → 14.31 → 14.58; dropout on, 14.28 and 13.79 at 2,000 steps. Held-out synthetic data does not
-  show it (12.02 → 11.94 off, 12.05 on). So most of the "label rewards hurt real data" reading of Part A is the missing
-  dropout: every label-reward arm (DIP 14.26–14.70) is better than the dropout-off control it should be compared with.
-- **Noise floor**: the original run's own checkpoints (epochs 7, 9, 11; validation loss 0.02779, 0.02789, 0.02770)
-  score 13.97 · 11.99 · 10.16, 14.45 · 12.17 · 10.26 and 14.02 · 11.75 · 10.01 on DIP. Differences below about 0.4 cm
-  on real data are checkpoint noise for this model.
-- **IMU-consistency loss is not an artefact of it**: with dropout on it reaches 13.26 · 11.23 · 9.60 (DIP) and
-  12.44 · 10.70 · 9.00 (report split) at 2,000 steps, ahead of the dropout-off run at the same step (12.82 on the
-  report split, one device).
-Reruns with dropout on (lr 1e-6, 5,000 steps; control and IMU loss to 10,000) are in progress; the table above stays
-as the dropout-off record.
+Reading:
+- **Where the label gain comes from.** The untuned generative model switches between mixture components from frame
+  to frame (jitter 1.01 against 0.49 for the regressor). Every tuning arm removes most of that; REINFORCE removes the
+  most (0.44), and training only the mixture-weight head with REINFORCE already gets 80 % of the full gain. So the
+  label rewards mostly teach the model which component to commit to, not better poses.
+- **By number of devices** (within 10 cm, REINFORCE, IMUPoser recordings): −1.34 cm with one device, −0.98 with two,
+  −0.49 with three. The more ambiguous the input, the more it helps.
+- **Earlier is better.** The two label REINFORCE arms were better on real data at step 2,000 than at 5,000 (−joint
+  error 14.33 / 13.78, within 10 cm 14.13 / 13.57) while the reward on synthetic validation kept rising.
+- **A baseline of mine that failed:** the expected-reward loss for the thresholded reward with the whole network
+  trainable collapsed (41 cm; the reward fell too). The only gradient path is through the mixture weights into the
+  shared network. The weight-head-only pair above is the working version of that comparison.
 
-More IMU-consistency results (dropout off, 1 · 2 · 3 devices, DIP | report split):
-| variant | DIP test | IMUPoser report split | motion (1 dev, DIP) |
-|---|---|---|---|
-| untuned base | 14.02 · 11.75 · 10.01 | 13.47 · 11.69 · 9.80 | 0.49 |
-| loss, synthetic data, lr 1e-6, 10k steps | 12.70 · 11.04 · 9.45 | 10.58 · 9.64 · 8.67 | 0.43 |
-| loss, synthetic data, lr 1e-5, 10k steps | 13.11 · 11.62 · 10.10 | 10.43 · 9.94 · 9.31 | 0.27 |
-| REINFORCE, synthetic data, lr 1e-5, 10k steps | 14.05 · 12.73 · 11.32 | 10.93 · 10.42 · 9.84 | 0.30 |
-| **loss on unlabeled real recordings (DIP train), lr 1e-6, 5k steps** | **12.31 · 10.58 · 9.07** | 10.99 · 9.69 · 8.58 | 0.42 |
-Ten times the learning rate overshoots: sensor mismatch falls to 1–5 deg, the output is damped (motion 0.27–0.30) and
-DIP gets worse again. Tuning on unlabeled real recordings is the best version: better on DIP in half the steps, it
-carries over to a different dataset, and held-out synthetic accuracy is unchanged (11.87 · 10.08 · 8.72).
+Second seeds (one device, cm, DIP / IMUPoser), same settings: *running; filled in below when finished.*
 
-## Part B — a properly pretrained generative model (in progress)
-User direction: train a generative IMUPoser properly first, then reward-tune that. `GenPoser` = per-body-part mixture
-density model (4 components, input-dependent weights and widths), trained by maximum likelihood from the regressor.
-- Pretraining (held-out AMASS, 1 · 2 · 3 devices): likelihood 0.71 → 1.60 nats per dimension by step 3,000 and flat since
-  (1.62 at step 6,000, the checkpoint used for tuning; a single-Gaussian model with input-dependent widths reaches 1.20
-  at step 5,000). Committed read-out 12.73 · 10.48 · 8.92 cm at step 8,000 (regressor 12.70 · 10.65 · 9.20), mixture
-  mean 12.59 · 10.36 · 8.83, best of 8 samples 11.68 · 9.67 · 8.36. Still hedged: motion 0.64 (mode) / 0.58 (mean) for
-  one device. The committed read-out switches components from frame to frame (jitter 1.11 against 0.47).
-- Pilot (within-10-cm reward, REINFORCE, lr 1e-5, from the step-3,000 checkpoint, held-out AMASS): joint error
-  12.09 · 10.02 · 8.47 → 11.75 · 9.84 · 8.37 in 2,500 steps, reward 0.627 → 0.639 for one device, and the frame-to-frame
-  switching disappears within 500 steps (jitter 1.11 → 0.51). Not yet evaluated on real data.
-- First results on real data (this base was trained WITHOUT input dropout, see the correction above; mode read-out,
-  1 · 2 · 3 devices, lr 1e-5, 5,000 steps):
-  | | DIP test | report split | jitter (1 dev, report) | motion (1 dev, report) |
-  |---|---|---|---|---|
-  | regressor (for reference) | 14.02 · 11.75 · 10.01 | 13.47 · 11.69 · 9.80 | 0.49 | 0.64 |
-  | untuned generative model, mode | 15.87 · 12.63 · 10.20 | 15.73 · 13.37 · 10.72 | 1.28 | 0.70 |
-  | untuned generative model, mean | 15.53 · 12.45 · 10.11 | 15.27 · 13.08 · 10.59 | 0.45 | 0.59 |
-  | REINFORCE, within 10 cm | 14.60 · 11.94 · 9.95 | 14.50 · 12.34 · 9.98 | 0.54 | 0.63 |
-  | REINFORCE, −joint error | 14.67 · 12.03 · 9.94 | 14.59 · 12.58 · 10.18 | 0.53 | 0.64 |
-  REINFORCE improves the generative model by about 1.2 cm with one device, mostly by removing the frame-to-frame
-  switching between mixture components; the thresholded reward is slightly ahead (inside the 0.4 cm noise floor). It
-  does not make the output livelier (motion falls). Both runs were better at step 2,000 than at 5,000 on real data.
-  The loss arm, TAIHRI and the IMU-consistency loss on this base have finished or are finishing; the two runs that
-  crashed out of GPU memory (IMU REINFORCE, likelihood-continued control) move to the corrected base.
-- Corrected base: `gen_k4d` (same model with 20 % input dropout, 8,000 steps) is training; the whole matrix is rerun
-  on it with dropout on.
+## Results 2 — regressor with a fitted Gaussian (the shortcut policy)
 
-## Not reached yet
-Physics tracking reward (stretch goal); diffusion / flow base; second seeds; reward 2 with other thresholds; the exp
-term as a loss and "ordinary training continued" control (both running).
+5,000 steps, learning rate 1e-6, input dropout on. Last column against the untuned regressor.
+
+| run | DIP joint cm (1 · 2 · 3) | IMUPoser joint cm (1 · 2 · 3) | DIP SIP | IMUPoser SIP | jitter | motion | sensor mismatch | Δ one device, DIP / IMUPoser |
+|---|---|---|---|---|---|---|---|---|
+| untuned | 14.02 · 11.74 · 10.01 | 13.47 · 11.69 · 9.80 | 35.1 · 31.2 · 28.4 | 28.7 · 24.7 · 21.0 | 0.49 | 0.64 | 10.6 | 0 |
+| control: ordinary training continued | 14.34 · 12.00 · 10.15 | 13.92 · 12.03 · 9.98 | 35.5 · 31.5 · 28.5 | 29.7 · 25.3 · 21.1 | 0.50 | 0.65 | 10.3 | +0.32 / +0.45 |
+| 1 −joint error, REINFORCE | 14.10 · 11.85 · 10.06 | 13.46 · 11.63 · 9.66 | 35.1 · 31.3 · 28.5 | 28.6 · 24.5 · 20.5 | 0.47 | 0.63 | 10.7 | +0.08 / −0.01 |
+| 1 −joint error, loss | 14.11 · 11.81 · 10.02 | 13.70 · 11.81 · 9.81 | 35.1 · 31.2 · 28.4 | 29.4 · 25.0 · 20.8 | 0.49 | 0.64 | 10.5 | +0.09 / +0.23 |
+| 2a joints within 10 cm, REINFORCE | 13.93 · 11.68 · 10.07 | 13.16 · 11.36 · 9.50 | 34.7 · 30.9 · 28.2 | 27.9 · 23.8 · 20.0 | 0.47 | 0.62 | 10.6 | −0.09 / −0.31 |
+| 2b TAIHRI blend, REINFORCE | 14.03 · 11.77 · 10.06 | 13.31 · 11.49 · 9.56 | 34.9 · 31.1 · 28.3 | 28.2 · 24.1 · 20.2 | 0.47 | 0.63 | 10.6 | +0.01 / −0.16 |
+| 2 smooth stand-in exp(−error), loss | 14.09 · 11.77 · 10.00 | 13.64 · 11.77 · 9.77 | 35.2 · 31.2 · 28.4 | 29.4 · 25.0 · 20.8 | 0.49 | 0.64 | 10.5 | +0.07 / +0.17 |
+| 3 IMU consistency, REINFORCE | 13.53 · 11.41 · 9.82 | 12.74 · 10.99 · 9.24 | 33.8 · 30.4 · 27.8 | 26.7 · 23.0 · 19.4 | 0.46 | 0.60 | 9.5 | −0.49 / −0.73 |
+| 3 IMU consistency, loss | 12.83 · 11.00 · 9.41 | 11.49 · 9.97 · 8.56 | 32.4 · 29.6 · 27.2 | 23.7 · 20.6 · 17.9 | 0.40 | 0.49 | 6.5 | −1.19 / −1.98 |
+| 3 IMU consistency, loss, 10,000 steps | 12.50 · 10.87 · 9.35 | 10.59 · 9.47 · 8.41 | 31.9 · 29.3 · 27.0 | 21.6 · 19.5 · 17.6 | 0.37 | 0.44 | 5.0 | −1.52 / −2.88 |
+| 3 loss, tuned on unlabeled recordings of IMUPoser participants 1–2 | 12.52 · 10.85 · 9.41 | 10.54 · 9.38 · 8.38 | 32.3 · 29.8 · 27.4 | 22.1 · 19.7 · 17.8 | 0.40 | 0.49 | 6.1 | −1.50 / −2.93 |
+
+Reading:
+- With this policy and learning rate the label rewards barely move the model (the within-10-cm reward on synthetic
+  validation goes 0.622 → 0.625). Every label arm is within ±0.3 cm of the untuned model, i.e. inside the noise;
+  REINFORCE and the loss cannot be told apart. The thresholded reward is nominally best (−0.31 cm on the IMUPoser
+  recordings), at the noise floor.
+- For the IMU reward the loss moves about 2.5 times further than REINFORCE in the same steps on this policy (the
+  estimator is noisier than the exact gradient); on the generative model, with a ten times larger learning rate, both
+  arrive at the same place.
+- Tuning on unlabeled recordings of two other wearers of the same devices reaches in 5,000 steps what synthetic data
+  needs 10,000 for, and carries over to the eight report participants.
+
+IMU-reward design variants (regressor, loss form, tuned on unlabeled DIP-train recordings, 5,000 steps; these three ran
+before the dropout correction, with input dropout off):
+
+| variant | DIP joint cm (1 · 2 · 3) | IMUPoser joint cm (1 · 2 · 3) | motion | sensor mismatch |
+|---|---|---|---|---|
+| plain angle | 12.31 · 10.58 · 9.07 | 10.99 · 9.69 · 8.58 | 0.53 | 5.9 |
+| angular velocity only (blind to a constant mounting offset) | 12.60 · 10.99 · 9.55 | 10.80 · 9.77 · 8.74 | 0.49 | 7.6 |
+| plain angle with a 10° dead zone | 12.47 · 10.72 · 9.17 | 11.89 · 10.27 · 8.84 | 0.57 | 7.2 |
+
+The plain angle is the best all-round; the mounting-blind variant is as good on the IMUPoser recordings (whose devices
+sit 15–25° off the bones) but worse on DIP and on synthetic data; a dead zone gives away part of the gain.
+
+## Reward up, accuracy down — what I saw
+
+- **IMU reward against synthetic validation.** While the IMU reward rises, joint error on held-out synthetic AMASS
+  gets worse: generative model 12.18 → 12.37 cm (loss), 12.53 (REINFORCE), 12.47 (tuned on DIP-train); regressor
+  angular-velocity variant 12.02 → 12.28. Real data improves in all of these. So for this reward, synthetic
+  validation is the wrong judge.
+- **IMU reward and liveliness.** Predicted joint speed falls from 0.66 to 0.37–0.41 of the labelled speed (regressor:
+  0.64 → 0.44–0.49). The model satisfies the sensors with a quieter body. It is not plain smoothing: box-smoothing
+  the untuned regressor's output to the same liveliness leaves its error unchanged (13.46 cm against 13.47), and
+  removing its acceleration inputs makes it worse (14.50).
+- **Too much of it.** In the first set of runs a ten times larger learning rate drove the sensor mismatch to 1–5° and
+  DIP error back up (12.70 → 13.11 cm as a loss; 14.05 with REINFORCE) with motion 0.27–0.30.
+- **Label rewards after step 2,000** on the generative model: reward on synthetic validation still rising, real error
+  0.1–0.3 cm worse than at step 2,000.
+- No case of a label reward rising while real accuracy fell by more than the noise floor once input dropout was on.
+
+## Which numbers are from completed runs, and what was not reached
+
+Completed (every number above): all rows of both result tables, the mean read-out line, the three IMU variants, the
+controls, the held-out synthetic numbers. One seed each.
+
+Still running when this was written (will be appended, not yet in the tables): second seeds of the −joint error pair,
+the within-10-cm REINFORCE arm, the exp(−error) loss arm and the likelihood control on the generative model; thresholds
+of 5 and 15 cm for reward 2a; the IMU loss on the generative model tuned on unlabeled recordings of IMUPoser
+participants 1–2.
+
+Not reached:
+- the physics tracking reward (stretch goal);
+- a diffusion or flow base model (the generative model here is a mixture-density head);
+- the IMU reward on the campaign's own models (see point 4 of the short answer for why I expect little);
+- TAIHRI's own constants (not in the paper; one setting tried);
+- acceleration-consistency and anchored variants of the IMU reward on the generative model (two early attempts ran
+  out of GPU memory and were not repeated).
+
+## Appendix — the first set of runs (input dropout off while tuning)
+
+The first runs of the shortcut policy tuned with the regressor's input dropout switched off, and the first generative
+model was pretrained without it. That alone costs 0.6–0.9 cm on real data (ordinary training continued, dropout off:
+DIP 14.02 → 14.65 at 2,000 steps → 14.93 at 10,000; with dropout on 14.28), which made every label arm look harmful.
+The tables above are the reruns with dropout on. The dropout-off record (10,000 steps, lr 1e-6, 1 · 2 · 3 devices):
+
+| run | DIP joint cm | IMUPoser joint cm |
+|---|---|---|
+| untuned | 14.02 · 11.75 · 10.01 | 13.47 · 11.69 · 9.80 |
+| 1 −joint error, REINFORCE | 14.46 · 12.10 · 10.20 | 14.18 · 12.13 · 9.98 |
+| 1 −joint error, loss | 14.70 · 12.20 · 10.19 | 14.50 · 12.41 · 10.21 |
+| 2a within 10 cm, REINFORCE | 14.26 · 11.95 · 10.20 | 13.74 · 11.74 · 9.75 |
+| 2b TAIHRI blend, REINFORCE | 14.30 · 12.03 · 10.18 | 13.95 · 11.92 · 9.83 |
+| 3 IMU consistency, REINFORCE | 13.28 · 11.36 · 9.79 | 12.54 · 10.77 · 9.06 |
+| 3 IMU consistency, loss | 12.70 · 11.04 · 9.45 | 10.58 · 9.64 · 8.67 |
+| 3 loss, lr 1e-5 | 13.11 · 11.62 · 10.10 | 10.43 · 9.94 · 9.31 |
+| 3 REINFORCE, lr 1e-5 | 14.05 · 12.73 · 11.32 | 10.93 · 10.42 · 9.84 |
+
+First generative model (pretrained without dropout; lr 1e-5, 5,000 steps): untuned 15.87 · 12.63 · 10.20 /
+15.73 · 13.37 · 10.72; within 10 cm REINFORCE 14.60 · 11.94 · 9.95 / 14.50 · 12.34 · 9.98; −joint error REINFORCE
+14.67 · 12.03 · 9.94 / 14.59 · 12.58 · 10.18.
