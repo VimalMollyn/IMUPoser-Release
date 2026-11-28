@@ -7,6 +7,21 @@ from imuposer.config import Config, amass_combos
 from imuposer.datasets.shards import ensure_packed, ShardStore, shard_root_for
 
 
+def move_wrist_twist(P, ori, axes, f):
+    """Labels retargeted from a rig with forearm twist bones (BONES-SEED) carry ALL rotation about the forearm's long axis
+    in the wrist joint (elbow twist spread 1 deg; AMASS 20 at the elbow and 20 at the wrist), so a virtual wrist sensor,
+    which rides on the elbow joint's frame, never pronates. Move the fraction f of the wrist joint's twist into the elbow:
+    R_elbow <- R_elbow T, R_wrist <- T^T R_wrist (the hand's global orientation and all joint positions are unchanged) and
+    the wrist sensors ori <- ori T.   P (L,24,3,3) local rotations, ori (L,5,3,3) or None, axes (2,3) forearm axes."""
+    for e, w, slot, b in ((18, 20, 0, axes[0]), (19, 21, 1, axes[1])):
+        Rw = P[:, w]; b = b.to(P.dtype)                                   # twist angle = 2 atan2(v.b, w) of the quaternion, straight from the matrix
+        th = 2 * torch.atan2(torch.stack([Rw[:, 2, 1] - Rw[:, 1, 2], Rw[:, 0, 2] - Rw[:, 2, 0], Rw[:, 1, 0] - Rw[:, 0, 1]], 1) @ b, 1 + Rw[:, 0, 0] + Rw[:, 1, 1] + Rw[:, 2, 2])
+        T = math.axis_angle_to_rotation_matrix((b.unsqueeze(0) * (f * th).unsqueeze(1)).contiguous()).reshape(-1, 3, 3).to(P.dtype)
+        P[:, e] = P[:, e] @ T; P[:, w] = T.transpose(1, 2) @ P[:, w]
+        if ori is not None: ori[:, slot] = ori[:, slot] @ T
+    return P, ori
+
+
 def _kmeans(x, k, iters=25, seed=0):
     r"""Tiny Lloyd k-means (torch). x: (N,D) -> labels (N,). Deterministic init from a fixed stride."""
     n = x.shape[0]
@@ -313,14 +328,17 @@ class GlobalModelDataset(Dataset):
             # LABEL_FIX: bring this dataset's SMPL labels to the reference (AMASS) convention. Every segment's global
             # rotation gets a constant rotation in its own frame, G'_j = G_j C_j, so the local rotations become
             # C_parent^T R_j C_j (root: R_0 C_0) and a virtual sensor on bone b reads ori C_b. Accelerations are kept.
-            C, CpT, Cs = fx
-            pose = (CpT @ pose.reshape(L, 24, 3, 3).to(C.dtype) @ C).reshape(L, -1).to(pose.dtype)
-            ori = (ori.to(C.dtype) @ Cs).to(ori.dtype)
+            C, CpT, Cs, tw = fx
+            P = pose.reshape(L, 24, 3, 3).to(C.dtype); o = ori.to(C.dtype)
+            if tw is not None: P, o = move_wrist_twist(P, o.clone(), tw[1], tw[0])       # before the constants, which were fitted after it
+            pose = (CpT @ P @ C).reshape(L, -1).to(pose.dtype)
+            ori = (o @ Cs).to(ori.dtype)
         return acc, ori, pose, st, s, L
 
     def _label_fix(self, sid, st):
         """LABEL_FIX=<json from scripts/1. Preprocessing/convention_probe.py fit>: {name: {"match": regex on the shard
-        folder name, "C": 24 x 3 x 3}}. Returns (C, C_parent^T, C of the five sensor bones) for this store, or None."""
+        folder name, "C": 24 x 3 x 3, optional "wrist_twist": {"f": fraction, "axis": [left, right]}}}. Returns (C, C_parent^T,
+        C of the five sensor bones, wrist-twist spec or None) for this store, or None."""
         cache = getattr(self, "_label_fix_cache", None)
         if cache is None:
             cache = self._label_fix_cache = {}
@@ -335,7 +353,8 @@ class GlobalModelDataset(Dataset):
                 if re.match(v["match"], st.dir.name):
                     C = torch.tensor(v["C"], dtype=torch.float32); par = [-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21]
                     CpT = torch.stack([torch.eye(3) if q < 0 else C[q].T for q in par])
-                    cache[sid] = (C, CpT, C[[18, 19, 1, 2, 15]]); break
+                    wt = v.get("wrist_twist"); tw = (float(wt["f"]), torch.tensor(wt["axis"], dtype=torch.float32)) if wt else None
+                    cache[sid] = (C, CpT, C[[18, 19, 1, 2, 15]], tw); break
         return cache[sid]
 
     def __getitem__(self, idx):

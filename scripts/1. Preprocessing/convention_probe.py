@@ -148,6 +148,14 @@ def hinge_axes(aa, rng, npairs=200000):
     return out
 
 
+def wrist_twist(aa, f, skel):
+    """move the fraction f of the wrist joints' twist about the forearm into the elbows (see move_wrist_twist in the loader)"""
+    from imuposer.datasets.globalModelDataset import move_wrist_twist
+    P = torch.from_numpy(R.from_rotvec(aa.reshape(-1, 3)).as_matrix().reshape(len(aa), 24, 3, 3)).float()
+    P, _ = move_wrist_twist(P, None, torch.tensor(np.stack([skel[20] / np.linalg.norm(skel[20]), skel[21] / np.linalg.norm(skel[21])]), dtype=torch.float32), f)
+    return R.from_matrix(P.numpy().astype(np.float64).reshape(-1, 3, 3)).as_rotvec().reshape(len(aa), 24, 3)
+
+
 def skeleton():
     from imuposer.config import Config
     from imuposer.smpl.parametricModel import ParametricModel
@@ -166,6 +174,7 @@ def table(name, r, ref, extra=""):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["probe", "fit", "rootrel", "hinge"]); ap.add_argument("--fix", default="", help="hinge: label-fix json whose constants are checked")
+    ap.add_argument("--wrist_twist", type=float, default=0.0, help="fit: first move this fraction of the wrist joints' forearm twist into the elbows (BONES-SEED: 0.5); stored in the json and applied by the loader")
     ap.add_argument("--twist", default="pose", choices=["pose", "hinge"], help="fit: where a limb's twist comes from (hinge = version 2)")
     ap.add_argument("--n", type=int, default=300); ap.add_argument("--seed", type=int, default=0); ap.add_argument("--out", default="")
     ap.add_argument("--src", nargs="*", default=["embody=EMBODY_", "embody_loco=EMBODY_LOCOMOTION_", "nymeria=Nymeria_", "romo=ROMO_train_", "amass_walk=BioMotionLab_NTroje$", "amass_cmu=CMU$"])
@@ -182,6 +191,7 @@ def main():
             if not names: print(f"== {name}: no shards match {pat}"); continue
             aa = shard_poses(names[:: max(1, len(names) // a.max_shards)], a.n, rng)
             if aa is None: continue
+            if name in fix and fix[name].get("wrist_twist"): aa = wrist_twist(aa, fix[name]["wrist_twist"]["f"], skel)
             h = hinge_axes(aa, rng); C = np.array(fix[name]["C"]) if name in fix else np.tile(np.eye(3), (24, 1, 1)); row = []
             for j in HINGE:
                 for side, cj in (("parent", PAR[j]), ("child", j)):
@@ -190,7 +200,7 @@ def main():
         return
     aa0 = shard_poses([x for x in CURATED if (SH / x / "meta.json").exists()], a.n, rng); A, upr = frames(aa0, rr); ref = modes(A, skel)
     href = hinge_axes(aa0, rng) if a.twist == "hinge" else None
-    if a.twist == "hinge": THR.update({18: (8, 10), 19: (8, 10)})      # version 2 is steadier on the forearms (AMASS subsets 2.6-5.2 deg), and they carry the wrist sensors
+    if a.twist == "hinge": THR.update({1: (7, 7), 2: (7, 7), 18: (8, 10), 19: (8, 10)})      # version 2 is steadier on thighs and forearms (AMASS subsets <= 5.2 deg), and they carry the sensors
     table("AMASS curated-12 (reference)", ref, ref, f": {len(A)} frames used ({100 * upr:.0f}% upright)")
     res = {}
     if rr and a.real:
@@ -200,6 +210,7 @@ def main():
         if not names: print(f"\n== {name}: no shards match {pat}"); continue
         names = names[:: max(1, len(names) // a.max_shards)]; aa = shard_poses(names, a.n, rng)
         if aa is None: print(f"\n== {name}: no sequence of {W} frames in {pat}"); continue
+        if a.wrist_twist > 0: aa = wrist_twist(aa, a.wrist_twist, skel)
         A, upr = frames(aa, rr); r = modes(A, skel, ref)
         table(name, r, ref, f" ({pat}, {len(names)} shards): {len(A)} frames used ({100 * upr:.0f}% upright)")
         C = np.tile(np.eye(3), (24, 1, 1)); deg, ddeg, want = [0.0] * 24, [0.0] * 24, {}
@@ -219,6 +230,7 @@ def main():
             if (want[j] or want.get(MIRROR.get(j, j), False)) and r[j]["support"] >= 0.15 and deg[j] <= 60 and (only is None or NAMES[j] in only): C[j] = Cj[j]
         if note: print("   limbs from the flexion axis (deg): " + "; ".join(note))
         res[name] = dict(match=pat, C=C.tolist(), deg=deg, dir_deg=ddeg, applied=[NAMES[j] for j in JOINTS if not np.allclose(C[j], np.eye(3))], n_frames=int(len(A)))
+        if a.wrist_twist > 0: res[name]["wrist_twist"] = dict(f=a.wrist_twist, axis=[(skel[j] / np.linalg.norm(skel[j])).tolist() for j in (20, 21)])
         print(f"   constants (deg): " + "  ".join(f"{NAMES[j]} {deg[j]:.1f}{'*' if not np.allclose(C[j], np.eye(3)) else ''}" for j in JOINTS) + "     (* = applied)")
         if a.mode == "fit" and a.out:                                  # written after every source, so a long list can be read while it runs
             old = json.load(open(a.out)) if Path(a.out).exists() else {}; old.update(res); json.dump(old, open(a.out, "w"))
