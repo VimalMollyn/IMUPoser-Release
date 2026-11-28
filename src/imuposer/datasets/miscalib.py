@@ -9,6 +9,8 @@ once; here both are undone per device, independently:
   drift     psi(t) = psi + rate * t (+ a random walk)         rate ~ N(0, drift) deg/s         (same form, growing in time)
   mount     ori <- ori Rm                                     axis uniform, angle ~ U(0, mount) (sensor-side; acc untouched:
                                                               the world-frame acceleration does not depend on the mount)
+  yaw       psi <- psi + yaw for EVERY device                 not random: the whole recording turned about the vertical
+                                                              (a probe of how much the model relies on the absolute heading)
 
 Everything is in degrees.  The same generator seed gives the same corruption, so every model is scored on identical inputs.
 """
@@ -26,11 +28,11 @@ def _axis_angle(axis, ang):
     """axis (..., 3) unit, ang (...,) radians -> (..., 3, 3) (Rodrigues)."""
     x, y, z = axis.unbind(-1); zero = torch.zeros_like(x)
     K = torch.stack([torch.stack([zero, -z, y], -1), torch.stack([z, zero, -x], -1), torch.stack([-y, x, zero], -1)], -2)
-    I = torch.eye(3, dtype=axis.dtype).expand(K.shape)
+    I = torch.eye(3, dtype=axis.dtype, device=axis.device).expand(K.shape)
     return I + torch.sin(ang)[..., None, None] * K + (1 - torch.cos(ang))[..., None, None] * (K @ K)
 
 
-def sample_params(n_dev, T, fps, mount=0.0, head=0.0, drift=0.0, walk=0.0, gen=None):
+def sample_params(n_dev, T, fps, mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0, gen=None):
     """Per device: mount rotation Rm (n, 3, 3), heading psi(t) in radians (n, T) = offset + rate * t + random walk
     (walk = deg / sqrt(s))."""
     rnd = lambda *s: torch.rand(*s, generator=gen); nrm = lambda *s: torch.randn(*s, generator=gen)
@@ -39,7 +41,7 @@ def sample_params(n_dev, T, fps, mount=0.0, head=0.0, drift=0.0, walk=0.0, gen=N
     t = torch.arange(T, dtype=torch.float32) / fps
     psi = ((rnd(n_dev) * 2 - 1) * math.radians(head))[:, None] + (nrm(n_dev) * math.radians(drift))[:, None] * t[None]
     if walk > 0: psi = psi + torch.cumsum(nrm(n_dev, T) * math.radians(walk) / math.sqrt(fps), 1)
-    return Rm, psi
+    return Rm, psi + math.radians(yaw)
 
 
 def apply_params(acc, ori, idx, Rm, psi):
@@ -52,15 +54,15 @@ def apply_params(acc, ori, idx, Rm, psi):
     return acc, ori
 
 
-def miscalibrate(acc, ori, idx, fps=25.0, mount=0.0, head=0.0, drift=0.0, walk=0.0, gen=None):
-    Rm, psi = sample_params(len(idx), acc.shape[0], fps, mount, head, drift, walk, gen)
+def miscalibrate(acc, ori, idx, fps=25.0, mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0, gen=None):
+    Rm, psi = sample_params(len(idx), acc.shape[0], fps, mount, head, drift, walk, yaw, gen)
     acc, ori = apply_params(acc, ori, idx, Rm, psi)
     return acc, ori, Rm, psi
 
 
 def parse(spec):
     """'mount=30,head=180,drift=1' -> dict of floats (missing keys = 0)."""
-    d = dict(mount=0.0, head=0.0, drift=0.0, walk=0.0)
+    d = dict(mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0)
     for kv in spec.split(","):
         if "=" in kv:
             k, v = kv.split("="); d[k.strip()] = float(v)

@@ -18,6 +18,9 @@ Methods, per recording:
            other samples (N = 2 is the second-sample baseline of arXiv 2302.08242); output = best-scoring sample seen
   grad     gradient ascent on the score through the frozen model, --starts starting points (the first is "no correction"),
            best final point by score.  Only for --score angle.
+  est      a trained calibration policy (--est, scripts/2. Train/calib_policy.py): one pass over 5 s windows of the
+           recording, the windows' von Mises estimates combined into ONE heading per device (no search, no pose-model pass)
+  esttrack the same windows, combined locally in time (Gaussian kernel, --track_s seconds): a heading that follows drift
 Reported per method: joint error / SIP against the labels (never used by the search), remaining relative-heading error,
 and the number of forward passes of the pose model per recording.
 
@@ -32,6 +35,7 @@ from imuposer.models.gen_poser import GenPoser
 from imuposer.smpl.parametricModel import ParametricModel
 from imuposer.math.angular import r6d_to_rotation_matrix
 from imuposer.datasets import miscalib
+from imuposer.models import calib_policy as cp
 
 REPO = Path(__file__).resolve().parents[2]
 IGNORED = [0, 7, 8, 10, 11, 20, 21, 22, 23]; SIP = [1, 2, 16, 17]; IMU_J = [18, 19, 1, 2, 15]; FPS = 25.0
@@ -49,6 +53,8 @@ def main():
     ap.add_argument("--grid", type=int, default=12); ap.add_argument("--rate_sigma", type=float, default=1.0, help="deg/s, prior spread of the drift rate")
     ap.add_argument("--max_frames", type=int, default=1500, help="search on at most this many frames from the start of a recording (the result is applied to all of it)")
     ap.add_argument("--chunk", type=int, default=8, help="candidates per forward pass (memory)")
+    ap.add_argument("--est", default="", help="calibration policy checkpoint for the methods est / esttrack"); ap.add_argument("--est_stride", type=int, default=25)
+    ap.add_argument("--track_s", type=float, default=5.0, help="esttrack: width (s) of the kernel that combines neighbouring windows")
     ap.add_argument("--limit", type=int, default=0); ap.add_argument("--seed", type=int, default=0); ap.add_argument("--device", default="0")
     a = ap.parse_args(); torch.manual_seed(a.seed)
     config = Config(model="GlobalModelIMUPoser", project_root_dir=str(REPO), joints_set=amass_combos["global"], normalize="no_translation",
@@ -66,7 +72,9 @@ def main():
     for m in net.modules():
         if isinstance(m, torch.nn.Dropout): m.eval()
     for p in net.parameters(): p.requires_grad_(False)
-    cor = miscalib.parse(a.corrupt); methods = a.methods.split(","); res = {}
+    cor = miscalib.parse(a.corrupt); methods = a.methods.split(","); res = {}; est = None
+    if a.est:
+        est, eck = cp.load(a.est, dev); assert eck["idx"] == idx and eck["free"] == free, "policy was trained for another device set / anchor"
     angf = lambda A, B: torch.acos((((A * B).sum((-1, -2)) - 1) / 2).clamp(-1 + 1e-6, 1 - 1e-6))
     wrap = lambda x: (x + math.pi) % (2 * math.pi) - math.pi
 
@@ -81,9 +89,9 @@ def main():
             true_phi = psi[free] - psi[ak:ak + 1]                                            # (nf, T): what the correction should be
             Ts = min(T, a.max_frames); nfp = [0]
 
-            def run(phi, om, frames=None, grad=False):                                      # phi, om (B, nf) -> predicted rotations (B, F, 24, 3, 3), corrected ori (B, F, n, 3, 3)
+            def run(phi, om, frames=None, grad=False, tv=None):                             # phi, om (B, nf) [or tv (B, T, nf), a correction per frame] -> predicted rotations (B, F, 24, 3, 3), corrected ori (B, F, n, 3, 3)
                 F = frames or T; B = phi.shape[0]; th = torch.zeros(B, F, n, device=dev)
-                th[:, :, free] = -(phi[:, None, :] + om[:, None, :] * t[None, :F, None]); H = miscalib._ry(th)
+                th[:, :, free] = -(phi[:, None, :] + om[:, None, :] * t[None, :F, None]) if tv is None else -tv[:, :F]; H = miscalib._ry(th)
                 o2 = H @ ori[None, :F]; a2 = torch.einsum("bfnij,fnj->bfni", H, acc[:F])
                 ca = torch.zeros(B, F, 5, 3, device=dev); co = torch.zeros(B, F, 5, 3, 3, device=dev); ca[:, :, idx] = a2 / config.acc_scale; co[:, :, idx] = o2
                 x = torch.cat([ca.reshape(B, F, -1), co.reshape(B, F, -1)], 2); nfp[0] += B
@@ -91,10 +99,10 @@ def main():
                     R = r6d_to_rotation_matrix(fwd(x).reshape(-1, 6)).view(B, F, 24, 3, 3)
                 return R, o2
 
-            def score(phi, om, grad=False, chunk=a.chunk):                                       # (B,) higher is better; label-free
+            def score(phi, om, grad=False, chunk=a.chunk, tv=None):                              # (B,) higher is better; label-free
                 out = []
                 for s in range(0, phi.shape[0], chunk):
-                    R, o2 = run(phi[s:s + chunk], om[s:s + chunk], Ts, grad); B = R.shape[0]
+                    R, o2 = run(phi[s:s + chunk], om[s:s + chunk], Ts, grad, tv); B = R.shape[0]
                     with torch.set_grad_enabled(grad):
                         G = bm.forward_kinematics(R.reshape(-1, 24, 3, 3))[0].view(B, Ts, 24, 3, 3)[:, :, bones]; d = angf(G, o2)
                         out.append(-d.mean((1, 2)) if a.score == "angle" else (d < math.radians(a.within_deg)).float().mean((1, 2)))
@@ -102,7 +110,7 @@ def main():
 
             Z = lambda b=1: torch.zeros(b, nf, device=dev)
             for m in methods:
-                nfp[0] = 0
+                nfp[0] = 0; tv = None
                 if m == "none": phi, om = Z(), Z()
                 elif m == "oracle":
                     om = ((true_phi[:, -1] - true_phi[:, 0]) / max(t[-1].item(), 1e-6))[None] if T > 1 else Z(); phi = true_phi[:, 0][None]
@@ -133,13 +141,24 @@ def main():
                     for it in range(a.iters):
                         opt.zero_grad(); (-score(P, W, grad=True).sum()).backward(); opt.step()
                     with torch.no_grad(): r = score(P.detach(), W.detach()); j = r.argmax(); phi, om = P.detach()[j][None], W.detach()[j][None]
+                elif m in ("est", "esttrack"):
+                    W = 125; st = list(range(0, max(T - W, 0) + 1, a.est_stride))
+                    if st[-1] + W < T: st.append(T - W)
+                    fe = [torch.cat([acc[s:s + W].flatten(1) / config.acc_scale, ori[s:s + W].flatten(1)], 1) for s in st]; ln = [len(f) for f in fe]
+                    with torch.no_grad(): mu_w, kap_w = est(torch.nn.utils.rnn.pad_sequence(fe, batch_first=True), ln)   # (windows, nf)
+                    v = kap_w[..., None] * torch.stack([mu_w.cos(), mu_w.sin()], -1); phi, om = Z(), Z()                 # each window's evidence as a vector
+                    if m == "est": vv = v.sum(0); phi = torch.atan2(vv[:, 1], vv[:, 0])[None]
+                    else:
+                        tc = torch.tensor([s + (L - 1) / 2 for s, L in zip(st, ln)], device=dev) / FPS
+                        vv = torch.einsum("tw,wfc->tfc", torch.exp(-0.5 * ((t[:, None] - tc[None]) / a.track_s) ** 2), v); tv = torch.atan2(vv[..., 1], vv[..., 0])[None]
                 else: raise ValueError(m)
                 used = nfp[0]
                 with torch.no_grad():
-                    sc = float(score(phi, om)[0]); R, _ = run(phi, om); R = R[0]; S = tot[m]
+                    sc = float(score(phi, om, tv=tv)[0]); R, _ = run(phi, om, tv=tv); R = R[0]; S = tot[m]
                     Rr = R.clone(); Rr[:, IGNORED] = I3; gp, jp = bm.forward_kinematics(Rr)[:2]; tg = gt.clone(); tg[:, IGNORED] = I3; gG, jg = bm.forward_kinematics(tg)[:2]
                     S["je"] += float((jp - jg).norm(dim=-1).mean(1).sum()) * 100; S["sip"] += float(torch.rad2deg(angf(gp, gG))[:, SIP].mean(1).sum()); S["n"] += T
-                    he = torch.rad2deg(wrap((phi[0][:, None] + om[0][:, None] * t[None]) - true_phi).abs()).mean(1)      # (nf,) time-mean |heading error|
+                    cur = (phi[0][:, None] + om[0][:, None] * t[None]) if tv is None else tv[0].T
+                    he = torch.rad2deg(wrap(cur - true_phi).abs()).mean(1)                                             # (nf,) time-mean |heading error|
                     S["herr"] += he.tolist(); S["sc"] += sc; S["fp"] += used; S["k"] += 1
             if (i + 1) % 20 == 0 or i + 1 == nrec:
                 print(f"  {fn} {i + 1}/{nrec}: " + "  ".join(f"{m} {tot[m]['je'] / tot[m]['n']:.2f}" for m in methods), flush=True)
