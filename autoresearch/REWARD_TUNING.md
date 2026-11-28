@@ -58,6 +58,34 @@ What this says (shortcut policy only):
 Open: where does it peak (10× learning rate runs)? reward design variants (tolerance, mount-invariant angular velocity,
 anchor, tuning on unlabelled real recordings).
 
+## Correction to Part A (28 Nov): the runs above tuned with the regressor's input dropout switched off
+The original regressor trains with 20 % dropout on its input; Part A set it to zero while tuning, and the first
+generative model (Part B) had none. Three checks, joint error in cm for 1 · 2 · 3 devices:
+- **Continue-training control** (original loss, lr 1e-6): dropout off, DIP 14.02 → 14.65 (2,000 steps) → 14.93 (10,000),
+  report split 13.47 → 14.31 → 14.58; dropout on, 14.28 and 13.79 at 2,000 steps. Held-out synthetic data does not
+  show it (12.02 → 11.94 off, 12.05 on). So most of the "label rewards hurt real data" reading of Part A is the missing
+  dropout: every label-reward arm (DIP 14.26–14.70) is better than the dropout-off control it should be compared with.
+- **Noise floor**: the original run's own checkpoints (epochs 7, 9, 11; validation loss 0.02779, 0.02789, 0.02770)
+  score 13.97 · 11.99 · 10.16, 14.45 · 12.17 · 10.26 and 14.02 · 11.75 · 10.01 on DIP. Differences below about 0.4 cm
+  on real data are checkpoint noise for this model.
+- **IMU-consistency loss is not an artefact of it**: with dropout on it reaches 13.26 · 11.23 · 9.60 (DIP) and
+  12.44 · 10.70 · 9.00 (report split) at 2,000 steps, ahead of the dropout-off run at the same step (12.82 on the
+  report split, one device).
+Reruns with dropout on (lr 1e-6, 5,000 steps; control and IMU loss to 10,000) are in progress; the table above stays
+as the dropout-off record.
+
+More IMU-consistency results (dropout off, 1 · 2 · 3 devices, DIP | report split):
+| variant | DIP test | IMUPoser report split | motion (1 dev, DIP) |
+|---|---|---|---|
+| untuned base | 14.02 · 11.75 · 10.01 | 13.47 · 11.69 · 9.80 | 0.49 |
+| loss, synthetic data, lr 1e-6, 10k steps | 12.70 · 11.04 · 9.45 | 10.58 · 9.64 · 8.67 | 0.43 |
+| loss, synthetic data, lr 1e-5, 10k steps | 13.11 · 11.62 · 10.10 | 10.43 · 9.94 · 9.31 | 0.27 |
+| REINFORCE, synthetic data, lr 1e-5, 10k steps | 14.05 · 12.73 · 11.32 | 10.93 · 10.42 · 9.84 | 0.30 |
+| **loss on unlabeled real recordings (DIP train), lr 1e-6, 5k steps** | **12.31 · 10.58 · 9.07** | 10.99 · 9.69 · 8.58 | 0.42 |
+Ten times the learning rate overshoots: sensor mismatch falls to 1–5 deg, the output is damped (motion 0.27–0.30) and
+DIP gets worse again. Tuning on unlabeled real recordings is the best version: better on DIP in half the steps, it
+carries over to a different dataset, and held-out synthetic accuracy is unchanged (11.87 · 10.08 · 8.72).
+
 ## Part B — a properly pretrained generative model (in progress)
 User direction: train a generative IMUPoser properly first, then reward-tune that. `GenPoser` = per-body-part mixture
 density model (4 components, input-dependent weights and widths), trained by maximum likelihood from the regressor.
@@ -69,9 +97,22 @@ density model (4 components, input-dependent weights and widths), trained by max
 - Pilot (within-10-cm reward, REINFORCE, lr 1e-5, from the step-3,000 checkpoint, held-out AMASS): joint error
   12.09 · 10.02 · 8.47 → 11.75 · 9.84 · 8.37 in 2,500 steps, reward 0.627 → 0.639 for one device, and the frame-to-frame
   switching disappears within 500 steps (jitter 1.11 → 0.51). Not yet evaluated on real data.
-- Running (lr 1e-5, 5,000 steps, from the step-6,000 checkpoint, each evaluated on real data at the end): within-10-cm,
-  TAIHRI, −joint error and IMU consistency with REINFORCE; −joint error and IMU consistency as a loss; maximum
-  likelihood continued as the ordinary-training control.
+- First results on real data (this base was trained WITHOUT input dropout, see the correction above; mode read-out,
+  1 · 2 · 3 devices, lr 1e-5, 5,000 steps):
+  | | DIP test | report split | jitter (1 dev, report) | motion (1 dev, report) |
+  |---|---|---|---|---|
+  | regressor (for reference) | 14.02 · 11.75 · 10.01 | 13.47 · 11.69 · 9.80 | 0.49 | 0.64 |
+  | untuned generative model, mode | 15.87 · 12.63 · 10.20 | 15.73 · 13.37 · 10.72 | 1.28 | 0.70 |
+  | untuned generative model, mean | 15.53 · 12.45 · 10.11 | 15.27 · 13.08 · 10.59 | 0.45 | 0.59 |
+  | REINFORCE, within 10 cm | 14.60 · 11.94 · 9.95 | 14.50 · 12.34 · 9.98 | 0.54 | 0.63 |
+  | REINFORCE, −joint error | 14.67 · 12.03 · 9.94 | 14.59 · 12.58 · 10.18 | 0.53 | 0.64 |
+  REINFORCE improves the generative model by about 1.2 cm with one device, mostly by removing the frame-to-frame
+  switching between mixture components; the thresholded reward is slightly ahead (inside the 0.4 cm noise floor). It
+  does not make the output livelier (motion falls). Both runs were better at step 2,000 than at 5,000 on real data.
+  The loss arm, TAIHRI and the IMU-consistency loss on this base have finished or are finishing; the two runs that
+  crashed out of GPU memory (IMU REINFORCE, likelihood-continued control) move to the corrected base.
+- Corrected base: `gen_k4d` (same model with 20 % input dropout, 8,000 steps) is training; the whole matrix is rerun
+  on it with dropout on.
 
 ## Not reached yet
 Physics tracking reward (stretch goal); diffusion / flow base; second seeds; reward 2 with other thresholds; the exp
