@@ -216,7 +216,7 @@ tuned on it). Everything below is read at `lw_rp_h` only; joint error in cm, DIP
 - The tuning arms run on the model built on the regressor; the REINFORCE-vs-loss pairs are repeated on the
   random-initialisation model as a second base.
 
-### Tuning arms (first results; more seeds and the −joint error and IMU pairs still running)
+### Tuning arms (first results; more seeds and the generative −joint error and IMU pairs still running)
 
 Same settings as the all-combination study (lr 1e-5 and 5,000 steps for the generative model, lr 1e-6 for the
 regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only. One seed each so far.
@@ -234,10 +234,12 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
 | **regressor** — untuned | 9.99 | 27.4 | 10.24 | 20.4 | 0.27 | 0.66 |
 | control: plain fine-tune | 9.91 | 27.5 | 10.22 | 20.9 | 0.28 | 0.67 |
 | 1 −joint error, REINFORCE | 9.76 | 27.2 | 9.77 | 19.6 | 0.22 | 0.60 |
+| 1 −joint error, loss | 9.82 | 27.5 | 9.99 | 20.2 | 0.28 | 0.67 |
 | 2a joints within 10 cm, REINFORCE | 9.84 | 27.3 | 9.34 | 18.7 | 0.21 | 0.58 |
 | 2 smooth stand-in exp(−error), loss | 9.78 | 27.5 | 9.96 | 20.1 | 0.28 | 0.67 |
 | 3 IMU consistency, REINFORCE | 10.14 | 27.9 | 9.23 | 18.4 | 0.21 | 0.57 |
 | 3 IMU consistency, loss | 9.54 | 26.1 | 8.89 | 18.6 | 0.26 | 0.56 |
+| 3 IMU consistency, loss, on the unlabelled recordings of the two selection participants | 9.45 | 26.0 | 8.71 | 18.1 | 0.26 | 0.61 |
 
 - **The thresholded reward by REINFORCE beats its smooth stand-in as a loss on the IMUPoser recordings on all three
   models**: by 0.85 cm (generative), 0.72 cm (second generative base) and 0.62 cm (regressor). On DIP the two are level
@@ -253,8 +255,12 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
   root orientation, which that number includes, so it is free to wander; it is not a sign of worse limb poses.
 - IMU consistency: the loss form is ahead of REINFORCE on the regressor here (8.89 vs 9.23 cm, and DIP 9.54 vs 10.14), as
   in the all-combination regressor table.
+- −joint error on the regressor: REINFORCE 9.76 / 9.77 cm, the same term as a loss 9.82 / 9.99 cm. Level on DIP, REINFORCE
+  0.22 cm ahead on the IMUPoser recordings; the loss arm is no better at 2,000 steps (9.80 / 10.03).
+- The best `lw_rp_h` regressor so far uses no labels from the wearers it is scored on: the IMU-consistency loss run on the
+  unlabelled sensor recordings of the two selection participants gives 9.45 / 8.71 cm (untuned 9.99 / 10.24).
 
-## Calibration and drift (question of 28 Nov, started)
+## Calibration and drift (question of 28 Nov, in progress)
 
 Question: can REINFORCE remove the need for an initial calibration and for drift correction? Papers pointed to: ArmPoser
 (arXiv 2609.08806; one smartwatch, calibration-free purely by augmentation: random heading, ±40° mount perturbation,
@@ -269,26 +275,86 @@ pose its heading is arbitrary and drifts about the vertical, and its mounting ro
 rotates the orientation on the sensor side). The recordings are 24 s (IMUPoser) and 51 s (DIP) long on average, so drift
 cannot be observed in them and is injected; long-term drift is an arbitrary heading per device plus a slow rate.
 
-Stress test (completed for these rows): the real recordings with the calibration removed, the same corruption for every
-model, `lw_rp_h`, joint cm (SIP), DIP / IMUPoser report participants:
+### Stress test (completed)
 
-| condition | regressor, untuned | + within 10 cm, REINFORCE | + IMU consistency, loss |
-|---|---|---|---|
-| as recorded | 9.99 (27.4) / 10.24 (20.4) | 9.84 (27.3) / 9.34 (18.7) | 9.54 (26.1) / 8.89 (18.6) |
-| mount offset up to 30° per device | 12.76 (32.8) / 12.32 (25.0) | 12.00 (31.4) / 11.44 (23.3) | 11.40 (29.3) / 10.28 (21.6) |
-| heading off by up to ±30° per device | 10.50 (28.7) / 11.02 (22.5) | 10.32 (28.4) / 10.47 (21.4) | 9.80 (27.1) / 9.43 (20.4) |
-| heading arbitrary per device | 14.60 (36.2) / 14.77 (32.2) | 14.39 (35.7) / 14.33 (31.0) | 13.27 (33.8) / 12.97 (29.4) |
+The real recordings with the calibration removed, the same corruption for every model, `lw_rp_h`, joint cm, DIP / IMUPoser
+report participants. The last two columns are specialists trained from scratch with the corruption as augmentation (the
+ArmPoser route; 45 passes, best checkpoint by validation loss): mount only, and mount + arbitrary heading + drift per device.
 
-- An unknown mount costs 2–3 cm, no heading alignment about 4.5 cm; a heading error of ±30° per device costs 0.5–0.8 cm,
-  so slow drift matters only once it has accumulated.
-- The model tuned with the label-free IMU reward (on calibrated data) is the most robust in every condition, but does not
-  close the gap.
+| condition | regressor, untuned | + within 10 cm, REINFORCE | + IMU consistency, loss | trained with mount ≤ 30° | trained with mount, heading and drift removed |
+|---|---|---|---|---|---|
+| as recorded | 9.99 / 10.24 | 9.84 / 9.34 | 9.54 / 8.89 | 9.43 / 8.22 | 10.46 / 8.50 |
+| mount offset up to 30° per device | 12.76 / 12.32 | 12.00 / 11.44 | 11.40 / 10.28 | 9.66 / 8.50 | 10.52 / 8.90 |
+| heading off by up to ±30° per device | 10.50 / 11.02 | 10.32 / 10.47 | 9.80 / 9.43 | 9.94 / 8.62 | 10.46 / 8.52 |
+| heading arbitrary per device | 14.60 / 14.77 | 14.39 / 14.33 | 13.27 / 12.97 | 12.56 / 12.58 | 10.30 / 8.53 |
+| yaw drift, about 1°/s per device | 11.29 / 11.37 | 11.42 / 10.53 | 10.53 / 9.71 | 10.11 / 8.95 | 10.44 / 8.48 |
+| mount + arbitrary heading + drift | 16.05 / 15.45 | 15.70 / 14.76 | 14.60 / 13.66 | 12.66 / 12.64 | 10.38 / 8.95 |
 
-Running: yaw drift and the combined condition of the stress test; two `lw_rp_h` specialists trained from scratch with the
-corruption as augmentation (mount + heading + drift, and mount only; the ArmPoser route), the label's root heading
-expressed in the pocket phone's own frame. Planned on top: REINFORCE against the same term as a loss in the
-calibration-free regime, and an estimator in front of the frozen specialist trained three ways (supervised regression of
-the injected error, pose reward by backpropagation, pose reward by REINFORCE).
+SIP for the first and last rows: untuned 27.4 / 20.4 and 38.3 / 34.1; mount-trained 25.8 / 16.7 and 33.1 / 28.1;
+calibration-free 27.9 / 17.4 and 27.9 / 18.3.
+
+- **Training with the calibration removed gives a model that does not need one.** The calibration-free specialist is flat
+  across every condition (10.3–10.5 cm DIP, 8.5–9.0 cm IMUPoser), where the calibrated-trained one goes from 9.99 / 10.24
+  to 16.05 / 15.45. No estimator, no search, no REINFORCE.
+- **On the IMUPoser recordings it is better than the calibrated-trained specialist even as recorded** (8.50 vs 10.24 cm,
+  SIP 17.4 vs 20.4). Those recordings are not perfectly calibrated (mount-offset finding in `NEWDATA_RESULTS.md`), and this
+  specialist recipe has no mount augmentation at all, unlike the main campaign's control recipe (7° per axis). Most of that
+  gain is the mount augmentation: the mount-only specialist reaches 8.22 cm (SIP 16.7) and also improves DIP (9.43).
+- **What giving up the heading costs**: against the mount-only specialist, the calibration-free one is 0.28 cm / 0.7° worse
+  on the IMUPoser recordings and 1.03 cm / 2.1° worse on DIP as recorded. That is the most a heading calibration could
+  give back, by any method. (Same sign as the main campaign's shared-heading augmentation result, which hurt.)
+- An unknown mount costs the untuned model 2–3 cm, no heading alignment about 4.5 cm, a heading error of ±30° per device
+  0.5–0.8 cm, 1°/s of drift about 1.2 cm over these recording lengths. The models tuned on calibrated data (label reward or
+  IMU reward) are a little more robust but do not close any of these gaps.
+
+### Label-free heading search in front of the frozen model (completed except one cell)
+
+`scripts/3. Evaluation/calib_search.py`. Per recording, one device (the pocket phone) is the anchor and each other device
+gets one unknown heading correction. A candidate is scored with no labels: the frozen specialist runs on the corrected
+recording and the score is how well its own output agrees with the corrected sensors (mean angle between the predicted
+device bones and the sensor orientations). Same score for every method: REINFORCE (von Mises policy per device, 8 samples
+a step, leave-one-out baseline, 40 steps), gradient ascent through the frozen model (4 starts, 40 steps), uniform random
+samples, a 12 × 12 grid. Joint cm (SIP); "true heading" restores the relative headings and leaves the shared one random.
+
+| recordings | no correction | true heading | grid (144 passes) | random (320) | REINFORCE (320) | gradient (164, with backward) |
+|---|---|---|---|---|---|---|
+| DIP, heading arbitrary per device | 14.60 (36.2) | 10.64 (28.4) | 10.67 (29.2) | 10.71 (29.7) | 10.85 (29.5) | 10.77 (29.4) |
+| IMUPoser selection, heading arbitrary | 12.87 (27.6) | 8.64 (18.0) | 8.62 (17.6) | 8.71 (17.5) | 8.52 (17.5) | 8.55 (17.5) |
+| IMUPoser report, heading arbitrary | 14.77 (32.2) | running | | | | |
+| DIP, as recorded | 9.99 (27.4) | — | 10.08 (28.6) | 10.11 (28.6) | 10.19 (28.9) | 10.06 (28.6) |
+| IMUPoser selection, as recorded | 9.07 (18.8) | — | 8.80 (17.7) | 8.55 (17.2) | 8.59 (17.2) | 8.68 (17.6) |
+| IMUPoser report, as recorded | 10.24 (20.4) | — | 10.06 (20.3) | 9.92 (20.0) | 9.97 (20.2) | 9.95 (20.1) |
+
+- **A label-free score recovers the relative heading well enough for the pose**: with headings scrambled, every search
+  method lands at the true-heading result (DIP 10.6–10.9 against 10.64; selection 8.5–8.7 against 8.64).
+- **REINFORCE, gradient ascent, random sampling and the grid are indistinguishable.** With two unknown angles per recording
+  there is nothing for a learned sampler to gain over blind sampling. Not a win for REINFORCE, not a loss either.
+- The recovered headings differ from the injected ones by 12–16° (DIP) and 23–26° (IMUPoser) in the median while the pose
+  is as good as with the true ones: on the IMUPoser recordings the search also absorbs the yaw part of the real mounting
+  error. That is why it helps a little on the recordings as they are (selection 9.07 → 8.55–8.80, report 10.24 → 9.92–10.06)
+  and costs a little on DIP (9.99 → 10.06–10.19, SIP +1.2°), which is well calibrated.
+- "True heading" is not "as recorded" (DIP 10.64 against 9.99): the shared heading stays random there, and the
+  calibrated-trained model uses it. Shared-heading probe on the selection participants and DIP (every device turned by the
+  same angle): DIP is best at its own heading (9.97–10.07 cm from −90° to +60°, 10.6–10.9 cm at 120–240°); the IMUPoser
+  selection recordings are worst at theirs (9.07 cm at 0°, 9.42 at −30°, 8.45–8.91 elsewhere). The IMU-tuned model is flat
+  on the selection recordings (7.62–7.87 cm at every angle). Not followed up yet.
+
+### Calibration policy trained three ways (running)
+
+`scripts/2. Train/calib_policy.py`, `src/imuposer/models/calib_policy.py`. A small recurrent network reads a 5 s window of
+the uncalibrated sensors and outputs, per free device, a von Mises distribution over its heading correction; the corrected
+window goes to the frozen specialist. Drift needs no extra output: at test time the policy runs on sliding windows and
+the estimates are combined locally in time (`calib_search.py --methods est,esttrack`). Training corruption: arbitrary
+heading and 1°/s drift per device on the synthetic training windows. Arms: supervised on the injected heading (needs the
+injected error, so simulated miscalibration only); the pose reward or the label-free IMU-consistency score as an ordinary
+loss through the frozen model; the same rewards by REINFORCE (two sampled corrections, second as baseline); from scratch
+and, as in the paper, from the supervised policy at a small constant learning rate.
+
+Started: supervised (after 1,000 of 20,000 steps, synthetic validation windows: no correction 12.69 cm, policy 8.93 cm, true
+heading 7.92 cm; median heading error 15°), label-free loss from scratch, label-free REINFORCE from scratch. Queued: a
+specialist trained with mount augmentation and a random shared heading, which is the right frozen model for a policy that
+can only recover relative headings; its result with true relative headings against the calibration-free specialist says
+whether an explicit heading estimate has any room over augmentation.
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 

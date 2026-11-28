@@ -11,6 +11,8 @@ once; here both are undone per device, independently:
                                                               the world-frame acceleration does not depend on the mount)
   yaw       psi <- psi + yaw for EVERY device                 not random: the whole recording turned about the vertical
                                                               (a probe of how much the model relies on the absolute heading)
+  shared    psi <- psi + u for EVERY device, u ~ U(-shared, shared)   the absolute heading unknown, the devices still agree
+                                                              with each other (what a perfect relative calibration leaves)
 
 Everything is in degrees.  The same generator seed gives the same corruption, so every model is scored on identical inputs.
 """
@@ -32,7 +34,7 @@ def _axis_angle(axis, ang):
     return I + torch.sin(ang)[..., None, None] * K + (1 - torch.cos(ang))[..., None, None] * (K @ K)
 
 
-def sample_params(n_dev, T, fps, mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0, gen=None):
+def sample_params(n_dev, T, fps, mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0, shared=0.0, gen=None):
     """Per device: mount rotation Rm (n, 3, 3), heading psi(t) in radians (n, T) = offset + rate * t + random walk
     (walk = deg / sqrt(s))."""
     rnd = lambda *s: torch.rand(*s, generator=gen); nrm = lambda *s: torch.randn(*s, generator=gen)
@@ -41,6 +43,7 @@ def sample_params(n_dev, T, fps, mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0
     t = torch.arange(T, dtype=torch.float32) / fps
     psi = ((rnd(n_dev) * 2 - 1) * math.radians(head))[:, None] + (nrm(n_dev) * math.radians(drift))[:, None] * t[None]
     if walk > 0: psi = psi + torch.cumsum(nrm(n_dev, T) * math.radians(walk) / math.sqrt(fps), 1)
+    if shared > 0: psi = psi + (rnd(1) * 2 - 1) * math.radians(shared)      # drawn last: earlier specs keep their random stream
     return Rm, psi + math.radians(yaw)
 
 
@@ -54,15 +57,15 @@ def apply_params(acc, ori, idx, Rm, psi):
     return acc, ori
 
 
-def miscalibrate(acc, ori, idx, fps=25.0, mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0, gen=None):
-    Rm, psi = sample_params(len(idx), acc.shape[0], fps, mount, head, drift, walk, yaw, gen)
+def miscalibrate(acc, ori, idx, fps=25.0, mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0, shared=0.0, gen=None):
+    Rm, psi = sample_params(len(idx), acc.shape[0], fps, mount, head, drift, walk, yaw, shared, gen)
     acc, ori = apply_params(acc, ori, idx, Rm, psi)
     return acc, ori, Rm, psi
 
 
 def parse(spec):
     """'mount=30,head=180,drift=1' -> dict of floats (missing keys = 0)."""
-    d = dict(mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0)
+    d = dict(mount=0.0, head=0.0, drift=0.0, walk=0.0, yaw=0.0, shared=0.0)
     for kv in spec.split(","):
         if "=" in kv:
             k, v = kv.split("="); d[k.strip()] = float(v)
