@@ -227,6 +227,8 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
 | control: continue likelihood training | 10.13 | 27.9 | 10.45 | 21.7 | 0.83 | 0.67 |
 | 2a joints within 10 cm, REINFORCE | 9.92 | 28.2 | 9.32 | 19.2 | 0.29 | 0.62 |
 | 2 smooth stand-in exp(−error), loss | 10.45 | 28.7 | 10.17 | 20.7 | 0.55 | 0.70 |
+| 1 −joint error, REINFORCE | 9.94 | 28.1 | 9.96 | 20.4 | 0.34 | 0.65 |
+| 1 −joint error, loss | 10.42 | 28.6 | 10.17 | 20.6 | 0.55 | 0.69 |
 | 1 −joint error, exponentiated loss | 10.29 | 28.1 | 10.20 | 20.7 | 0.40 | 0.68 |
 | **generative, from random initialisation** — untuned | 10.13 | 27.7 | 10.36 | 21.4 | 1.10 | 0.66 |
 | 2a joints within 10 cm, REINFORCE | 9.52 | 27.0 | 9.12 | 18.7 | 0.36 | 0.57 |
@@ -257,6 +259,9 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
   in the all-combination regressor table.
 - −joint error on the regressor: REINFORCE 9.76 / 9.77 cm, the same term as a loss 9.82 / 9.99 cm. Level on DIP, REINFORCE
   0.22 cm ahead on the IMUPoser recordings; the loss arm is no better at 2,000 steps (9.80 / 10.03).
+- −joint error on the generative model: REINFORCE 9.94 / 9.96 cm, the same term as a loss 10.42 / 10.17 cm (at 2,000 steps
+  9.78 / 10.01 against 10.03 / 10.09). REINFORCE ahead by 0.48 cm on DIP and 0.21 cm on the IMUPoser recordings, the same
+  direction as on the regressor and in the all-combination study, and again smaller than the gap for the thresholded reward.
 - The best `lw_rp_h` regressor so far uses no labels from the wearers it is scored on: the IMU-consistency loss run on the
   unlabelled sensor recordings of the two selection participants gives 9.45 / 8.71 cm (untuned 9.99 / 10.24).
 
