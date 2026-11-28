@@ -10,8 +10,10 @@ and the rewards themselves, computed on the same predictions:
                                                           device-carrying bones (full pose, root included) and the measured one
   motion     mean joint speed of the prediction divided by that of the labels (1 = as much movement as the labels;
              below 1 = a damped, hedged prediction)
+Controls by name suffix: <name>@noacc removes the accelerations from the input, <name>@smooth<k> box-smooths the
+output over k frames, <name>@mean reads a mixture model out as its mean.
   python eval_reward_tune.py --ckpts "base=<ckpt> pck_rl=<ckpt> ..." --files "<dir>/dip_test.pt <dir>/imuposer_test8.pt" --out <json>"""
-import argparse, json, os
+import argparse, json, os, re
 from pathlib import Path
 import torch
 from imuposer.config import Config, amass_combos
@@ -64,7 +66,12 @@ def main():
                     for acc, ori, gt, (gg, jg) in zip(accs, oris, gts, gtj):
                         n = len(acc); ca = torch.zeros_like(acc); co = torch.zeros_like(ori); ca[:, idx] = acc[:, idx] / config.acc_scale; co[:, idx] = ori[:, idx]
                         inp = torch.cat([ca.reshape(n, -1), co.reshape(n, -1)], 1).to(dev)
-                        R = r6d_to_rotation_matrix(fwd(inp, n).reshape(-1, 6)).view(n, 24, 3, 3)
+                        if "@noacc" in name: inp[:, :15] = 0.0                      # control: accelerations removed
+                        r6 = fwd(inp, n)
+                        ms = re.search(r"@smooth(\d+)", name)
+                        if ms:                                                      # control: box-smoothed output over k frames
+                            k = int(ms.group(1)); idx = (torch.arange(n, device=dev)[:, None] + torch.arange(-(k // 2), k - k // 2, device=dev)[None]).clamp(0, n - 1); r6 = r6[idx].mean(1)
+                        R = r6d_to_rotation_matrix(r6.reshape(-1, 6)).view(n, 24, 3, 3)
                         gfull = bm.forward_kinematics(R)[0][:, IMU_J][:, idx]            # device bones, full pose (root included)
                         S["imu"] += float(ang(gfull, co[:, idx].to(dev)).mean(1).sum())
                         Rr = R.clone(); Rr[:, IGNORED] = I3; gp, jp = bm.forward_kinematics(Rr)[:2]
