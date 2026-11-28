@@ -22,6 +22,18 @@ it, and  C_j = M_j(source)^T M_j(reference)  so that  G_j C_j  follows the refer
   rootrel real recordings with labels (their world frame is not gravity-aligned): the same modes relative to the
           pelvis, to see which training convention a label set follows.  Use the selection split only.
 
+  hinge   an independent check that does not rely on a common pose: knees and elbows flex about an axis that is fixed in
+          the thigh / upper arm (parent side) and in the shin / forearm (child side).  A label constant C rotates that
+          axis as seen in the segment's frame (parent side: C_parent a, child side: C_joint a), so the axis found in a
+          source should sit on the reference's axis only after the fitted constant is applied (--fix <json>).
+
+          The same axes are printed for real labels (--real) to see which convention they follow.
+  fit --twist hinge   (version 2 of the constants) the common pose fixes a limb's twist badly, because how people
+          hold a relaxed arm differs between datasets: on Embody the version-1 constant moved the elbow axis AWAY from
+          AMASS's (12-14 -> 18 deg).  So for thighs, shins, upper arms and forearms the constant is built from the
+          flexion axis (C a_ref = a_src: twist and carrying angle) and only the remaining rotation about that axis
+          comes from the common pose; collars keep the direction part only (their twist cannot be observed).
+
   python convention_probe.py probe [--n 300]
   python convention_probe.py fit --src "embody=EMBODY_" "nymeria=Nymeria_" --out autoresearch/label_fix.json
   python convention_probe.py rootrel --real <evaluator .pt>"""
@@ -105,6 +117,37 @@ def modes(A, skel, start=None):
     return out
 
 
+HINGE = [4, 5, 18, 19]
+HSEG = {1: (4, "parent"), 2: (5, "parent"), 4: (4, "child"), 5: (5, "child"), 16: (18, "parent"), 17: (19, "parent"), 18: (18, "child"), 19: (19, "child")}   # segment -> (hinge joint, side)
+
+
+def rot_between(u, v):
+    ax = np.cross(u, v); sn = np.linalg.norm(ax)
+    return np.eye(3) if sn < 1e-9 else R.from_rotvec(ax / sn * np.arctan2(sn, float(u @ v))).as_matrix()
+
+
+def hinge_constant(C0, b, a_ref, a_src):
+    """C with C a_ref = a_src exactly; the rotation about a_src that is left free is set so that C b is as close as
+    possible to C0 b (the bone direction the common pose asks for).  -> C, angle between C b and C0 b"""
+    if (C0 @ a_ref) @ a_src < 0: a_src = -a_src
+    Q = rot_between(a_ref, a_src); v, t = Q @ b, C0 @ b
+    psi = np.arctan2(a_src @ np.cross(v, t), (v - (a_src @ v) * a_src) @ (t - (a_src @ t) * a_src))
+    C = R.from_rotvec(a_src * psi).as_matrix() @ Q
+    return C, float(np.degrees(np.arccos(np.clip((C @ b) @ t, -1, 1))))
+
+
+def hinge_axes(aa, rng, npairs=200000):
+    """flexion axis of knees and elbows in the parent's and in the joint's own frame (principal axis of the relative
+    rotation between random pairs of frames that differ by 20-150 deg), and how hinge-like the joint is (share, 1 = pure)"""
+    out = {}; i1 = rng.integers(0, len(aa), npairs); i2 = rng.integers(0, len(aa), npairs)
+    for j in HINGE:
+        Rj = R.from_rotvec(aa[:, j]).as_matrix(); A, B = Rj[i1], Rj[i2]; out[j] = {}
+        for side, D in (("parent", A @ np.swapaxes(B, -1, -2)), ("child", np.swapaxes(B, -1, -2) @ A)):
+            w = R.from_matrix(D).as_rotvec(); n = np.linalg.norm(w, axis=1); k = (n > np.radians(20)) & (n < np.radians(150)); u = w[k] / n[k, None]
+            ev, V = np.linalg.eigh(u.T @ u / max(len(u), 1)); out[j][side] = dict(axis=V[:, -1], share=float(ev[-1]), pairs=int(k.sum()))
+    return out
+
+
 def skeleton():
     from imuposer.config import Config
     from imuposer.smpl.parametricModel import ParametricModel
@@ -122,12 +165,32 @@ def table(name, r, ref, extra=""):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["probe", "fit", "rootrel"])
+    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["probe", "fit", "rootrel", "hinge"]); ap.add_argument("--fix", default="", help="hinge: label-fix json whose constants are checked")
+    ap.add_argument("--twist", default="pose", choices=["pose", "hinge"], help="fit: where a limb's twist comes from (hinge = version 2)")
     ap.add_argument("--n", type=int, default=300); ap.add_argument("--seed", type=int, default=0); ap.add_argument("--out", default="")
     ap.add_argument("--src", nargs="*", default=["embody=EMBODY_", "embody_loco=EMBODY_LOCOMOTION_", "nymeria=Nymeria_", "romo=ROMO_train_", "amass_walk=BioMotionLab_NTroje$", "amass_cmu=CMU$"])
     ap.add_argument("--only", default="", help="comma-separated joint names: apply constants to these only"); ap.add_argument("--real", default=""); ap.add_argument("--max_shards", type=int, default=40)
     a = ap.parse_args(); rng = np.random.default_rng(a.seed); skel = skeleton(); rr = a.mode == "rootrel"
-    A, upr = frames(shard_poses([x for x in CURATED if (SH / x / "meta.json").exists()], a.n, rng), rr); ref = modes(A, skel)
+    if a.mode == "hinge":
+        fix = json.load(open(a.fix)) if a.fix else {}; dg = lambda u, v: float(np.degrees(np.arccos(np.clip(abs(u @ v), 0, 1))))
+        ref = hinge_axes(shard_poses([x for x in CURATED if (SH / x / "meta.json").exists()], a.n, rng), rng)
+        print("flexion axis of knees / elbows, angle (deg) to the AMASS curated-12 axis: as labelled -> after the fitted constant   [hinge share]")
+        if a.real:
+            h = hinge_axes(real_poses(a.real), rng); print(f"== REAL labels {Path(a.real).stem}\n   " + "\n   ".join(f"{NAMES[j]} in {NAMES[cj]:9s} {dg(h[j][sd]['axis'], ref[j][sd]['axis']):5.1f}  [{h[j][sd]['share']:.2f}, ref {ref[j][sd]['share']:.2f}; {h[j][sd]['pairs']} pairs]" for j in HINGE for sd, cj in (("parent", PAR[j]), ("child", j))), flush=True)
+        for kv in a.src:
+            name, pat = kv.split("=", 1); names = ls(pat)
+            if not names: print(f"== {name}: no shards match {pat}"); continue
+            aa = shard_poses(names[:: max(1, len(names) // a.max_shards)], a.n, rng)
+            if aa is None: continue
+            h = hinge_axes(aa, rng); C = np.array(fix[name]["C"]) if name in fix else np.tile(np.eye(3), (24, 1, 1)); row = []
+            for j in HINGE:
+                for side, cj in (("parent", PAR[j]), ("child", j)):
+                    u, v = h[j][side]["axis"], ref[j][side]["axis"]; row.append(f"{NAMES[j]} in {NAMES[cj]:9s} {dg(u, v):5.1f} -> {dg(u, C[cj] @ v):5.1f}  [{h[j][side]['share']:.2f}, ref {ref[j][side]['share']:.2f}]")
+            print(f"== {name} ({pat}){'' if name in fix else '  (no constants in --fix)'}\n   " + "\n   ".join(row), flush=True)
+        return
+    aa0 = shard_poses([x for x in CURATED if (SH / x / "meta.json").exists()], a.n, rng); A, upr = frames(aa0, rr); ref = modes(A, skel)
+    href = hinge_axes(aa0, rng) if a.twist == "hinge" else None
+    if a.twist == "hinge": THR.update({18: (8, 10), 19: (8, 10)})      # version 2 is steadier on the forearms (AMASS subsets 2.6-5.2 deg), and they carry the wrist sensors
     table("AMASS curated-12 (reference)", ref, ref, f": {len(A)} frames used ({100 * upr:.0f}% upright)")
     res = {}
     if rr and a.real:
@@ -140,12 +203,21 @@ def main():
         A, upr = frames(aa, rr); r = modes(A, skel, ref)
         table(name, r, ref, f" ({pat}, {len(names)} shards): {len(A)} frames used ({100 * upr:.0f}% upright)")
         C = np.tile(np.eye(3), (24, 1, 1)); deg, ddeg, want = [0.0] * 24, [0.0] * 24, {}
+        Cj = {j: np.array(r[j]["rot"]).T @ np.array(ref[j]["rot"]) for j in JOINTS}; note = []
+        if a.twist == "hinge":                                         # version 2: limbs from the flexion axis, collars direction only
+            hs = hinge_axes(aa, rng)
+            for j, (hj, side) in HSEG.items():
+                b = skel[CHILD[j]] / np.linalg.norm(skel[CHILD[j]]); C2, miss = hinge_constant(Cj[j], b, href[hj][side]["axis"], hs[hj][side]["axis"])
+                note.append(f"{NAMES[j]} {ang(np.eye(3), C2):.1f} (pose version {ang(np.eye(3), Cj[j]):.1f}, apart {ang(Cj[j], C2):.1f}, bone direction off the pose's by {miss:.1f})"); Cj[j] = C2
+            for j in (13, 14):
+                b = skel[CHILD[j]] / np.linalg.norm(skel[CHILD[j]]); Cj[j] = rot_between(b, Cj[j] @ b)
         for j in JOINTS:
-            deg[j] = ang(np.array(r[j]["rot"]), np.array(ref[j]["rot"])); ddeg[j] = float(np.degrees(np.arccos(np.clip(np.array(r[j]["mode"]) @ np.array(ref[j]["mode"]), -1, 1))))
+            deg[j] = ang(np.eye(3), Cj[j]); ddeg[j] = float(np.degrees(np.arccos(np.clip(np.array(r[j]["mode"]) @ np.array(ref[j]["mode"]), -1, 1))))
             want[j] = (ddeg[j] >= THR[j][0] or deg[j] >= THR[j][1]) and r[j]["support"] >= 0.15 and deg[j] <= 60      # above 60 deg the "mode" is another pose, not a convention
         only = set(a.only.split(",")) if a.only else None
         for j in JOINTS:
-            if (want[j] or want.get(MIRROR.get(j, j), False)) and r[j]["support"] >= 0.15 and deg[j] <= 60 and (only is None or NAMES[j] in only): C[j] = np.array(r[j]["rot"]).T @ np.array(ref[j]["rot"])
+            if (want[j] or want.get(MIRROR.get(j, j), False)) and r[j]["support"] >= 0.15 and deg[j] <= 60 and (only is None or NAMES[j] in only): C[j] = Cj[j]
+        if note: print("   limbs from the flexion axis (deg): " + "; ".join(note))
         res[name] = dict(match=pat, C=C.tolist(), deg=deg, dir_deg=ddeg, applied=[NAMES[j] for j in JOINTS if not np.allclose(C[j], np.eye(3))], n_frames=int(len(A)))
         print(f"   constants (deg): " + "  ".join(f"{NAMES[j]} {deg[j]:.1f}{'*' if not np.allclose(C[j], np.eye(3)) else ''}" for j in JOINTS) + "     (* = applied)")
         if a.mode == "fit" and a.out:                                  # written after every source, so a long list can be read while it runs
