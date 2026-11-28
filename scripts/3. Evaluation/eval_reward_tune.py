@@ -70,7 +70,7 @@ def main():
                         r6 = fwd(inp, n)
                         ms = re.search(r"@smooth(\d+)", name)
                         if ms:                                                      # control: box-smoothed output over k frames
-                            k = int(ms.group(1)); idx = (torch.arange(n, device=dev)[:, None] + torch.arange(-(k // 2), k - k // 2, device=dev)[None]).clamp(0, n - 1); r6 = r6[idx].mean(1)
+                            k = int(ms.group(1)); sidx = (torch.arange(n, device=dev)[:, None] + torch.arange(-(k // 2), k - k // 2, device=dev)[None]).clamp(0, n - 1); r6 = r6[sidx].mean(1)
                         R = r6d_to_rotation_matrix(r6.reshape(-1, 6)).view(n, 24, 3, 3)
                         gfull = bm.forward_kinematics(R)[0][:, IMU_J][:, idx]            # device bones, full pose (root included)
                         S["imu"] += float(ang(gfull, co[:, idx].to(dev)).mean(1).sum())
