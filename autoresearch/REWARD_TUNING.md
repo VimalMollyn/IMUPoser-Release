@@ -48,9 +48,15 @@ What this says (shortcut policy only):
    after step 2,000 — synthetic validation is the wrong judge for this reward.
 4. It does not de-hedge: the consistency-tuned model moves less (motion 0.64 → 0.43 for one device) and is smoother.
    None of the rewards changes the damping of the label-based arms (0.63–0.65).
-Open: is the IMU gain mostly "stop trusting real accelerations" (controls `base@noacc`, `base@smooth` running)? where does
-it peak (10× learning rate runs, intermediate checkpoints)? reward design variants (tolerance, mount-invariant angular
-velocity, anchor, tuning on unlabelled real recordings).
+5. **The IMU gain is not a side effect of damping or of ignoring accelerations** (controls on the untuned model, IMUPoser
+   report participants, joint cm 1 · 2 · 3 devices; base 13.47 · 11.69 · 9.80): accelerations removed 14.50 · 12.95 · 10.99
+   (worse); output box-smoothed over 9 frames 13.46 · 11.69 · 9.81 (unchanged, motion 0.47), over 25 frames
+   13.71 · 12.08 · 10.36 (worse, motion 0.23).
+6. **It is still improving at 10,000 steps on the IMUPoser recordings** (one device, as a loss: 13.47 → 12.82 at step
+   2,000 → 11.62 at 5,000 → 10.58 at 10,000; sensor mismatch 10.6° → 8.0° → 5.8° → 3.9°) and flattening on DIP
+   (14.02 → 13.47 → 12.92 → 12.70). REINFORCE: 13.47 → 13.07 at 5,000 → 12.54 at 10,000.
+Open: where does it peak (10× learning rate runs)? reward design variants (tolerance, mount-invariant angular velocity,
+anchor, tuning on unlabelled real recordings).
 
 ## Part B — a properly pretrained generative model (in progress)
 User direction: train a generative IMUPoser properly first, then reward-tune that. `GenPoser` = per-body-part mixture
