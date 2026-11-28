@@ -135,19 +135,22 @@ def main():
     for kv in a.src:
         name, pat = kv.split("=", 1); names = ls(pat)
         if not names: print(f"\n== {name}: no shards match {pat}"); continue
-        names = names[:: max(1, len(names) // a.max_shards)]; A, upr = frames(shard_poses(names, a.n, rng), rr); r = modes(A, skel, ref)
+        names = names[:: max(1, len(names) // a.max_shards)]; aa = shard_poses(names, a.n, rng)
+        if aa is None: print(f"\n== {name}: no sequence of {W} frames in {pat}"); continue
+        A, upr = frames(aa, rr); r = modes(A, skel, ref)
         table(name, r, ref, f" ({pat}, {len(names)} shards): {len(A)} frames used ({100 * upr:.0f}% upright)")
         C = np.tile(np.eye(3), (24, 1, 1)); deg, ddeg, want = [0.0] * 24, [0.0] * 24, {}
         for j in JOINTS:
             deg[j] = ang(np.array(r[j]["rot"]), np.array(ref[j]["rot"])); ddeg[j] = float(np.degrees(np.arccos(np.clip(np.array(r[j]["mode"]) @ np.array(ref[j]["mode"]), -1, 1))))
-            want[j] = (ddeg[j] >= THR[j][0] or deg[j] >= THR[j][1]) and r[j]["support"] >= 0.15
+            want[j] = (ddeg[j] >= THR[j][0] or deg[j] >= THR[j][1]) and r[j]["support"] >= 0.15 and deg[j] <= 60      # above 60 deg the "mode" is another pose, not a convention
         only = set(a.only.split(",")) if a.only else None
         for j in JOINTS:
-            if (want[j] or want.get(MIRROR.get(j, j), False)) and r[j]["support"] >= 0.15 and (only is None or NAMES[j] in only): C[j] = np.array(r[j]["rot"]).T @ np.array(ref[j]["rot"])
+            if (want[j] or want.get(MIRROR.get(j, j), False)) and r[j]["support"] >= 0.15 and deg[j] <= 60 and (only is None or NAMES[j] in only): C[j] = np.array(r[j]["rot"]).T @ np.array(ref[j]["rot"])
         res[name] = dict(match=pat, C=C.tolist(), deg=deg, dir_deg=ddeg, applied=[NAMES[j] for j in JOINTS if not np.allclose(C[j], np.eye(3))], n_frames=int(len(A)))
         print(f"   constants (deg): " + "  ".join(f"{NAMES[j]} {deg[j]:.1f}{'*' if not np.allclose(C[j], np.eye(3)) else ''}" for j in JOINTS) + "     (* = applied)")
-    if a.mode == "fit" and a.out:
-        old = json.load(open(a.out)) if Path(a.out).exists() else {}; old.update(res); json.dump(old, open(a.out, "w")); print("wrote", a.out, list(old))
+        if a.mode == "fit" and a.out:                                  # written after every source, so a long list can be read while it runs
+            old = json.load(open(a.out)) if Path(a.out).exists() else {}; old.update(res); json.dump(old, open(a.out, "w"))
+    if a.mode == "fit" and a.out: print("wrote", a.out, list(json.load(open(a.out))))
 
 
 if __name__ == "__main__":
