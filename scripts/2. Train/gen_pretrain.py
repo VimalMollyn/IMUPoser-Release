@@ -56,7 +56,8 @@ def validate_gen(model, rw, batches, dev, n_samples=8):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", required=True); ap.add_argument("--data_dir", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--ckpt", default="", help="regressor checkpoint to start from (not needed with --scratch 1)"); ap.add_argument("--data_dir", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--scratch", type=int, default=0, help="1 = random initialisation, no regressor: component means start at the mean pose (plus the usual offsets), widths at the spread of the targets")
     ap.add_argument("--K", type=int, default=4); ap.add_argument("--spread", type=float, default=0.5)
     ap.add_argument("--dropout", type=float, default=0.2, help="dropout on the raw input, as in the regressor's recipe (0 = the first version, which lost accuracy on real data)")
     ap.add_argument("--steps", type=int, default=30000); ap.add_argument("--bs", type=int, default=256); ap.add_argument("--lr", type=float, default=3e-4); ap.add_argument("--warmup", type=int, default=500)
@@ -69,7 +70,9 @@ def main():
     config.processed_imu_poser_25fps = Path(a.data_dir); config.original_train_only = True; config.batch_size = a.bs
     config.train_combo = a.train_combo or None
     dev = config.device; out_dir = Path(a.out); out_dir.mkdir(parents=True, exist_ok=True); logf = open(out_dir / "log.jsonl", "a")
-    reg = get_model(config); sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]; reg.load_state_dict(sd, strict=False); reg = reg.to(dev).eval()
+    assert a.scratch or a.ckpt, "give --ckpt <regressor> or --scratch 1"
+    if not a.scratch:
+        reg = get_model(config); sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]; reg.load_state_dict(sd, strict=False); reg = reg.to(dev).eval()
     bm = ParametricModel(config.og_smpl_model_path, device=dev)
 
     class _A: kappa, delta, tau, lam, imu_acc = 0.10, 0.10, 0.01, 0.5, 0.0
@@ -78,20 +81,29 @@ def main():
     for i, b in enumerate(dm.val_dataloader()):
         if i % 7 == 0: val.append((b[0], b[1], b[2]))
         if len(val) >= a.val_batches: break
-    with torch.no_grad():                               # the regressor's residual: starting sigma
-        s2 = torch.zeros(144, device=dev); n = 0
+    with torch.no_grad():                               # starting sigma: the regressor's residual, or (from scratch) the spread of the targets
+        s1 = torch.zeros(144, device=dev); s2 = torch.zeros(144, device=dev); n = 0
         for i, (x, tgt, lens, _) in enumerate(train):
             if i >= a.sigma_batches: break
-            x, tgt = x.to(dev), tgt.to(dev); r = flat(reg(x, lens)[:, :, :144] - tgt[:, :, :144], lens); s2 += (r ** 2).sum(0); n += len(r)
-        sigma0 = (s2 / n).sqrt().clamp_min(1e-3)
-    model = GenPoser.from_regressor(sd, a.K, sigma0, a.spread, a.seed, a.dropout).to(dev); del reg
+            x, tgt = x.to(dev), tgt.to(dev); t = flat(tgt[:, :, :144], lens)
+            r = t if a.scratch else flat(reg(x, lens)[:, :, :144], lens) - t
+            s1 += r.sum(0); s2 += (r ** 2).sum(0); n += len(r)
+        mean0 = s1 / n; sigma0 = ((s2 / n - mean0 ** 2) if a.scratch else s2 / n).sqrt().clamp_min(1e-3)
+    if a.scratch:
+        model = GenPoser(K=a.K, p_drop=a.dropout)
+        g = torch.Generator().manual_seed(a.seed); off = torch.randn(a.K, 144, generator=g) * sigma0.cpu() * a.spread; off[0] = 0
+        with torch.no_grad():
+            model.mu.bias.copy_((mean0.cpu()[None] + off).reshape(-1)); model.ls.weight.zero_(); model.ls.bias.copy_(sigma0.cpu().log().repeat(a.K)); model.pi.weight.zero_(); model.pi.bias.zero_()
+        model = model.to(dev)
+    else:
+        model = GenPoser.from_regressor(sd, a.K, sigma0, a.spread, a.seed, a.dropout).to(dev); del reg
     opt = torch.optim.Adam(model.parameters(), lr=a.lr)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / a.warmup) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * min(s, a.steps) / a.steps))))
     print(f"[gen_pretrain] K {a.K}, {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params, {len(dm.train_dataset)} training items, {a.steps} steps of {a.bs}, lr {a.lr}, input dropout {a.dropout}; starting sigma mean {float(sigma0.mean()):.4f}", flush=True)
     best = [1e9]
 
     def do_eval(step):
-        model.eval(); v = validate_gen(model, rw, val, dev); model.train(); nll = float(np.mean([v[k]["nll"] for k in v]))
+        model.eval(); v = validate_gen(model, rw, val, dev); model.train(); ks = [k for k in v if v[k]["mode_je"] > 0] or list(v); nll = float(np.mean([v[k]["nll"] for k in ks]))      # device counts that occur (one with --train_combo)
         logf.write(json.dumps(dict(step=step, val=v)) + "\n"); logf.flush()
         print(f"  val @ {step}: nll/dim {nll:+.4f} | " + " | ".join(f"{k} dev: mode {v[k]['mode_je']:.2f} cm (motion {v[k]['mode_motion']:.2f}), mean {v[k]['mean_je']:.2f} cm (motion {v[k]['mean_motion']:.2f}), best-of-8 {v[k]['best']:.2f}, conf {v[k]['conf']:.2f}" for k in (1, 2, 3)), flush=True)
         ck = {"gen_state_dict": model.state_dict(), "K": a.K, "hidden": 512, "layers": 2, "sigma0": sigma0.cpu(), "p_drop": a.dropout, "step": step, "val": v, "args": vars(a)}
