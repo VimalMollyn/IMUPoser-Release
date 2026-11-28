@@ -41,6 +41,8 @@ import numpy as np, torch
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 from imuposer.config import Config, amass_combos
 from imuposer.models.utils import get_model
+from imuposer.models.gen_poser import load_gen
+import copy
 from imuposer.datasets.utils import get_datamodule, pad_seq
 from imuposer.smpl.parametricModel import ParametricModel
 from imuposer.math.angular import r6d_to_rotation_matrix, rotation_matrix_to_r6d
@@ -69,18 +71,42 @@ class Rewards:
         dl = self.a.delta
         return torch.where(d <= dl, 0.5 * d * d, dl * (d - 0.5 * dl)).mean(1)
 
-    def imu_angle(self, y, x):                      # mean geodesic angle (rad) over present devices, per frame
+    def imu_terms(self, y, x, lens=None):
+        """per frame: mean geodesic angle (rad) between predicted and measured orientation of the device bones, the
+        saturating / tolerant versions of it, and (with --imu_vel) the mount-invariant angular-velocity mismatch"""
         g = self.joints(y, relative=False)[1][:, IMU_J]                              # (N,5,3,3)
-        obs = x[:, 15:60].reshape(-1, 5, 3, 3); m = (obs.abs().flatten(2).sum(-1) > 0).float()
-        cos = ((g * obs).sum((-1, -2)) - 1) / 2
-        ang = torch.acos(cos.clamp(-1 + 1e-6, 1 - 1e-6))
+        obs = x[:, 15:60].reshape(-1, 5, 3, 3); m = (obs.abs().flatten(2).sum(-1) > 0).float(); nm = m.sum(1).clamp_min(1)
+        ang = torch.acos((((g * obs).sum((-1, -2)) - 1) / 2).clamp(-1 + 1e-6, 1 - 1e-6))
+        a = self.a
+        if a.imu_tau > 0: r = (torch.exp(-ang / a.imu_tau) * m).sum(1) / nm - 1.0     # saturating: in (-1, 0]
+        elif a.imu_tol > 0: r = -((ang - a.imu_tol).clamp_min(0) * m).sum(1) / nm     # dead zone: no gain below the tolerance
+        else: r = -(ang * m).sum(1) / nm
+        if a.imu_vel > 0 and lens is not None:
+            # world-frame relative rotation over --imu_lag frames.  bone = sensor * mount  =>  bone(t+k) bone(t)^T =
+            # sensor(t+k) sensor(t)^T exactly, whatever the (constant) mounting offset: a consistency term that real,
+            # mis-mounted sensors satisfy too.
+            k = a.imu_lag; v = torch.zeros(len(g), device=g.device); s0 = 0
+            for L in lens:
+                if L > k:
+                    gp, go = g[s0:s0 + L], obs[s0:s0 + L]
+                    rp = gp[k:] @ gp[:-k].transpose(-1, -2); ro = go[k:] @ go[:-k].transpose(-1, -2)
+                    da = torch.acos((((rp * ro).sum((-1, -2)) - 1) / 2).clamp(-1 + 1e-6, 1 - 1e-6))
+                    mm = m[s0:s0 + L - k]; v[s0:s0 + L - k] = (da * mm).sum(1) / mm.sum(1).clamp_min(1)
+                s0 += L
+            r = r - a.imu_vel * v
+        return r
+
+    def imu_angle(self, y, x):                      # plain mean angle, for logging
+        g = self.joints(y, relative=False)[1][:, IMU_J]; obs = x[:, 15:60].reshape(-1, 5, 3, 3); m = (obs.abs().flatten(2).sum(-1) > 0).float()
+        ang = torch.acos((((g * obs).sum((-1, -2)) - 1) / 2).clamp(-1 + 1e-6, 1 - 1e-6))
         return (ang * m).sum(1) / m.sum(1).clamp_min(1)
 
     def __call__(self, name, y, tgt_j, x, lens=None):
         if name == "imu":
-            r = -self.imu_angle(y, x)
+            r = self.imu_terms(y, x, lens)
             if self.a.imu_acc > 0:                  # acceleration consistency on whole sequences (needs lens)
-                r = r - self.a.imu_acc * self.acc_err(y, x, lens)
+                e = self.acc_err(y, x, lens)
+                r = r - self.a.imu_acc * (e.clamp_max(self.a.imu_acc_cap) if self.a.imu_acc_cap > 0 else e)
             return r
         d = self.dist(y, tgt_j)
         if name == "mpjpe": return -d.mean(1)
@@ -138,19 +164,19 @@ def smooth_noise(lens, dim, dev, k):                 # temporally smooth unit-va
 
 
 @torch.no_grad()
-def validate(model, rw, batches, a, dev):
+def validate(predict, rw, batches, a, dev):
     """mu on fixed validation batches, by number of devices: joint error cm, SIP deg, jitter, the reward"""
     acc = {n: dict(je=0.0, sip=0.0, jit=0.0, r=0.0, n=0, nj=0) for n in (1, 2, 3)}
     for x, tgt, lens in batches:
-        x, tgt = x.to(dev), tgt.to(dev); mu = model(x, lens)[:, :, :144]
+        x, tgt = x.to(dev), tgt.to(dev); mu = predict(x, lens)
         ndev = (x[:, 0, 15:60].reshape(-1, 5, 9).abs().sum(-1) > 0).sum(1)
         for i, L in enumerate(lens):
             k = int(ndev[i])
             if k not in acc: continue
-            Rp, gp, jp = rw.joints(mu[i, :L]); Rt, gt, jt = rw.joints(tgt[i, :L, :144])
+            Rp, gp, jp = rw.joints(mu[i]); Rt, gt, jt = rw.joints(tgt[i, :L, :144])
             cos = ((gp[:, SIP] * gt[:, SIP]).sum((-1, -2)) - 1) / 2
             A = acc[k]; A["je"] += float((jp - jt).norm(dim=-1).mean(1).sum()) * 100; A["sip"] += float(torch.rad2deg(torch.acos(cos.clamp(-1, 1))).mean(1).sum())
-            A["r"] += float(rw(a.reward, mu[i, :L], jt, x[i, :L], [L]).sum()); A["n"] += L
+            A["r"] += float(rw(a.reward, mu[i], jt, x[i, :L], [L]).sum()); A["n"] += L
             if L > 3:
                 A["jit"] += float(((jp[3:] - 3 * jp[2:-1] + 3 * jp[1:-2] - jp[:-3]) * FPS ** 3).norm(dim=-1).mean(1).sum()) / 100; A["nj"] += L - 3
     return {k: dict(je=v["je"] / max(v["n"], 1), sip=v["sip"] / max(v["n"], 1), jit=v["jit"] / max(v["nj"], 1), r=v["r"] / max(v["n"], 1)) for k, v in acc.items()}
@@ -163,6 +189,13 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-6); ap.add_argument("--steps", type=int, default=10000); ap.add_argument("--bs", type=int, default=256)
     ap.add_argument("--sigma_scale", type=float, default=1.0); ap.add_argument("--learn_sigma", type=int, default=1)
     ap.add_argument("--kappa", type=float, default=0.10); ap.add_argument("--delta", type=float, default=0.10); ap.add_argument("--tau", type=float, default=0.01); ap.add_argument("--lam", type=float, default=0.5)
+    ap.add_argument("--imu_tau", type=float, default=0.0, help="saturating IMU reward exp(-angle/tau) (rad); 0 = plain -angle")
+    ap.add_argument("--imu_tol", type=float, default=0.0, help="IMU reward dead zone (rad): no gain below this mismatch")
+    ap.add_argument("--imu_vel", type=float, default=0.0, help="weight of the mount-invariant angular-velocity mismatch"); ap.add_argument("--imu_lag", type=int, default=5)
+    ap.add_argument("--imu_acc_cap", type=float, default=0.0, help="cap on the per-frame acceleration mismatch (scaled units); 0 = none")
+    ap.add_argument("--anchor", type=float, default=0.0, help="weight of 0.5*((output - pretrained output)/sigma0)^2: stay near the pretrained model")
+    ap.add_argument("--policy", default="gauss", choices=["gauss", "gen"], help="gauss: regressor + fitted Gaussian; gen: the MLE-pretrained mixture model (--ckpt is then a gen_pretrain.py checkpoint)")
+    ap.add_argument("--decode", default="mode", choices=["mode", "mean"], help="gen policy: how the deterministic output is read out")
     ap.add_argument("--imu_acc", type=float, default=0.0); ap.add_argument("--smooth", type=int, default=1, help="box length (frames) of the sampling noise; 1 = independent per frame")
     ap.add_argument("--real_files", default="", help="tune on these real recordings (evaluator-format .pt, space separated) instead of the training set; sigma still comes from the training set")
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
@@ -173,12 +206,28 @@ def main():
                     r6d=True, loss_type="mse", use_joint_loss=True, device=a.device, mkdir=False)
     config.processed_imu_poser_25fps = Path(a.data_dir); config.original_train_only = True; config.batch_size = a.bs
     dev = config.device; out = Path(a.out); out.mkdir(parents=True, exist_ok=True); logf = open(out / "log.jsonl", "a")
-    model = get_model(config); sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]
-    inc = model.load_state_dict(sd, strict=False); assert not [k for k in inc.missing_keys if "dip_model" in k], inc
-    model = model.to(dev); model.train()
-    for m in model.modules():
-        if isinstance(m, torch.nn.Dropout): m.p = 0.0
-    bm = ParametricModel(config.og_smpl_model_path, device=dev); model.bodymodel = bm; rw = Rewards(bm, a, dev)
+    gen = a.policy == "gen"
+    if gen:                                           # MLE-pretrained mixture model (gen_pretrain.py)
+        model, gck = load_gen(a.ckpt); model = model.to(dev); model.train()
+    else:
+        model = get_model(config); sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]
+        inc = model.load_state_dict(sd, strict=False); assert not [k for k in inc.missing_keys if "dip_model" in k], inc
+        model = model.to(dev); model.train()
+        for m in model.modules():
+            if isinstance(m, torch.nn.Dropout): m.p = 0.0
+    bm = ParametricModel(config.og_smpl_model_path, device=dev); rw = Rewards(bm, a, dev)
+    if not gen: model.bodymodel = bm
+
+    def split(v, lens):
+        out_, s0 = [], 0
+        for L in lens: out_.append(v[s0:s0 + L]); s0 += L
+        return out_
+
+    def greedy(mdl, x, lens):                         # deterministic output on the valid frames (N,144) [+ the mixture]
+        if gen:
+            o = mdl(x, lens); return mdl.decode(o, a.decode), o
+        return flat(mdl(x, lens)[:, :, :144], lens), None
+    predict = lambda x, lens: split(greedy(model, x, lens)[0], lens)
     dm = get_datamodule(config); dm.setup(); dm.train_dataset.augment = False
     train = dm.train_dataloader(); val = []
     for i, b in enumerate(dm.val_dataloader()):       # fixed validation slice: every (a.val_stride)-th batch
@@ -189,24 +238,30 @@ def main():
     # Gaussian head: sigma per output dimension by maximum likelihood with mu frozen
     active = torch.ones(144, device=dev)
     if a.reward != "imu": active.view(24, 6)[IGNORED] = 0.0
-    with torch.no_grad():
-        s2 = torch.zeros(144, device=dev); n = 0
-        for i, (x, tgt, lens, _) in enumerate(train):
-            if i >= a.sigma_batches: break
-            x, tgt = x.to(dev), tgt.to(dev); r = flat(model(x, lens)[:, :, :144] - tgt[:, :, :144], lens); s2 += (r ** 2).sum(0); n += len(r)
-        sig_mle = (s2 / n).sqrt().clamp_min(1e-3)
+    if gen: sig_mle = gck["sigma0"].to(dev)
+    else:
+        with torch.no_grad():
+            s2 = torch.zeros(144, device=dev); n = 0
+            for i, (x, tgt, lens, _) in enumerate(train):
+                if i >= a.sigma_batches: break
+                x, tgt = x.to(dev), tgt.to(dev); r = flat(model(x, lens)[:, :, :144] - tgt[:, :, :144], lens); s2 += (r ** 2).sum(0); n += len(r)
+            sig_mle = (s2 / n).sqrt().clamp_min(1e-3)
+    model0 = copy.deepcopy(model).eval() if a.anchor > 0 else None      # frozen pretrained model for --anchor
+    if model0 is not None:
+        for q in model0.parameters(): q.requires_grad_(False)
     if a.real_files:
         rd = RealWindows(a.real_files.split(), config.acc_scale)
         train = torch.utils.data.DataLoader(rd, batch_size=a.bs, collate_fn=pad_seq, num_workers=int(os.environ.get("NUM_WORKERS", "4")), shuffle=True, drop_last=len(rd) >= a.bs)
         print(f"[reward_tune] tuning on REAL recordings: {len(rd.items)} windows x {len(rd.combos)} combinations = {len(rd)} items, {len(train)} batches/epoch", flush=True)
     log_sigma = torch.nn.Parameter((sig_mle * a.sigma_scale).log())
     print(f"[reward_tune] MLE sigma per 6D dim: mean {float(sig_mle.mean()):.4f}, min {float(sig_mle.min()):.4f}, max {float(sig_mle.max()):.4f} (x {a.sigma_scale}); sampled dims {int(active.sum())}", flush=True)
-    params = list(model.dip_model.parameters()) + ([log_sigma] if (a.mode == "rl" and a.learn_sigma) else [])
+    net_params = list(model.parameters()) if gen else list(model.dip_model.parameters())
+    params = net_params + ([log_sigma] if (a.mode == "rl" and a.learn_sigma and not gen) else [])
     opt = torch.optim.Adam(params, lr=a.lr)
     save_at = {int(s) for s in a.save_at.split(",") if s} | {a.steps}
 
     def do_eval(step):
-        model.eval(); v = validate(model, rw, val, a, dev); model.train()
+        model.eval(); v = validate(predict, rw, val, a, dev); model.train()
         rec = dict(step=step, val=v, sigma=float(log_sigma.exp().mean())); logf.write(json.dumps(rec) + "\n"); logf.flush()
         print(f"  val @ {step}: " + "  ".join(f"{k} dev: joint {v[k]['je']:.2f} cm, SIP {v[k]['sip']:.2f}, jitter {v[k]['jit']:.2f}, reward {v[k]['r']:.4f}" for k in (1, 2, 3)), flush=True)
     do_eval(0)
@@ -214,10 +269,17 @@ def main():
     while step < a.steps:
         for x, tgt, lens, _ in train:
             x, tgt = x.to(dev), tgt.to(dev)
-            mu_p = model(x, lens)[:, :, :144]; mu = flat(mu_p, lens); xv = flat(x, lens); tv = flat(tgt[:, :, :144], lens)
+            mu, mix = greedy(model, x, lens); xv = flat(x, lens); tv = flat(tgt[:, :, :144], lens)
             with torch.no_grad():
                 tj = rw.joints(tv)[2]; r_mu = rw(a.reward, mu, tj, xv, lens)
-            if a.mode == "rl":
+            if a.mode == "rl" and gen:
+                with torch.no_grad():
+                    e1, e2 = (smooth_noise(lens, 144, dev, a.smooth) if a.smooth > 1 else None for _ in range(2))
+                    y1 = model.sample(mix, active, e1)[0]; y2 = model.sample(mix, active, e2)[0]
+                    r1, r2 = rw(a.reward, y1, tj, xv, lens), rw(a.reward, y2, tj, xv, lens)
+                logp = model.log_prob(mix, y1, active)[0]
+                loss = -((r1 - r2) * logp).mean(); r_s, adv = float(r1.mean()), float((r1 - r2).abs().mean())
+            elif a.mode == "rl":
                 sig = log_sigma.exp()
                 with torch.no_grad():
                     e1, e2 = (smooth_noise(lens, 144, dev, a.smooth) if a.smooth > 1 else torch.randn_like(mu) for _ in range(2))
@@ -227,11 +289,16 @@ def main():
                 loss = -((r1 - r2) * logp).mean(); r_s, adv = float(r1.mean()), float((r1 - r2).abs().mean())
             elif a.mode == "loss":
                 loss = -rw(a.reward, mu, tj, xv, lens).mean(); r_s = adv = 0.0
+            elif gen:                                 # ordinary training continued = maximum likelihood
+                loss = -(model.log_prob(mix, tv)[0] / 144).mean(); r_s = adv = 0.0
             else:
                 pj = rw.joints(mu, relative=False)[2]; tjf = rw.joints(tv, relative=False)[2]
                 loss = torch.nn.functional.mse_loss(mu, tv) + torch.nn.functional.mse_loss(pj, tjf); r_s = adv = 0.0
+            if model0 is not None:                    # stay near the pretrained model's output
+                with torch.no_grad(): mu0 = greedy(model0, x, lens)[0]
+                loss = loss + a.anchor * 0.5 * ((((mu - mu0) / sig_mle) ** 2) * active).sum(1).mean() / active.sum()
             opt.zero_grad(set_to_none=True); loss.backward()
-            gn = float(torch.sqrt(sum((p.grad ** 2).sum() for p in model.dip_model.parameters() if p.grad is not None)))
+            gn = float(torch.sqrt(sum((p.grad ** 2).sum() for p in net_params if p.grad is not None)))
             opt.step(); step += 1
             run["loss"] += float(loss); run["r_mu"] += float(r_mu.mean()); run["r_s"] += r_s; run["adv"] += adv; run["gn"] += gn; run["n"] += 1
             if step % a.log_every == 0:
@@ -241,7 +308,8 @@ def main():
                 run = dict(loss=0.0, r_mu=0.0, r_s=0.0, adv=0.0, gn=0.0, n=0)
             if step % a.eval_every == 0 or step == a.steps: do_eval(step)
             if step in save_at:
-                torch.save({"state_dict": model.state_dict(), "log_sigma": log_sigma.detach().cpu(), "args": vars(a), "step": step}, out / f"step_{step}.ckpt")
+                if gen: torch.save({"gen_state_dict": model.state_dict(), "K": model.K, "hidden": 512, "layers": 2, "sigma0": sig_mle.cpu(), "args": vars(a), "step": step}, out / f"step_{step}.ckpt")
+                else: torch.save({"state_dict": model.state_dict(), "log_sigma": log_sigma.detach().cpu(), "args": vars(a), "step": step}, out / f"step_{step}.ckpt")
             if step >= a.steps: break
     print("REWARD TUNE DONE", flush=True)
 

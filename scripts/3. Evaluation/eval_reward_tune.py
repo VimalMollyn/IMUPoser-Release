@@ -16,6 +16,7 @@ from pathlib import Path
 import torch
 from imuposer.config import Config, amass_combos
 from imuposer.models.utils import get_model
+from imuposer.models.gen_poser import GenPoser
 from imuposer.smpl.parametricModel import ParametricModel
 from imuposer.math.angular import r6d_to_rotation_matrix
 
@@ -49,31 +50,35 @@ def main():
         gspd /= max(gsn, 1)
         print(f"{'model':22s} dev  joint cm    SIP  angle  jitter  pck@5 pck@10    exp taihri  imu deg  motion")
         for kv in a.ckpts.split():
-            name, path = kv.split("=", 1)
-            model = get_model(config); sd = torch.load(path, map_location="cpu", weights_only=False)["state_dict"]
-            model.load_state_dict(sd, strict=False); model = model.eval().to(dev)
+            name, path = kv.split("=", 1); ck = torch.load(path, map_location="cpu", weights_only=False)
+            if "gen_state_dict" in ck:                       # mixture model: name@mean reads out the mixture mean, default the committed mode
+                g = GenPoser(K=ck["K"]); g.load_state_dict(ck["gen_state_dict"]); g = g.eval().to(dev); how = "mean" if name.endswith("@mean") else "mode"
+                fwd = lambda inp, n, g=g, how=how: g.decode(g(inp.unsqueeze(0), [n]), how)
+            else:
+                model = get_model(config); model.load_state_dict(ck["state_dict"], strict=False); model = model.eval().to(dev)
+                fwd = lambda inp, n, model=model: model(inp.unsqueeze(0), [n])[0, :, :144]
             per = {}
             with torch.no_grad():
                 for cid in COMBOS:
-                    idx = amass_combos[cid]; S = dict(je=0.0, sip=0.0, ang=0.0, jit=0.0, p5=0.0, p10=0.0, ex=0.0, imu=0.0, spd=0.0, n=0, nj=0, ns=0)
+                    idx = amass_combos[cid]; S = dict(je=0.0, sip=0.0, ang=0.0, jit=0.0, p5=0.0, p10=0.0, ex=0.0, imu=0.0, spd=0.0, n=0, nj=0, ns=0, jp=torch.zeros(24, device=dev))
                     for acc, ori, gt, (gg, jg) in zip(accs, oris, gts, gtj):
                         n = len(acc); ca = torch.zeros_like(acc); co = torch.zeros_like(ori); ca[:, idx] = acc[:, idx] / config.acc_scale; co[:, idx] = ori[:, idx]
                         inp = torch.cat([ca.reshape(n, -1), co.reshape(n, -1)], 1).to(dev)
-                        R = r6d_to_rotation_matrix(model(inp.unsqueeze(0), [n])[0, :, :144].reshape(-1, 6)).view(n, 24, 3, 3)
+                        R = r6d_to_rotation_matrix(fwd(inp, n).reshape(-1, 6)).view(n, 24, 3, 3)
                         gfull = bm.forward_kinematics(R)[0][:, IMU_J][:, idx]            # device bones, full pose (root included)
                         S["imu"] += float(ang(gfull, co[:, idx].to(dev)).mean(1).sum())
                         Rr = R.clone(); Rr[:, IGNORED] = I3; gp, jp = bm.forward_kinematics(Rr)[:2]
-                        d = (jp - jg).norm(dim=-1); g = ang(gp, gg)
+                        d = (jp - jg).norm(dim=-1); g = ang(gp, gg); S["jp"] += d.sum(0)
                         S["je"] += float(d.mean(1).sum()) * 100; S["sip"] += float(g[:, SIP].mean(1).sum()); S["ang"] += float(g.mean(1).sum())
                         S["p5"] += float((d < 0.05).float().mean(1).sum()); S["p10"] += float((d < a.kappa).float().mean(1).sum())
                         E = torch.where(d <= a.delta, 0.5 * d * d, a.delta * (d - 0.5 * a.delta)).mean(1); S["ex"] += float(torch.exp(-E / a.tau).sum()); S["n"] += n
                         if n > 1: S["spd"] += float(((jp[1:] - jp[:-1]) * FPS).norm(dim=-1).mean(1).sum()); S["ns"] += n - 1
                         if n > 3: S["jit"] += float(((jp[3:] - 3 * jp[2:-1] + 3 * jp[1:-2] - jp[:-3]) * FPS ** 3).norm(dim=-1).mean(1).sum()) / 100; S["nj"] += n - 3
                     per[cid] = {k: S[k] / S["n"] for k in ("je", "sip", "ang", "p5", "p10", "ex", "imu")} | {"jit": S["jit"] / max(S["nj"], 1), "motion": S["spd"] / max(S["ns"], 1) / max(gspd, 1e-9)}
-                    per[cid]["taihri"] = a.lam * per[cid]["ex"] + (1 - a.lam) * per[cid]["p10"]
+                    per[cid]["taihri"] = a.lam * per[cid]["ex"] + (1 - a.lam) * per[cid]["p10"]; per[cid]["jpe_cm"] = (S["jp"] / S["n"] * 100).tolist()
             res.setdefault(fn, {})[name] = per
             for k in (1, 2, 3):
-                cs = [c for c in COMBOS if len(amass_combos[c]) == k]; m = {q: sum(per[c][q] for c in cs) / len(cs) for q in per[cs[0]]}
+                cs = [c for c in COMBOS if len(amass_combos[c]) == k]; m = {q: sum(per[c][q] for c in cs) / len(cs) for q in per[cs[0]] if q != "jpe_cm"}
                 print(f"{name:22s}  {k}   {m['je']:7.3f} {m['sip']:6.2f} {m['ang']:6.2f} {m['jit']:7.2f} {m['p5']:6.3f} {m['p10']:6.3f} {m['ex']:6.3f} {m['taihri']:6.3f} {m['imu']:7.2f} {m['motion']:7.3f}", flush=True)
             if a.out: json.dump(res, open(a.out, "w"))
     print("EVAL DONE")
