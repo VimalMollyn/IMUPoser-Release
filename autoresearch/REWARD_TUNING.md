@@ -11,12 +11,12 @@ and does it add anything over the same term used as an ordinary loss?
    regressor nothing moves beyond checkpoint noise with either REINFORCE or the loss. On a properly pretrained generative
    model REINFORCE gains 0.5–0.7 cm (DIP) and 0.9–1.3 cm (IMUPoser recordings) with one device, but that only brings the
    generative model back to the level of the untuned regressor.
-2. **REINFORCE against the same term as a loss:** on the generative model REINFORCE is ahead of both loss forms for
-   −joint error by 0.3–0.4 cm on DIP and 0.25 cm on the IMUPoser recordings (0.3 and 0.1 cm with the mean read-out). That
-   is at the edge of the noise floor (0.45 / 0.3 cm); second seeds are in the table below when finished. The thresholded
-   reward, which has no loss form, is 0.5–0.6 cm ahead of its nearest smooth stand-in under either read-out, and it helps
-   most with one device, as hypothesised. Continuing likelihood training for the same steps gains nothing, so these
-   gains come from the reward and not from extra training.
+2. **REINFORCE against the same term as a loss:** on the generative model REINFORCE is ahead of the loss for −joint
+   error by 0.33 cm on DIP and 0.22 cm on the IMUPoser recordings with one device (mean of two seeds; the seeds differ
+   by at most 0.18 and 0.07 cm, so the gap is real but small; 0.3 and 0.1 cm with the mean read-out). The thresholded
+   reward, which has no loss form, is 0.55 cm ahead of its nearest smooth stand-in on both sets (two seeds), under
+   either read-out, and it helps most with one device, as hypothesised. Continuing likelihood training for the same
+   steps gains nothing, so these gains come from the reward and not from extra training.
 3. **IMU consistency (no labels) is the one reward that helps a lot**: one device, generative model, 15.1 → 12.5 cm on
    DIP and 15.0 → 9.7 cm on the IMUPoser recordings (SIP 32 → 20°); regressor 13.5 → 10.5 cm. It works when the tuning
    data are unlabeled real recordings of other people. Here REINFORCE and the loss land in the same place, so the loss
@@ -96,7 +96,21 @@ Reading:
   trainable collapsed (41 cm; the reward fell too). The only gradient path is through the mixture weights into the
   shared network. The weight-head-only pair above is the working version of that comparison.
 
-Second seeds (one device, cm, DIP / IMUPoser), same settings: *running; filled in below when finished.*
+Second seeds, same settings (one device, cm, DIP / IMUPoser):
+
+| run | seed 1 | seed 2 | mean |
+|---|---|---|---|
+| 1 −joint error, REINFORCE | 14.63 / 14.05 | 14.81 / 14.06 | 14.72 / 14.06 |
+| 1 −joint error, loss on the committed output | 15.01 / 14.30 | 15.09 / 14.25 | 15.05 / 14.28 |
+| 2a joints within 10 cm, REINFORCE | 14.39 / 13.65 | 14.56 / 13.71 | 14.48 / 13.68 |
+| 2 smooth stand-in exp(−error), loss | 14.99 / 14.27 | 15.07 / 14.20 | 15.03 / 14.24 |
+
+Seeds differ by at most 0.18 cm (DIP) and 0.07 cm (IMUPoser), well inside the checkpoint-to-checkpoint noise floor
+quoted above, and the order of the four arms is the same in both seeds on both sets.
+
+Unlabeled recordings of IMUPoser participants 1–2 as tuning data (reward 3, loss form, generative model):
+12.56 · 10.98 · 9.57 on DIP and 9.73 · 8.80 · 8.13 on the report participants (motion 0.46, sensor mismatch 5.1°) — the
+best three-device result of the study, level with the other IMU arms for one device.
 
 ## Results 2 — regressor with a fitted Gaussian (the shortcut policy)
 
@@ -157,21 +171,39 @@ sit 15–25° off the bones) but worse on DIP and on synthetic data; a dead zone
 
 ## Which numbers are from completed runs, and what was not reached
 
-Completed (every number above): all rows of both result tables, the mean read-out line, the three IMU variants, the
-controls, the held-out synthetic numbers. One seed each.
+Completed (every number above): all rows of both result tables, the mean read-out line, the second-seed table, the
+three IMU variants, the controls, the held-out synthetic numbers. One seed each except the four arms in the seed table.
 
-Still running when this was written (will be appended, not yet in the tables): second seeds of the −joint error pair,
-the within-10-cm REINFORCE arm, the exp(−error) loss arm and the likelihood control on the generative model; thresholds
-of 5 and 15 cm for reward 2a; the IMU loss on the generative model tuned on unlabeled recordings of IMUPoser
-participants 1–2.
+Still running when this was written: a second seed of the likelihood control; the single-combination study below.
 
 Not reached:
 - the physics tracking reward (stretch goal);
+- other thresholds for reward 2a on the all-combination model (5 and 15 cm were started and stopped at a quarter of
+  the way when the study moved to one combination);
 - a diffusion or flow base model (the generative model here is a mixture-density head);
 - the IMU reward on the campaign's own models (see point 4 of the short answer for why I expect little);
 - TAIHRI's own constants (not in the paper; one setting tried);
 - acceleration-consistency and anchored variants of the IMU reward on the generative model (two early attempts ran
   out of GPU memory and were not repeated).
+
+## Results 3 — one device combination, `lw_rp_h`, model trained for it from scratch (in progress)
+
+Direction of 28 Nov: run the REINFORCE comparison for the single combination watch on the left wrist + phone in the
+right pocket + earbuds, with a model trained only for that combination from scratch (not the all-combination model
+tuned on it).
+
+- Regressor for `lw_rp_h` only, original recipe and data, from scratch: best validation loss 0.0232 at pass 29 of
+  the data (flat afterwards; the all-combination model's best is 0.0277 over all combinations); held-out AMASS
+  7.76 cm joint error, 15.1° SIP.
+- Generative model for `lw_rp_h`: two versions are training, one on top of that regressor (same procedure as the
+  all-combination generative model) and one from random initialisation. The tuning arms follow on the better base.
+
+Until those finish, the all-combination runs read at `lw_rp_h` alone (generative model, cm, DIP / IMUPoser; two
+seeds where available): untuned 10.48 / 10.52; control 10.54 / 10.58; −joint error REINFORCE 10.25 / 10.23 and
+10.32 / 10.20; −joint error loss 10.37 / 10.42 and 10.41 / 10.40; within 10 cm REINFORCE 10.24 / 9.76 and
+10.31 / 9.88; exp(−error) loss 10.35 / 10.38 and 10.44 / 10.37; IMU consistency REINFORCE 9.94 / 8.73, loss
+9.75 / 8.61, on unlabeled DIP-train recordings 9.41 / 8.54 and 9.32 / 8.48. With three devices the label-reward
+effects are a third of their one-device size and the ordering is the same.
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 
