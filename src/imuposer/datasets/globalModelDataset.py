@@ -1,4 +1,4 @@
-import os
+import os, re, json
 import numpy as np
 import torch
 from torch.utils.data import Dataset
@@ -308,7 +308,35 @@ class GlobalModelDataset(Dataset):
         ori = st.read("ori", s, L)
         aa = st.read("pose_aa", s, L)
         pose = math.axis_angle_to_rotation_matrix(aa.reshape(-1, 3)).reshape(L, -1)
+        fx = self._label_fix(int(self.win_store[window_idx]), st)
+        if fx is not None:
+            # LABEL_FIX: bring this dataset's SMPL labels to the reference (AMASS) convention. Every segment's global
+            # rotation gets a constant rotation in its own frame, G'_j = G_j C_j, so the local rotations become
+            # C_parent^T R_j C_j (root: R_0 C_0) and a virtual sensor on bone b reads ori C_b. Accelerations are kept.
+            C, CpT, Cs = fx
+            pose = (CpT @ pose.reshape(L, 24, 3, 3).to(C.dtype) @ C).reshape(L, -1).to(pose.dtype)
+            ori = (ori.to(C.dtype) @ Cs).to(ori.dtype)
         return acc, ori, pose, st, s, L
+
+    def _label_fix(self, sid, st):
+        """LABEL_FIX=<json from scripts/1. Preprocessing/convention_probe.py fit>: {name: {"match": regex on the shard
+        folder name, "C": 24 x 3 x 3}}. Returns (C, C_parent^T, C of the five sensor bones) for this store, or None."""
+        cache = getattr(self, "_label_fix_cache", None)
+        if cache is None:
+            cache = self._label_fix_cache = {}
+            path = os.environ.get("LABEL_FIX", "")
+            self._label_fix_spec = json.load(open(path)) if path else {}
+            _wi = torch.utils.data.get_worker_info()
+            if path and (_wi is None or _wi.id == 0): print(f"[stream] LABEL_FIX={path}: " + ", ".join(f"{k} ({v['match']}: {' '.join(v.get('applied', []))})" for k, v in self._label_fix_spec.items()), flush=True)
+        if not self._label_fix_spec: return None
+        if sid not in cache:
+            cache[sid] = None
+            for v in self._label_fix_spec.values():
+                if re.match(v["match"], st.dir.name):
+                    C = torch.tensor(v["C"], dtype=torch.float32); par = [-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21]
+                    CpT = torch.stack([torch.eye(3) if q < 0 else C[q].T for q in par])
+                    cache[sid] = (C, CpT, C[[18, 19, 1, 2, 15]]); break
+        return cache[sid]
 
     def __getitem__(self, idx):
         window_idx = idx // self.num_combos
