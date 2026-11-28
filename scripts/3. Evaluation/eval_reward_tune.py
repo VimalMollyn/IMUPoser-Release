@@ -21,6 +21,7 @@ from imuposer.models.utils import get_model
 from imuposer.models.gen_poser import GenPoser
 from imuposer.smpl.parametricModel import ParametricModel
 from imuposer.math.angular import r6d_to_rotation_matrix
+from imuposer.datasets import miscalib
 
 REPO = Path(__file__).resolve().parents[2]
 IGNORED = [0, 7, 8, 10, 11, 20, 21, 22, 23]; SIP = [1, 2, 16, 17]; IMU_J = [18, 19, 1, 2, 15]; FPS = 25.0
@@ -32,7 +33,11 @@ def main():
     ap.add_argument("--ckpts", required=True); ap.add_argument("--files", required=True); ap.add_argument("--out", default="")
     ap.add_argument("--kappa", type=float, default=0.10); ap.add_argument("--delta", type=float, default=0.10); ap.add_argument("--tau", type=float, default=0.01); ap.add_argument("--lam", type=float, default=0.5)
     ap.add_argument("--device", default="0")
+    ap.add_argument("--combos", default="", help="space separated device combinations to run (default: all 24)")
+    ap.add_argument("--corrupt", default="", help="remove the calibration (datasets/miscalib.py), e.g. mount=30,head=180,drift=1 (deg, deg, deg/s); per device, same for every model")
+    ap.add_argument("--corrupt_seed", type=int, default=0)
     a = ap.parse_args()
+    combos = a.combos.split() if a.combos else COMBOS; cor = miscalib.parse(a.corrupt) if a.corrupt else None
     config = Config(model="GlobalModelIMUPoser", project_root_dir=str(REPO), joints_set=amass_combos["global"], normalize="no_translation",
                     r6d=True, loss_type="mse", use_joint_loss=True, device=a.device, mkdir=False)
     dev = config.device; bm = ParametricModel(config.og_smpl_model_path, device=dev); I3 = torch.eye(3, device=dev)
@@ -42,6 +47,10 @@ def main():
         data = torch.load(f, weights_only=False); fn = Path(f).stem
         accs = [d.view(-1, 6, 3)[:, :5].float() for d in data["acc"]]; oris = [d.view(-1, 6, 3, 3)[:, :5].float() for d in data["ori"]]
         gts = [d.view(-1, 24, 3, 3).float() for d in data["pose"]]
+        if cor:                                              # every device of a recording gets its own heading / drift / mount
+            for i in range(len(accs)):
+                g = torch.Generator().manual_seed(a.corrupt_seed * 100003 + i)
+                accs[i], oris[i] = miscalib.miscalibrate(accs[i], oris[i], list(range(5)), FPS, gen=g, **cor)[:2]
         gtj = []; gjit = 0.0; gn = 0; gspd = 0.0; gsn = 0
         with torch.no_grad():
             for gt in gts:                                   # label joints once
@@ -61,7 +70,7 @@ def main():
                 fwd = lambda inp, n, model=model: model(inp.unsqueeze(0), [n])[0, :, :144]
             per = {}
             with torch.no_grad():
-                for cid in COMBOS:
+                for cid in combos:
                     idx = amass_combos[cid]; S = dict(je=0.0, sip=0.0, ang=0.0, jit=0.0, p5=0.0, p10=0.0, ex=0.0, imu=0.0, spd=0.0, n=0, nj=0, ns=0, jp=torch.zeros(24, device=dev))
                     for acc, ori, gt, (gg, jg) in zip(accs, oris, gts, gtj):
                         n = len(acc); ca = torch.zeros_like(acc); co = torch.zeros_like(ori); ca[:, idx] = acc[:, idx] / config.acc_scale; co[:, idx] = ori[:, idx]
@@ -85,7 +94,9 @@ def main():
                     per[cid]["taihri"] = a.lam * per[cid]["ex"] + (1 - a.lam) * per[cid]["p10"]; per[cid]["jpe_cm"] = (S["jp"] / S["n"] * 100).tolist()
             res.setdefault(fn, {})[name] = per
             for k in (1, 2, 3):
-                cs = [c for c in COMBOS if len(amass_combos[c]) == k]; m = {q: sum(per[c][q] for c in cs) / len(cs) for q in per[cs[0]] if q != "jpe_cm"}
+                cs = [c for c in combos if len(amass_combos[c]) == k]
+                if not cs: continue
+                m = {q: sum(per[c][q] for c in cs) / len(cs) for q in per[cs[0]] if q != "jpe_cm"}
                 print(f"{name:22s}  {k}   {m['je']:7.3f} {m['sip']:6.2f} {m['ang']:6.2f} {m['jit']:7.2f} {m['p5']:6.3f} {m['p10']:6.3f} {m['ex']:6.3f} {m['taihri']:6.3f} {m['imu']:7.2f} {m['motion']:7.3f}", flush=True)
             if a.out: json.dump(res, open(a.out, "w"))
     print("EVAL DONE")

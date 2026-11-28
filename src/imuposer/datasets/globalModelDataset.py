@@ -1,6 +1,7 @@
 import os, re, json
 import numpy as np
 import torch
+import imuposer.datasets.miscalib as _miscalib
 from torch.utils.data import Dataset
 from imuposer import math
 from imuposer.config import Config, amass_combos
@@ -167,6 +168,15 @@ class GlobalModelDataset(Dataset):
         self.aug_loose_drift = float(os.environ.get("AUG_LOOSE_DRIFT_RAD_S", "0"))
         self.aug_loose_acc_std = float(os.environ.get("AUG_LOOSE_ACC_STD", "0"))
         self.aug_loose_reseat = float(os.environ.get("AUG_LOOSE_RESEAT_RAD", "0"))
+        # CALIBRATION REMOVED (datasets/miscalib.py): AUG_MISCALIB="mount=30,head=180,drift=1" gives every present device its own
+        # heading (deg, about world-up, applied to orientation AND acceleration), heading drift (deg/s) and mounting rotation
+        # (deg) -- what a consumer device looks like with no calibration pose. The label's root heading follows the world
+        # frame of ONE device (MISCALIB_ANCHOR, slot index; default the first present one), since no absolute heading is
+        # left to predict. Random per item on the training set (self.augment, or miscalib_random set by a tuning script);
+        # MISCALIB_VAL=1 applies it to validation too, fixed per item.
+        _mc = os.environ.get("AUG_MISCALIB", "")
+        self.miscalib = _miscalib.parse(_mc) if _mc else None
+        self.miscalib_anchor = int(os.environ.get("MISCALIB_ANCHOR", "-1")); self.miscalib_val = bool(os.environ.get("MISCALIB_VAL")); self.miscalib_random = False
         self.data = self.load_data()
 
     def load_data(self):
@@ -426,6 +436,13 @@ class GlobalModelDataset(Dataset):
         _combo_acc[:, combo] = acc[:, combo]
         _combo_ori[:, combo] = ori[:, combo]
 
+        _Hroot = None
+        if self.miscalib and (self.augment or self.miscalib_random or self.miscalib_val):
+            _g = None if (self.augment or self.miscalib_random) else torch.Generator().manual_seed(1000003 + int(idx))
+            _cl = [int(c) for c in combo]
+            _combo_acc, _combo_ori, _, _psi = _miscalib.miscalibrate(_combo_acc, _combo_ori, _cl, self.fps, gen=_g, **self.miscalib)
+            _Hroot = _miscalib._ry(_psi[_cl.index(self.miscalib_anchor) if self.miscalib_anchor in _cl else 0])   # (W, 3, 3)
+
         # domain randomization: perturb the PRESENT sensors only (absent stay zero)
         if self.augment:
             if self.aug_wrist_twist is not None:
@@ -525,6 +542,8 @@ class GlobalModelDataset(Dataset):
             _p = _pose.view(-1, 24, 3, 3).clone()
             _p[:, 0] = torch.einsum('ij,wjk->wik', _Yyaw, _p[:, 0])
             _pose = _p.view(_pose.shape[0], -1)
+        if _Hroot is not None:                                # root heading expressed in the anchor device's own world frame
+            _p = _pose.view(-1, 24, 3, 3).clone(); _p[:, 0] = torch.matmul(_Hroot.to(_p.dtype), _p[:, 0]); _pose = _p.view(_pose.shape[0], -1)
         if self.config.r6d == True:
             _output = math.rotation_matrix_to_r6d(_pose).reshape(-1, 24, 6)[:, self.config.pred_joints_set].reshape(-1, 6 * len(self.config.pred_joints_set))
         else:

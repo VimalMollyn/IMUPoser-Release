@@ -216,10 +216,79 @@ tuned on it). Everything below is read at `lw_rp_h` only; joint error in cm, DIP
 - The tuning arms run on the model built on the regressor; the REINFORCE-vs-loss pairs are repeated on the
   random-initialisation model as a second base.
 
-### Tuning arms (running)
+### Tuning arms (first results; more seeds and the −joint error and IMU pairs still running)
 
 Same settings as the all-combination study (lr 1e-5 and 5,000 steps for the generative model, lr 1e-6 for the
-regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only.
+regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only. One seed each so far.
+
+| run (5,000 steps) | DIP joint cm | DIP SIP | IMUPoser joint cm | IMUPoser SIP | jitter | motion |
+|---|---|---|---|---|---|---|
+| **generative, built on the regressor** — untuned | 10.09 | 28.0 | 10.42 | 21.6 | 0.80 | 0.67 |
+| control: continue likelihood training | 10.13 | 27.9 | 10.45 | 21.7 | 0.83 | 0.67 |
+| 2a joints within 10 cm, REINFORCE | 9.92 | 28.2 | 9.32 | 19.2 | 0.29 | 0.62 |
+| 2 smooth stand-in exp(−error), loss | 10.45 | 28.7 | 10.17 | 20.7 | 0.55 | 0.70 |
+| 1 −joint error, exponentiated loss | 10.29 | 28.1 | 10.20 | 20.7 | 0.40 | 0.68 |
+| **generative, from random initialisation** — untuned | 10.13 | 27.7 | 10.36 | 21.4 | 1.10 | 0.66 |
+| 2a joints within 10 cm, REINFORCE | 9.52 | 27.0 | 9.12 | 18.7 | 0.36 | 0.57 |
+| 2 smooth stand-in exp(−error), loss | 9.57 | 26.7 | 9.84 | 20.2 | 0.75 | 0.68 |
+| **regressor** — untuned | 9.99 | 27.4 | 10.24 | 20.4 | 0.27 | 0.66 |
+| control: plain fine-tune | 9.91 | 27.5 | 10.22 | 20.9 | 0.28 | 0.67 |
+| 1 −joint error, REINFORCE | 9.76 | 27.2 | 9.77 | 19.6 | 0.22 | 0.60 |
+| 2a joints within 10 cm, REINFORCE | 9.84 | 27.3 | 9.34 | 18.7 | 0.21 | 0.58 |
+| 2 smooth stand-in exp(−error), loss | 9.78 | 27.5 | 9.96 | 20.1 | 0.28 | 0.67 |
+| 3 IMU consistency, REINFORCE | 10.14 | 27.9 | 9.23 | 18.4 | 0.21 | 0.57 |
+| 3 IMU consistency, loss | 9.54 | 26.1 | 8.89 | 18.6 | 0.26 | 0.56 |
+
+- **The thresholded reward by REINFORCE beats its smooth stand-in as a loss on the IMUPoser recordings on all three
+  models**: by 0.85 cm (generative), 0.72 cm (second generative base) and 0.62 cm (regressor). On DIP the two are level
+  on two of the three models (the first generative base swings by 0.35 cm between two checkpoints of one run there, so
+  DIP differences below that are noise at a single combination).
+- **Unlike on the all-combination regressor, label rewards now move the regressor** (within 10 cm: 10.22 → 9.34 cm on
+  the IMUPoser recordings against its plain fine-tune control).
+- Continuing likelihood training changes nothing (10.13 / 10.45 against 10.09 / 10.42), so the gains come from the reward.
+- Every REINFORCE arm also lowers the predicted motion (0.67 → 0.57–0.62 of the labelled joint speed) and the jitter.
+  Smoothing alone does not reproduce the gain: box-smoothing the untuned or the loss-tuned output over 5 or 9 frames
+  brings motion to 0.54–0.64 and leaves joint error where it was (10.42 → 10.41 / 10.44; loss arm 10.17 → 10.16 / 10.19).
+- The "sensor mismatch" of the label-reward arms rises (7° → 10°, 21° on the second base). The label rewards ignore the
+  root orientation, which that number includes, so it is free to wander; it is not a sign of worse limb poses.
+- IMU consistency: the loss form is ahead of REINFORCE on the regressor here (8.89 vs 9.23 cm, and DIP 9.54 vs 10.14), as
+  in the all-combination regressor table.
+
+## Calibration and drift (question of 28 Nov, started)
+
+Question: can REINFORCE remove the need for an initial calibration and for drift correction? Papers pointed to: ArmPoser
+(arXiv 2609.08806; one smartwatch, calibration-free purely by augmentation: random heading, ±40° mount perturbation,
+wearing configurations), Wear and Go / MOSAIC (2611.22894; six Xsens units, an online estimator of sensor identity and
+constant mount in front of a frozen pose model, evidence summed over the session) and SetCon (2611.32548; activity
+recognition, a setup estimator). None uses REINFORCE or a label-free objective, none models drift, all are supervised on
+simulated miscalibration; MOSAIC's estimator is the same design as this repo's MountNet v2.
+
+Setting used here: every device reports its orientation in its own gravity-aligned world frame, so without a calibration
+pose its heading is arbitrary and drifts about the vertical, and its mounting rotation on the limb is unknown
+(`src/imuposer/datasets/miscalib.py`: heading and drift rotate orientation and acceleration about world-up, the mount
+rotates the orientation on the sensor side). The recordings are 24 s (IMUPoser) and 51 s (DIP) long on average, so drift
+cannot be observed in them and is injected; long-term drift is an arbitrary heading per device plus a slow rate.
+
+Stress test (completed for these rows): the real recordings with the calibration removed, the same corruption for every
+model, `lw_rp_h`, joint cm (SIP), DIP / IMUPoser report participants:
+
+| condition | regressor, untuned | + within 10 cm, REINFORCE | + IMU consistency, loss |
+|---|---|---|---|
+| as recorded | 9.99 (27.4) / 10.24 (20.4) | 9.84 (27.3) / 9.34 (18.7) | 9.54 (26.1) / 8.89 (18.6) |
+| mount offset up to 30° per device | 12.76 (32.8) / 12.32 (25.0) | 12.00 (31.4) / 11.44 (23.3) | 11.40 (29.3) / 10.28 (21.6) |
+| heading off by up to ±30° per device | 10.50 (28.7) / 11.02 (22.5) | 10.32 (28.4) / 10.47 (21.4) | 9.80 (27.1) / 9.43 (20.4) |
+| heading arbitrary per device | 14.60 (36.2) / 14.77 (32.2) | 14.39 (35.7) / 14.33 (31.0) | 13.27 (33.8) / 12.97 (29.4) |
+
+- An unknown mount costs 2–3 cm, no heading alignment about 4.5 cm; a heading error of ±30° per device costs 0.5–0.8 cm,
+  so slow drift matters only once it has accumulated.
+- The model tuned with the label-free IMU reward (on calibrated data) is the most robust in every condition, but does not
+  close the gap.
+
+Running: yaw drift and the combined condition of the stress test; two `lw_rp_h` specialists trained from scratch with the
+corruption as augmentation (mount + heading + drift, and mount only; the ArmPoser route), the label's root heading
+expressed in the pocket phone's own frame. Planned on top: REINFORCE against the same term as a loss in the
+calibration-free regime, and an estimator in front of the frozen specialist trained three ways (supervised regression of
+the injected error, pose reward by backpropagation, pose reward by REINFORCE).
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 
