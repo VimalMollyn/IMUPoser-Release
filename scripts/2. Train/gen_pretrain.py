@@ -58,6 +58,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True); ap.add_argument("--data_dir", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--K", type=int, default=4); ap.add_argument("--spread", type=float, default=0.5)
+    ap.add_argument("--dropout", type=float, default=0.2, help="dropout on the raw input, as in the regressor's recipe (0 = the first version, which lost accuracy on real data)")
     ap.add_argument("--steps", type=int, default=30000); ap.add_argument("--bs", type=int, default=256); ap.add_argument("--lr", type=float, default=3e-4); ap.add_argument("--warmup", type=int, default=500)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--val_batches", type=int, default=12); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
@@ -81,17 +82,17 @@ def main():
             if i >= a.sigma_batches: break
             x, tgt = x.to(dev), tgt.to(dev); r = flat(reg(x, lens)[:, :, :144] - tgt[:, :, :144], lens); s2 += (r ** 2).sum(0); n += len(r)
         sigma0 = (s2 / n).sqrt().clamp_min(1e-3)
-    model = GenPoser.from_regressor(sd, a.K, sigma0, a.spread, a.seed).to(dev); del reg
+    model = GenPoser.from_regressor(sd, a.K, sigma0, a.spread, a.seed, a.dropout).to(dev); del reg
     opt = torch.optim.Adam(model.parameters(), lr=a.lr)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / a.warmup) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * min(s, a.steps) / a.steps))))
-    print(f"[gen_pretrain] K {a.K}, {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params, {len(dm.train_dataset)} training items, {a.steps} steps of {a.bs}, lr {a.lr}; starting sigma mean {float(sigma0.mean()):.4f}", flush=True)
+    print(f"[gen_pretrain] K {a.K}, {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params, {len(dm.train_dataset)} training items, {a.steps} steps of {a.bs}, lr {a.lr}, input dropout {a.dropout}; starting sigma mean {float(sigma0.mean()):.4f}", flush=True)
     best = [1e9]
 
     def do_eval(step):
         model.eval(); v = validate_gen(model, rw, val, dev); model.train(); nll = float(np.mean([v[k]["nll"] for k in v]))
         logf.write(json.dumps(dict(step=step, val=v)) + "\n"); logf.flush()
         print(f"  val @ {step}: nll/dim {nll:+.4f} | " + " | ".join(f"{k} dev: mode {v[k]['mode_je']:.2f} cm (motion {v[k]['mode_motion']:.2f}), mean {v[k]['mean_je']:.2f} cm (motion {v[k]['mean_motion']:.2f}), best-of-8 {v[k]['best']:.2f}, conf {v[k]['conf']:.2f}" for k in (1, 2, 3)), flush=True)
-        ck = {"gen_state_dict": model.state_dict(), "K": a.K, "hidden": 512, "layers": 2, "sigma0": sigma0.cpu(), "step": step, "val": v, "args": vars(a)}
+        ck = {"gen_state_dict": model.state_dict(), "K": a.K, "hidden": 512, "layers": 2, "sigma0": sigma0.cpu(), "p_drop": a.dropout, "step": step, "val": v, "args": vars(a)}
         torch.save(ck, out_dir / "last.ckpt")
         if nll < best[0]: best[0] = nll; torch.save(ck, out_dir / "best.ckpt")
     do_eval(0); step, t0, run = 0, time.time(), [0.0, 0]

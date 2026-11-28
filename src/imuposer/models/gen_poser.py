@@ -15,7 +15,9 @@ Decoding: "mode" = for every part the mean of its most likely component (a commi
 
 `GenPoser.from_regressor` starts from a trained regressor: backbone copied, every component's mean starts at the
 regressor's output plus a per-component offset of `spread` standard deviations (symmetry breaking), sigma at the
-regressor's residual, uniform weights."""
+regressor's residual, uniform weights.  `p_drop` is the dropout on the raw input: the regressor is trained with 0.2,
+and training without it (the first version of this model) costs about 2 cm of joint error on REAL recordings while
+leaving held-out synthetic data unchanged."""
 import math
 import torch
 import torch.nn as nn
@@ -25,8 +27,9 @@ LOG2PI = math.log(2 * math.pi)
 
 
 class GenPoser(nn.Module):
-    def __init__(self, n_input=60, hidden=512, layers=2, K=4, min_log_sigma=-6.0, max_log_sigma=0.5):
+    def __init__(self, n_input=60, hidden=512, layers=2, K=4, min_log_sigma=-6.0, max_log_sigma=0.5, p_drop=0.0):
         super().__init__()
+        self.dropout = nn.Dropout(p_drop)            # on the raw input, as in the regressor's recipe (RNN.py: 0.2)
         self.K, self.P, self.D = K, len(PARTS), 144
         self.min_ls, self.max_ls = min_log_sigma, max_log_sigma
         self.linear1 = nn.Linear(n_input, hidden)
@@ -38,9 +41,9 @@ class GenPoser(nn.Module):
         self.register_buffer("part_of_dim", pod)
 
     @classmethod
-    def from_regressor(cls, sd, K, sigma0, spread=0.5, seed=0):
+    def from_regressor(cls, sd, K, sigma0, spread=0.5, seed=0, p_drop=0.0):
         """sd: state dict of a GlobalModelIMUPoser checkpoint; sigma0 (144,): its residual standard deviation"""
-        m = cls(n_input=sd["dip_model.linear1.weight"].shape[1], hidden=sd["dip_model.linear1.weight"].shape[0], K=K)
+        m = cls(n_input=sd["dip_model.linear1.weight"].shape[1], hidden=sd["dip_model.linear1.weight"].shape[0], K=K, p_drop=p_drop)
         m.linear1.load_state_dict({k.split(".")[-1]: v for k, v in sd.items() if k.startswith("dip_model.linear1.")})
         m.rnn.load_state_dict({k[len("dip_model.rnn."):]: v for k, v in sd.items() if k.startswith("dip_model.rnn.")})
         W, b = sd["dip_model.linear2.weight"][:144], sd["dip_model.linear2.bias"][:144]
@@ -53,7 +56,7 @@ class GenPoser(nn.Module):
 
     def forward(self, x, lens):
         """x (B,T,60) padded, lens list -> valid frames concatenated: mu (N,K,144), log_sigma (N,K,144), log_pi (N,P,K)"""
-        h = torch.relu(self.linear1(x))
+        h = torch.relu(self.linear1(self.dropout(x)))
         h = nn.utils.rnn.pack_padded_sequence(h, lens, batch_first=True, enforce_sorted=False)
         h, _ = self.rnn(h); h, _ = nn.utils.rnn.pad_packed_sequence(h, batch_first=True)
         f = torch.cat([h[i, :L] for i, L in enumerate(lens)])
@@ -88,5 +91,5 @@ class GenPoser(nn.Module):
 
 def load_gen(path, map_location="cpu"):
     ck = torch.load(path, map_location=map_location, weights_only=False)
-    m = GenPoser(K=ck["K"], hidden=ck.get("hidden", 512), layers=ck.get("layers", 2)); m.load_state_dict(ck["gen_state_dict"])
+    m = GenPoser(K=ck["K"], hidden=ck.get("hidden", 512), layers=ck.get("layers", 2), p_drop=ck.get("p_drop", 0.0)); m.load_state_dict(ck["gen_state_dict"])
     return m, ck

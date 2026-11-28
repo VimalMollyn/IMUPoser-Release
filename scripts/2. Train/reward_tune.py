@@ -198,6 +198,7 @@ def main():
     ap.add_argument("--decode", default="mode", choices=["mode", "mean"], help="gen policy: how the deterministic output is read out")
     ap.add_argument("--imu_acc", type=float, default=0.0); ap.add_argument("--smooth", type=int, default=1, help="box length (frames) of the sampling noise; 1 = independent per frame")
     ap.add_argument("--real_files", default="", help="tune on these real recordings (evaluator-format .pt, space separated) instead of the training set; sigma still comes from the training set")
+    ap.add_argument("--dropout", type=float, default=0.0, help="dropout on the raw input while tuning; the regressor's training recipe is 0.2 (0 = off, as in the first set of runs)")
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--save_at", default=""); ap.add_argument("--val_batches", type=int, default=24); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
     a = ap.parse_args()
@@ -208,13 +209,13 @@ def main():
     dev = config.device; out = Path(a.out); out.mkdir(parents=True, exist_ok=True); logf = open(out / "log.jsonl", "a")
     gen = a.policy == "gen"
     if gen:                                           # MLE-pretrained mixture model (gen_pretrain.py)
-        model, gck = load_gen(a.ckpt); model = model.to(dev); model.train()
+        model, gck = load_gen(a.ckpt); model = model.to(dev); model.train(); model.dropout.p = a.dropout
     else:
         model = get_model(config); sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]
         inc = model.load_state_dict(sd, strict=False); assert not [k for k in inc.missing_keys if "dip_model" in k], inc
         model = model.to(dev); model.train()
         for m in model.modules():
-            if isinstance(m, torch.nn.Dropout): m.p = 0.0
+            if isinstance(m, torch.nn.Dropout): m.p = a.dropout
     bm = ParametricModel(config.og_smpl_model_path, device=dev); rw = Rewards(bm, a, dev)
     if not gen: model.bodymodel = bm
 
@@ -233,19 +234,21 @@ def main():
     for i, b in enumerate(dm.val_dataloader()):       # fixed validation slice: every (a.val_stride)-th batch
         if i % 7 == 0: val.append((b[0], b[1], b[2]))
         if len(val) >= a.val_batches: break
-    print(f"[reward_tune] {len(dm.train_dataset)} training items, {len(train)} batches/epoch, {len(val)} validation batches; reward {a.reward}, mode {a.mode}, lr {a.lr}, {a.steps} steps of {a.bs}", flush=True)
+    print(f"[reward_tune] {len(dm.train_dataset)} training items, {len(train)} batches/epoch, {len(val)} validation batches; reward {a.reward}, mode {a.mode}, lr {a.lr}, {a.steps} steps of {a.bs}, input dropout {a.dropout}", flush=True)
 
     # Gaussian head: sigma per output dimension by maximum likelihood with mu frozen
     active = torch.ones(144, device=dev)
     if a.reward != "imu": active.view(24, 6)[IGNORED] = 0.0
     if gen: sig_mle = gck["sigma0"].to(dev)
     else:
+        model.eval()                                  # sigma of the deterministic output (no dropout noise in it)
         with torch.no_grad():
             s2 = torch.zeros(144, device=dev); n = 0
             for i, (x, tgt, lens, _) in enumerate(train):
                 if i >= a.sigma_batches: break
                 x, tgt = x.to(dev), tgt.to(dev); r = flat(model(x, lens)[:, :, :144] - tgt[:, :, :144], lens); s2 += (r ** 2).sum(0); n += len(r)
             sig_mle = (s2 / n).sqrt().clamp_min(1e-3)
+        model.train()
     model0 = copy.deepcopy(model).eval() if a.anchor > 0 else None      # frozen pretrained model for --anchor
     if model0 is not None:
         for q in model0.parameters(): q.requires_grad_(False)
@@ -308,7 +311,7 @@ def main():
                 run = dict(loss=0.0, r_mu=0.0, r_s=0.0, adv=0.0, gn=0.0, n=0)
             if step % a.eval_every == 0 or step == a.steps: do_eval(step)
             if step in save_at:
-                if gen: torch.save({"gen_state_dict": model.state_dict(), "K": model.K, "hidden": 512, "layers": 2, "sigma0": sig_mle.cpu(), "args": vars(a), "step": step}, out / f"step_{step}.ckpt")
+                if gen: torch.save({"gen_state_dict": model.state_dict(), "K": model.K, "hidden": 512, "layers": 2, "sigma0": sig_mle.cpu(), "p_drop": a.dropout, "args": vars(a), "step": step}, out / f"step_{step}.ckpt")
                 else: torch.save({"state_dict": model.state_dict(), "log_sigma": log_sigma.detach().cpu(), "args": vars(a), "step": step}, out / f"step_{step}.ckpt")
             if step >= a.steps: break
     print("REWARD TUNE DONE", flush=True)
