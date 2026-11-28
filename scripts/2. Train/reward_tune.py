@@ -185,7 +185,7 @@ def validate(predict, rw, batches, a, dev):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True); ap.add_argument("--data_dir", required=True); ap.add_argument("--out", required=True)
-    ap.add_argument("--reward", default="mpjpe", choices=["mpjpe", "pck", "taihri", "exp", "imu"]); ap.add_argument("--mode", default="rl", choices=["rl", "loss", "base"])
+    ap.add_argument("--reward", default="mpjpe", choices=["mpjpe", "pck", "taihri", "exp", "imu"]); ap.add_argument("--mode", default="rl", choices=["rl", "loss", "eloss", "base"])
     ap.add_argument("--lr", type=float, default=1e-6); ap.add_argument("--steps", type=int, default=10000); ap.add_argument("--bs", type=int, default=256)
     ap.add_argument("--sigma_scale", type=float, default=1.0); ap.add_argument("--learn_sigma", type=int, default=1)
     ap.add_argument("--kappa", type=float, default=0.10); ap.add_argument("--delta", type=float, default=0.10); ap.add_argument("--tau", type=float, default=0.01); ap.add_argument("--lam", type=float, default=0.5)
@@ -292,6 +292,18 @@ def main():
                 loss = -((r1 - r2) * logp).mean(); r_s, adv = float(r1.mean()), float((r1 - r2).abs().mean())
             elif a.mode == "loss":
                 loss = -rw(a.reward, mu, tj, xv, lens).mean(); r_s = adv = 0.0
+            elif a.mode == "eloss":
+                # mixture model only: the loss on the committed read-out PLUS the expected reward through the mixture
+                # weights -- for every body part, sum_k pi_k * R(read-out with that part switched to component k).
+                # No sampling; unlike "loss" it also trains which component is chosen (and so works for a reward
+                # without a gradient, such as the thresholded one).
+                assert gen, "--mode eloss needs --policy gen"
+                with torch.no_grad():
+                    km = mix["log_pi"].argmax(-1); rk = torch.zeros(len(mu), model.P, model.K, device=dev)
+                    for p_ in range(model.P):
+                        for k_ in range(model.K):
+                            kk = km.clone(); kk[:, p_] = k_; rk[:, p_, k_] = rw(a.reward, model._select(mix, kk)[0], tj, xv, lens)
+                loss = -(rw(a.reward, mu, tj, xv, lens) + (mix["log_pi"].exp() * rk).sum(-1).mean(1)).mean(); r_s = float(rk.mean()); adv = float((rk.amax(-1) - rk.amin(-1)).mean())
             elif gen:                                 # ordinary training continued = maximum likelihood
                 loss = -(model.log_prob(mix, tv)[0] / 144).mean(); r_s = adv = 0.0
             else:
