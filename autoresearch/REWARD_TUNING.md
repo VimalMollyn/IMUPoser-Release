@@ -104,6 +104,7 @@ Second seeds, same settings (one device, cm, DIP / IMUPoser):
 | 1 −joint error, loss on the committed output | 15.01 / 14.30 | 15.09 / 14.25 | 15.05 / 14.28 |
 | 2a joints within 10 cm, REINFORCE | 14.39 / 13.65 | 14.56 / 13.71 | 14.48 / 13.68 |
 | 2 smooth stand-in exp(−error), loss | 14.99 / 14.27 | 15.07 / 14.20 | 15.03 / 14.24 |
+| control: continue likelihood training | 15.24 / 15.06 | 15.16 / 14.97 | 15.20 / 15.02 |
 
 Seeds differ by at most 0.18 cm (DIP) and 0.07 cm (IMUPoser), well inside the checkpoint-to-checkpoint noise floor
 quoted above, and the order of the four arms is the same in both seeds on both sets.
@@ -172,9 +173,9 @@ sit 15–25° off the bones) but worse on DIP and on synthetic data; a dead zone
 ## Which numbers are from completed runs, and what was not reached
 
 Completed (every number above): all rows of both result tables, the mean read-out line, the second-seed table, the
-three IMU variants, the controls, the held-out synthetic numbers. One seed each except the four arms in the seed table.
+three IMU variants, the controls, the held-out synthetic numbers. One seed each except the five rows of the seed table.
 
-Still running when this was written: a second seed of the likelihood control; the single-combination study below.
+Still running when this was written: the tuning arms of the single-combination study below.
 
 Not reached:
 - the physics tracking reward (stretch goal);
