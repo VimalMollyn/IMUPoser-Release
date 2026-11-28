@@ -190,20 +190,35 @@ Not reached:
 
 Direction of 28 Nov: run the REINFORCE comparison for the single combination watch on the left wrist + phone in the
 right pocket + earbuds, with a model trained only for that combination from scratch (not the all-combination model
-tuned on it).
+tuned on it). Everything below is read at `lw_rp_h` only; joint error in cm, DIP test / IMUPoser report participants.
 
-- Regressor for `lw_rp_h` only, original recipe and data, from scratch: best validation loss 0.0232 at pass 29 of
-  the data (flat afterwards; the all-combination model's best is 0.0277 over all combinations); held-out AMASS
-  7.76 cm joint error, 15.1° SIP.
-- Generative model for `lw_rp_h`: two versions are training, one on top of that regressor (same procedure as the
-  all-combination generative model) and one from random initialisation. The tuning arms follow on the better base.
+### Base models (completed)
 
-Until those finish, the all-combination runs read at `lw_rp_h` alone (generative model, cm, DIP / IMUPoser; two
-seeds where available): untuned 10.48 / 10.52; control 10.54 / 10.58; −joint error REINFORCE 10.25 / 10.23 and
-10.32 / 10.20; −joint error loss 10.37 / 10.42 and 10.41 / 10.40; within 10 cm REINFORCE 10.24 / 9.76 and
-10.31 / 9.88; exp(−error) loss 10.35 / 10.38 and 10.44 / 10.37; IMU consistency REINFORCE 9.94 / 8.73, loss
-9.75 / 8.61, on unlabeled DIP-train recordings 9.41 / 8.54 and 9.32 / 8.48. With three devices the label-reward
-effects are a third of their one-device size and the ordering is the same.
+| model, trained for `lw_rp_h` only | DIP joint cm | DIP SIP | IMUPoser joint cm | IMUPoser SIP | jitter | motion |
+|---|---|---|---|---|---|---|
+| regressor, seed 1 (best validation 0.0232, pass 29) | 9.99 | 27.4 | 10.24 | 20.4 | 0.27 | 0.66 |
+| regressor, seed 2 (best validation 0.0236, pass 27) | 9.97 | 27.0 | 10.18 | 20.6 | 0.27 | 0.65 |
+| generative, built on regressor seed 1, mode read-out | 10.09 | 28.0 | 10.42 | 21.6 | 0.80 | 0.67 |
+| same, mean read-out | 9.75 | 27.0 | 10.02 | 20.4 | 0.26 | 0.62 |
+| generative, from random initialisation, mode read-out | 10.13 | 27.7 | 10.36 | 21.4 | 1.10 | 0.66 |
+| same, mean read-out | 9.82 | 26.3 | 9.75 | 19.8 | 0.28 | 0.55 |
+| for reference: all-combination regressor at `lw_rp_h` | 10.57 | 28.7 | 10.26 | 21.4 | 0.70 | 0.75 |
+| for reference: all-combination generative at `lw_rp_h` | 10.48 | 28.7 | 10.52 | 22.3 | 1.01 | 0.71 |
+
+- A model trained for this one combination is 0.5 cm better than the all-combination model on DIP and level with it
+  on the IMUPoser recordings; its output is much steadier (jitter 0.27 against 0.70).
+- The two regressor seeds agree within 0.06 cm, so that is the base-model noise at this combination.
+- The two generative models (on top of the regressor, 8,000 steps, best validation likelihood −1.614 per dimension at
+  about step 4,000; from random initialisation, best −1.640 at step 4,000, stopped at 6,000) are the same on real
+  recordings within 0.06 cm. Both overfit the 46 h of single-combination windows after about 4,000 steps (training
+  likelihood keeps rising, validation falls), so the checkpoint with the best validation likelihood is the base.
+- The tuning arms run on the model built on the regressor; the REINFORCE-vs-loss pairs are repeated on the
+  random-initialisation model as a second base.
+
+### Tuning arms (running)
+
+Same settings as the all-combination study (lr 1e-5 and 5,000 steps for the generative model, lr 1e-6 for the
+regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only.
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 
