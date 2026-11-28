@@ -16,6 +16,7 @@ class CalibPolicy(nn.Module):
     def __init__(self, n_dev, n_free, hidden=256, layers=2, p_drop=0.1):
         super().__init__()
         self.n_dev, self.nf, self.hidden, self.layers = n_dev, n_free, hidden, layers
+        self.kappa_max = 500.0                                     # cap on the concentration (a REINFORCE run can lower it to keep exploring)
         self.inp = nn.Sequential(nn.Linear(n_dev * 12, hidden), nn.ReLU()); self.drop = nn.Dropout(p_drop)
         self.rnn = nn.LSTM(hidden, hidden, layers, batch_first=True, bidirectional=True)
         self.head = nn.Sequential(nn.Linear(2 * hidden, hidden), nn.ReLU(), nn.Linear(hidden, n_free * 3))
@@ -29,7 +30,7 @@ class CalibPolicy(nn.Module):
         m = (torch.arange(feat.shape[1], device=feat.device)[None] < L.to(feat.device)[:, None]).float()[..., None]
         z = self.head((o * m).sum(1) / m.sum(1).clamp_min(1)).view(-1, self.nf, 3)
         u = z[..., :2] / z[..., :2].norm(dim=-1, keepdim=True).clamp_min(1e-6)
-        return torch.atan2(u[..., 1], u[..., 0]), (nn.functional.softplus(z[..., 2]) + 1e-2).clamp(max=500.0)
+        return torch.atan2(u[..., 1], u[..., 0]), (nn.functional.softplus(z[..., 2]) + 1e-2).clamp(max=self.kappa_max)
 
 
 def features(acc, ori):

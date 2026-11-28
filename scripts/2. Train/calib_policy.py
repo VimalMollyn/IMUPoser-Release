@@ -43,7 +43,7 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3); ap.add_argument("--steps", type=int, default=20000); ap.add_argument("--bs", type=int, default=256)
     ap.add_argument("--hidden", type=int, default=256); ap.add_argument("--layers", type=int, default=2); ap.add_argument("--p_drop", type=float, default=0.1)
     ap.add_argument("--adv_norm", type=int, default=0, help="rl: divide the advantage by its batch standard deviation (the paper does not)")
-    ap.add_argument("--kappa0", type=float, default=0.0, help="rl / loss from scratch: nothing; rl from --init: multiply the policy's concentration by this at the start (0 = leave)")
+    ap.add_argument("--kappa_max", type=float, default=500.0, help="cap on the policy's concentration while training (rl: 30 keeps about 10 deg of sampling noise, so the policy cannot stop exploring)")
     ap.add_argument("--real_files", default="", help="train on these real recordings (calibration removed on top) instead of the synthetic training windows")
     ap.add_argument("--kappa", type=float, default=0.10); ap.add_argument("--delta", type=float, default=0.10); ap.add_argument("--tau", type=float, default=0.01); ap.add_argument("--lam", type=float, default=0.5)
     ap.add_argument("--imu_tau", type=float, default=0.0); ap.add_argument("--imu_tol", type=float, default=0.0); ap.add_argument("--imu_vel", type=float, default=0.0); ap.add_argument("--imu_lag", type=int, default=5)
@@ -70,7 +70,7 @@ def main():
         pol.drop.p = a.p_drop; hidden, layers = ck0["hidden"], ck0["layers"]
     else:
         pol = cp.CalibPolicy(n, nf, a.hidden, a.layers, a.p_drop).to(dev); hidden, layers = a.hidden, a.layers
-    pol.train(); opt = torch.optim.Adam(pol.parameters(), lr=a.lr)
+    pol.train(); pol.kappa_max = a.kappa_max; opt = torch.optim.Adam(pol.parameters(), lr=a.lr)
 
     dm = get_datamodule(config); dm.setup(); dm.train_dataset.augment = False; train = dm.train_dataloader(); val = []
     for i, b in enumerate(dm.val_dataloader()):
