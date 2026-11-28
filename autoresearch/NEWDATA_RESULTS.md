@@ -1298,3 +1298,21 @@ Running: `mountnet_v4` (v2 + wrist sensors following U(0.1, 0.6) of the wrist jo
 - Paired on the report participants (`shift_kind.py --parts 3-10`): raw −0.020, 78 / 56 recordings, 95 % interval −0.111 to +0.061; own constants removed −0.057, 85 / 49, −0.131 to +0.014. By participant: P3 −0.10, P4 +0.03, P5 −0.24, P6 −0.05, P7 +0.04, P8 +0.03, P9 +0.09, P10 +0.03.
 - So the sel gain (−0.08 raw, −0.23 offset-removed) was mostly P1's (−0.37; P2 −0.05) and did not carry over. The headline keeps per-participant pooling (12.38 / 12.25). The offset-removed comparison is a useful filter against constant-shift artefacts (heading, acceleration scale) but with two selection wearers it still over-reads a gain that sits in one of them.
 - Sel ceilings in the offset-removed measure: as recorded 9.29, headline 9.04, GT constant per participant 9.20, GT constant per recording 8.58, GT bone orientation 7.53. The estimator's per-participant offsets are already better than the GT-fitted per-participant constants on that measure; only per-recording accuracy (8.58) and the time-varying part (7.53) are left.
+
+**Addendum (2026-11-27, 20:40 ET) — Embody 3D arrives; BONES-SEED descriptions audited (it was never a fair test).**
+- **Embody 3D** (Meta, github.com/facebookresearch/embody-3d; SMPL-X, 30 fps, multi-camera tracking, 439 participants). Downloaded on fig3 (7 motion archives, 199 GB, + 2 text archives; links in a private file, not in the repo), converted with `scripts/1. Preprocessing/embody_convert.py` → 170 shards, **497.5 h**, 98.6–99.7 % of frames kept (DYADIC 50.8, LOCOMOTION 20.8, SCENARIOS 49.1, CHARADES 87.8, HANDS 110.9, MULTIPERSON 132.2, DAYLIFE 45.9 h). Released frame is already y-up, metres; frames flagged `missing` are dropped; unflagged glitches are cut ±1 s around any synthesized sensor acceleration above 120 m/s² (dropping whole sequences, as for RoMo's 4 s clips, lost 10–25 % here).
+- **Probe** (`embody_probe.py`, 10 s windows, wrist sensor unless noted):
+
+| source | median acc (m/s²) | still frames | high-freq share of acc | median thigh acc | frames > 30 m/s² | wrist-joint articulation |
+|---|---|---|---|---|---|---|
+| AMASS sample | 2.02 | 19 % | 0.05 | 0.78 | 0.76 % | 7.7° |
+| Nymeria | 1.34 | 19 % | 0.14 | 0.68 | 0.56 % | 6.2° |
+| RoMo (video) | 0.79 | 39 % | 0.14 | 0.33 | 0.00 % | 6.1° |
+| Embody 3D, all | 0.62 | 45 % | 0.11 | 0.20 | 0.02 % | 8.8° |
+| Embody locomotion | 3.06 | 2 % | 0.06 | 1.76 | 0.01 % | 7.6° |
+| real IMUPoser recordings | 2.36 | 20 % | 0.20 | 0.71 | 2.01 % | 6.5° (labels) |
+| real DIP-IMU | 2.05 | 21 % | 0.02 | 0.34 | 0.48 % | 4.0° (labels) |
+
+  Tracking is as clean as optical mocap when people move and the wrists articulate; the content is mostly standing / sitting conversation (multi-person 60 % still, hand interactions with almost no leg motion). Screens: `embody_s20`, `embody_s20_s2` (`control+EMBODY_`, fig3 GPUs 4 / 5), queued `embody_active_s20` (`control+EMBODY_LOCOMOTION_,EMBODY_CHARADES_`, GPU 1).
+- **BONES-SEED descriptions** (`seed_metadata_v004.parquet`; the converter never used them and the converted files keep no clip names). 144.2 h of originals: Locomotion package 75.3 h (start / stop / turn sets in eight directions, with injured and crutch variants), Communication 16.6, Interactions 15.5, Dances 10.9, Gaming 10.8, Everyday 8.7, Sport 3.9. By description keywords: plain walk / jog / run 30.4 h (21 %), carrying crates and boxes 20.5, dancing 19.6, injured / limping / drunk 14.1, jump / climb 13.6, crouch / crawl / lying 8.4. "Baseline" is 20.2 h of 13 routines repeated across actors. Median clip 5.7 s; 43 % of converted sequences (21 % of frames) are shorter than the 125-frame window. → game-animation capture. The earlier "BONES-SEED does not help" screens tested the whole unfiltered set and say little about natural clean mocap. **Owed:** re-convert with clip names kept and screen a description-picked subset.
+- Rule adopted: read a dataset's descriptions and content mix, and keep clip names in the converted files, before judging it by a training A/B.
