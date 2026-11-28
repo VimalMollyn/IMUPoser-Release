@@ -61,9 +61,17 @@ anchor, tuning on unlabelled real recordings).
 ## Part B — a properly pretrained generative model (in progress)
 User direction: train a generative IMUPoser properly first, then reward-tune that. `GenPoser` = per-body-part mixture
 density model (4 components, input-dependent weights and widths), trained by maximum likelihood from the regressor.
-Status at step 4,000 of 30,000: held-out likelihood 0.71 → 1.60 nats per dimension (single Gaussian: 1.10 at step
-1,000); committed read-out 12.64 · 10.50 · 9.03 cm; best of 8 samples 11.55 · 9.68 · 8.44 cm; still hedged (motion 0.62).
-Reward-tuning runs on it: not started (one pilot running).
+- Pretraining (held-out AMASS, 1 · 2 · 3 devices): likelihood 0.71 → 1.60 nats per dimension by step 3,000 and flat since
+  (1.62 at step 6,000, the checkpoint used for tuning; a single-Gaussian model with input-dependent widths reaches 1.20
+  at step 5,000). Committed read-out 12.73 · 10.48 · 8.92 cm at step 8,000 (regressor 12.70 · 10.65 · 9.20), mixture
+  mean 12.59 · 10.36 · 8.83, best of 8 samples 11.68 · 9.67 · 8.36. Still hedged: motion 0.64 (mode) / 0.58 (mean) for
+  one device. The committed read-out switches components from frame to frame (jitter 1.11 against 0.47).
+- Pilot (within-10-cm reward, REINFORCE, lr 1e-5, from the step-3,000 checkpoint, held-out AMASS): joint error
+  12.09 · 10.02 · 8.47 → 11.75 · 9.84 · 8.37 in 2,500 steps, reward 0.627 → 0.639 for one device, and the frame-to-frame
+  switching disappears within 500 steps (jitter 1.11 → 0.51). Not yet evaluated on real data.
+- Running (lr 1e-5, 5,000 steps, from the step-6,000 checkpoint, each evaluated on real data at the end): within-10-cm,
+  TAIHRI, −joint error and IMU consistency with REINFORCE; −joint error and IMU consistency as a loss; maximum
+  likelihood continued as the ordinary-training control.
 
 ## Not reached yet
 Physics tracking reward (stretch goal); diffusion / flow base; second seeds; reward 2 with other thresholds; the exp
