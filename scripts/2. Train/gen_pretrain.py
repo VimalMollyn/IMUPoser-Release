@@ -62,10 +62,12 @@ def main():
     ap.add_argument("--steps", type=int, default=30000); ap.add_argument("--bs", type=int, default=256); ap.add_argument("--lr", type=float, default=3e-4); ap.add_argument("--warmup", type=int, default=500)
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--val_batches", type=int, default=12); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
+    ap.add_argument("--train_combo", default="", help="one device combination (e.g. lw_rp_h): train and validate on it only, for a single-combination model")
     a = ap.parse_args(); torch.manual_seed(a.seed); np.random.seed(a.seed)
     config = Config(model="GlobalModelIMUPoser", project_root_dir=str(REPO), joints_set=amass_combos["global"], normalize="no_translation",
                     r6d=True, loss_type="mse", use_joint_loss=True, device=a.device, mkdir=False)
     config.processed_imu_poser_25fps = Path(a.data_dir); config.original_train_only = True; config.batch_size = a.bs
+    config.train_combo = a.train_combo or None
     dev = config.device; out_dir = Path(a.out); out_dir.mkdir(parents=True, exist_ok=True); logf = open(out_dir / "log.jsonl", "a")
     reg = get_model(config); sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]; reg.load_state_dict(sd, strict=False); reg = reg.to(dev).eval()
     bm = ParametricModel(config.og_smpl_model_path, device=dev)

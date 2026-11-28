@@ -132,8 +132,8 @@ class RealWindows(torch.utils.data.Dataset):
     """Windows of REAL recordings (evaluator-format files: acc / ori / pose lists) paired with every device combination,
     for tuning with a label-free reward on unlabelled sensor data.  The labels are returned only so that the usual
     logging works; the imu reward never reads them."""
-    def __init__(self, files, acc_scale, win=300):
-        self.items, self.combos = [], list(amass_combos.values())
+    def __init__(self, files, acc_scale, win=300, combo=""):
+        self.items, self.combos = [], ([amass_combos[combo]] if combo else list(amass_combos.values()))
         for f in files:
             d = torch.load(f, weights_only=False)
             for acc, ori, pose in zip(d["acc"], d["ori"], d["pose"]):
@@ -201,12 +201,14 @@ def main():
     ap.add_argument("--dropout", type=float, default=0.0, help="dropout on the raw input while tuning; the regressor's training recipe is 0.2 (0 = off, as in the first set of runs)")
     ap.add_argument("--train", default="all", choices=["all", "pi"], help="gen policy: all parameters, or only the mixture-weight head (isolates 'pick a better component' from 'move the components')")
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
+    ap.add_argument("--train_combo", default="", help="one device combination (e.g. lw_rp_h): tune and validate on it only (for a model trained for that combination)")
     ap.add_argument("--save_at", default=""); ap.add_argument("--val_batches", type=int, default=24); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     config = Config(model="GlobalModelIMUPoser", project_root_dir=str(REPO), joints_set=amass_combos["global"], normalize="no_translation",
                     r6d=True, loss_type="mse", use_joint_loss=True, device=a.device, mkdir=False)
     config.processed_imu_poser_25fps = Path(a.data_dir); config.original_train_only = True; config.batch_size = a.bs
+    config.train_combo = a.train_combo or None
     dev = config.device; out = Path(a.out); out.mkdir(parents=True, exist_ok=True); logf = open(out / "log.jsonl", "a")
     gen = a.policy == "gen"
     if gen:                                           # MLE-pretrained mixture model (gen_pretrain.py)
@@ -254,7 +256,7 @@ def main():
     if model0 is not None:
         for q in model0.parameters(): q.requires_grad_(False)
     if a.real_files:
-        rd = RealWindows(a.real_files.split(), config.acc_scale)
+        rd = RealWindows(a.real_files.split(), config.acc_scale, combo=a.train_combo)
         train = torch.utils.data.DataLoader(rd, batch_size=a.bs, collate_fn=pad_seq, num_workers=int(os.environ.get("NUM_WORKERS", "4")), shuffle=True, drop_last=len(rd) >= a.bs)
         print(f"[reward_tune] tuning on REAL recordings: {len(rd.items)} windows x {len(rd.combos)} combinations = {len(rd)} items, {len(train)} batches/epoch", flush=True)
     log_sigma = torch.nn.Parameter((sig_mle * a.sigma_scale).log())
