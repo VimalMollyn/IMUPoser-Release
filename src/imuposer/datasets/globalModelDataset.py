@@ -22,6 +22,40 @@ def move_wrist_twist(P, ori, axes, f):
     return P, ori
 
 
+def despike_pose(P, jump=1.0, stay=0.6):
+    """One-frame label spikes.  The original 60 -> 25 fps step interpolates axis-angle VECTORS; when a joint's axis-angle
+    wraps between two source frames the interpolated frame is a rotation off by 72 or 144 deg for that joint and that frame
+    only (pose_spike_audit.py: 0.04-0.26 % of AMASS frames, almost all at the root; 0.44 % of the BONES-SEED subset, at
+    elbows and wrists).  A frame whose joint jumps by >= jump rad from the previous frame and by >= jump rad to the next
+    while the two neighbours are within stay rad of each other is replaced by the neighbours' mean rotation.
+    P (L,24,3,3) local rotations -> same shape (a copy only when something is repaired)."""
+    if P.shape[0] < 3: return P
+    ang = lambda A, B: torch.acos((((A * B).sum((-1, -2)) - 1) / 2).clamp(-1, 1))
+    a1 = ang(P[:-1], P[1:]); bad = (a1[:-1] >= jump) & (a1[1:] >= jump)
+    if not bad.any(): return P
+    bad &= ang(P[:-2], P[2:]) <= stay
+    if not bad.any(): return P
+    t, j = torch.nonzero(bad, as_tuple=True); U, _, Vh = torch.linalg.svd((P[t, j] + P[t + 2, j]).double())
+    U = U.clone(); U[:, :, 2] = U[:, :, 2] * torch.det(U @ Vh).unsqueeze(-1)
+    P = P.clone(); P[t + 1, j] = (U @ Vh).to(P.dtype)
+    return P
+
+
+def despike_sensors(ori, acc, pad=2):
+    """Same one-frame test on the virtual sensor orientations ori (L,S,3,3).  A flipped frame is replaced by its neighbours'
+    mean rotation and that sensor's acceleration acc (L,S,3) from pad frames before to pad frames after is redrawn as a
+    straight line between the clean frames either side (the 5-tap smoothing spread the outlier over those frames)."""
+    fixed = despike_pose(ori)
+    if fixed is ori: return ori, acc
+    L = ori.shape[0]; t, s = torch.nonzero((ori - fixed).abs().amax((-1, -2)) > 1e-4, as_tuple=True); acc = acc.clone()
+    for ti, si in zip(t.tolist(), s.tolist()):
+        a, b = ti - pad - 1, ti + pad + 1
+        if a < 0 or b >= L: continue
+        w = torch.linspace(0, 1, b - a + 1, dtype=acc.dtype)[1:-1].unsqueeze(1)
+        acc[a + 1:b, si] = acc[a, si] * (1 - w) + acc[b, si] * w
+    return fixed, acc
+
+
 def _kmeans(x, k, iters=25, seed=0):
     r"""Tiny Lloyd k-means (torch). x: (N,D) -> labels (N,). Deterministic init from a fixed stride."""
     n = x.shape[0]
@@ -38,6 +72,9 @@ def _kmeans(x, k, iters=25, seed=0):
     return labels
 
 _ACC_CLAMP = float(os.environ.get("ACC_CLAMP", "0") or 0)
+# LABEL_SPIKE_FIX=1: repair one-frame label spikes left by the axis-angle resampling (despike_pose). Off by default so
+# that earlier runs stay reproducible.
+_SPIKE_FIX = os.environ.get("LABEL_SPIKE_FIX", "0") not in ("", "0")
 
 
 class GlobalModelDataset(Dataset):
@@ -323,6 +360,11 @@ class GlobalModelDataset(Dataset):
         ori = st.read("ori", s, L)
         aa = st.read("pose_aa", s, L)
         pose = math.axis_angle_to_rotation_matrix(aa.reshape(-1, 3)).reshape(L, -1)
+        if _SPIKE_FIX:
+            pose = despike_pose(pose.reshape(L, 24, 3, 3)).reshape(L, -1)
+            # some sets (Nymeria) were interpolated in axis-angle BEFORE the sensors were synthesized: there the virtual
+            # sensor flips for one frame too and the acceleration around it is an outlier of hundreds of m/s^2
+            ori, acc = despike_sensors(ori, acc)
         fx = self._label_fix(int(self.win_store[window_idx]), st)
         if fx is not None:
             # LABEL_FIX: bring this dataset's SMPL labels to the reference (AMASS) convention. Every segment's global
