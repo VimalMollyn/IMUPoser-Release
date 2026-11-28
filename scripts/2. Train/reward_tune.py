@@ -199,6 +199,7 @@ def main():
     ap.add_argument("--imu_acc", type=float, default=0.0); ap.add_argument("--smooth", type=int, default=1, help="box length (frames) of the sampling noise; 1 = independent per frame")
     ap.add_argument("--real_files", default="", help="tune on these real recordings (evaluator-format .pt, space separated) instead of the training set; sigma still comes from the training set")
     ap.add_argument("--dropout", type=float, default=0.0, help="dropout on the raw input while tuning; the regressor's training recipe is 0.2 (0 = off, as in the first set of runs)")
+    ap.add_argument("--train", default="all", choices=["all", "pi"], help="gen policy: all parameters, or only the mixture-weight head (isolates 'pick a better component' from 'move the components')")
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--save_at", default=""); ap.add_argument("--val_batches", type=int, default=24); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
     a = ap.parse_args()
@@ -259,6 +260,10 @@ def main():
     log_sigma = torch.nn.Parameter((sig_mle * a.sigma_scale).log())
     print(f"[reward_tune] MLE sigma per 6D dim: mean {float(sig_mle.mean()):.4f}, min {float(sig_mle.min()):.4f}, max {float(sig_mle.max()):.4f} (x {a.sigma_scale}); sampled dims {int(active.sum())}", flush=True)
     net_params = list(model.parameters()) if gen else list(model.dip_model.parameters())
+    if a.train == "pi":                                  # mixture-weight head only: which component to commit to, means and widths frozen
+        assert gen, "--train pi needs --policy gen"; net_params = list(model.pi.parameters())
+        for q in model.parameters(): q.requires_grad_(False)
+        for q in net_params: q.requires_grad_(True)
     params = net_params + ([log_sigma] if (a.mode == "rl" and a.learn_sigma and not gen) else [])
     opt = torch.optim.Adam(params, lr=a.lr)
     save_at = {int(s) for s in a.save_at.split(",") if s} | {a.steps}
