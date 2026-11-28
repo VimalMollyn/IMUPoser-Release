@@ -8,6 +8,7 @@ import torch
 
 from imuposer.config import Config
 from imuposer import math
+from imuposer.datasets.synth_imu import resample_pose_aa
 # -
 
 # +
@@ -46,6 +47,15 @@ def _resample(tensor, target_fps):
     return torch_lerped
 
 
+def _resample_pose(x, target_fps):
+    r"""
+        Axis-angle poses are interpolated as rotations. Interpolating the vectors (what _resample does) gives a pose that
+        is off by 72 or 144 deg for one joint and one frame wherever that joint's axis-angle wraps between two source
+        frames (pose_spike_audit.py: 0.04-0.26 % of the frames of the AMASS sets converted before this fix).
+    """
+    return resample_pose_aa(x.reshape(x.shape[0], -1, 3), 60.0, float(target_fps)).reshape(-1, *x.shape[1:])
+
+
 def to_25fps(config):
     path_to_save = config.processed_imu_poser_25fps
     path_to_save.mkdir(exist_ok=True, parents=True)
@@ -56,7 +66,7 @@ def to_25fps(config):
             continue  # already converted (resumable / avoids redoing on a DIP-only re-run)
         # resample to 25 fps
         joint = [_resample(x, target_fps) for x in torch.load(fpath / "joint.pt")]
-        pose = [math.axis_angle_to_rotation_matrix(_resample(x, target_fps).contiguous()).view(-1, 24, 3, 3) for x in torch.load(fpath / "pose.pt")]
+        pose = [math.axis_angle_to_rotation_matrix(_resample_pose(x, target_fps).contiguous()).view(-1, 24, 3, 3) for x in torch.load(fpath / "pose.pt")]
         shape = torch.load(fpath / "shape.pt")
         tran = [_resample(x, target_fps) for x in torch.load(fpath / "tran.pt")]
 
@@ -87,7 +97,7 @@ def to_25fps(config):
             continue
         # resample to 25 fps
         joint = [_resample(x, target_fps) for x in torch.load(fpath / "joint.pt")]
-        pose = [math.axis_angle_to_rotation_matrix(_resample(x, target_fps).contiguous()).view(-1, 24, 3, 3) for x in torch.load(fpath / "pose.pt")]
+        pose = [math.axis_angle_to_rotation_matrix(_resample_pose(x, target_fps).contiguous()).view(-1, 24, 3, 3) for x in torch.load(fpath / "pose.pt")]
         shape = torch.load(fpath / "shape.pt")
         tran = [_resample(x, target_fps) for x in torch.load(fpath / "tran.pt")]
 

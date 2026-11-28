@@ -82,6 +82,19 @@ def resample_pose_aa(aa, src_fps, dst_fps):
     return out if is_t else out.numpy()
 
 
+
+def interp_pose_aa(aa, lo, hi, w):
+    """Axis-angle poses (N, J, 3) at fractional positions lo + w (hi = the next index): rotation matrices are blended
+    and projected back onto SO(3); returns canonical axis-angle (|v| <= pi), numpy float32.  For callers with their own
+    time grid (non-uniform timestamps, a numpy float64 grid); see resample_pose_aa for why vectors must not be blended."""
+    from scipy.spatial.transform import Rotation
+    a = np.asarray(aa, dtype=np.float64); N, J = a.shape[0], a.shape[1]
+    Rm = Rotation.from_rotvec(a.reshape(-1, 3)).as_matrix().reshape(N, J, 3, 3)
+    wv = np.asarray(w, dtype=np.float64).reshape(-1, 1, 1, 1); B = Rm[lo] * (1 - wv) + Rm[hi] * wv
+    U, _, Vt = np.linalg.svd(B); d = np.linalg.det(U @ Vt); U[..., :, 2] *= d[..., None]
+    return Rotation.from_matrix((U @ Vt).reshape(-1, 3, 3)).as_rotvec().reshape(-1, J, 3).astype(np.float32)
+
+
 def zup_to_dip(pose_aa, tran):
     """Rotate a z-up SMPL sequence (AMASS convention) into DIP's y-up frame. In place on copies."""
     pose_aa = pose_aa.clone(); tran = tran.clone()

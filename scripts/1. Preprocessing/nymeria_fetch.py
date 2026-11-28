@@ -97,7 +97,11 @@ def to_uniform_60fps(pose, tran, ts_us):
     def lerp(a):
         wv = w.reshape((-1,) + (1,) * (a.ndim - 1))
         return (a[lo] * (1 - wv) + a[lo + 1] * wv).astype(np.float32)
-    return lerp(pose), lerp(tran)
+    # poses: blend rotations, not axis-angle vectors (the vectors wrap; the virtual sensors synthesized from a blended
+    # vector flip for one frame and the acceleration next to it is an outlier of hundreds of m/s^2)
+    from imuposer.datasets.synth_imu import interp_pose_aa
+    pose_u = interp_pose_aa(pose.reshape(len(pose), -1, 3), lo, lo + 1, w).reshape((len(grid),) + pose.shape[1:])
+    return pose_u, lerp(tran)
 
 
 def _syn_acc(v):

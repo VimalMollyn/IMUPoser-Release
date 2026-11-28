@@ -51,6 +51,20 @@ def _resample_to_60fps(arr, src_fps):
     return (arr[lo] * (1 - w) + arr[hi] * w).astype(np.float32)
 
 
+
+def _resample_pose_to_60fps(pose, src_fps):
+    r"""
+    Same grid as _resample_to_60fps for axis-angle poses (N, 3 * joints): rotations are interpolated as rotations
+    (blending the vectors leaves one-frame spikes wherever a joint's axis-angle wraps).
+    """
+    from imuposer.datasets.synth_imu import interp_pose_aa
+    n = pose.shape[0]
+    idx = np.arange(0, n, src_fps / 60.0)
+    lo = np.floor(idx).astype(np.int64)
+    hi = np.minimum(np.ceil(idx).astype(np.int64), n - 1)
+    return interp_pose_aa(pose.reshape(n, -1, 3), lo, hi, idx - lo).reshape(len(idx), -1)
+
+
 def _synthesize_and_save(pose, shape, tran, length, body_model, out_dir, device=torch.device('cpu')):
     r"""
     Run forward kinematics over each sequence, synthesize the 6 IMU
@@ -144,7 +158,7 @@ def process_amass():
                 pose_i, tran_i = pose_i[::step], tran_i[::step]
             else:
                 # non-integer multiple of 60 (e.g. LARa @ 200fps): interpolate
-                pose_i = _resample_to_60fps(pose_i, framerate)
+                pose_i = _resample_pose_to_60fps(pose_i, framerate)
                 tran_i = _resample_to_60fps(tran_i, framerate)
 
             data_pose.extend(pose_i)
@@ -216,7 +230,7 @@ def process_motionx():
                 tran_i = arr[:, 309:312].astype(np.float32)
                 beta_i = arr[0, 312:322].astype(np.float32)    # betas are static across frames
                 # Motion-X is 30fps -> upsample to the pipeline's 60fps
-                pose_i = _resample_to_60fps(pose_i, 30)
+                pose_i = _resample_pose_to_60fps(pose_i, 30)
                 tran_i = _resample_to_60fps(tran_i, 30)
                 data_pose.extend(pose_i)
                 data_trans.extend(tran_i)
