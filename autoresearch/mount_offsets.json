@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-27, 16:15 ET",
+ "updated": "2026-11-27, 21:00 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.38°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
@@ -253,7 +253,7 @@
   "Calibrate once, then use: the gain holds on recordings that were not used to estimate the offsets. With each participant's offsets estimated by the offset estimator from only their first three recordings, the ensemble's error on that participant's remaining recordings falls from 13.75° to 12.86° (self-calibration: 13.08°); from the first six, from 14.23° to 12.81° (self-calibration: 13.18°). Scored on the whole set, offsets from the first three recordings give 12.61°, from the first six 12.35°, and from all of them 12.25°. So this is a calibration of the wearing session that carries over to new recordings, not something fitted to each recording.",
   "Why this was not seen earlier: the training augmentation rotates each sensor on the world side by about 7° per axis, and the tuning done in October only compared 7° with 10° of that form. The measured error is a sensor-to-bone rotation of about twice that size.",
   "Training with simulated mounting offsets is not the fix. A small model trained that way matches its control on the selection participants (14.79 against 14.78) and beats it on the report participants (17.43 against 18.18), but once the inputs are self-calibrated the two are level (15.37 against 15.34), and larger simulated offsets are clearly worse (18.88 against 17.42 on the whole set; a repeat of the control gives 17.13, so one such run varies by about 0.3). It is also useless as a calibrator: when the offset cannot be resolved inside a 5-second window, the best guess for the bone is the raw reading.",
-  "The estimator network got better with size. The first version (3 million parameters) scored 11.81° on the selection participants, level with self-calibration. The current one (11 million parameters, trained 2.5 times longer) scores 11.79° there and recovers the offsets to about 14° on the real recordings instead of 15 to 16° (4 to 10° on synthetic data). The gain over self-calibration is small in SIP on the selection participants but large in the error over all joints (12.91° against 13.83°) and in mesh error (6.83 against 7.08 cm), and it carried over to the report participants on every measure. A version trained with more realistic sensor noise changed nothing. Letting each recording lean partly on its own estimate instead of only the participant's lowers the offset error at the pocket (14° to 12°). On the selection participants the best strength gives 11.70° instead of 11.79°, and 8.81° instead of 9.04° once each wearer's fixed label offset is taken out (24 of 33 recordings better). Run once on the report participants it is a tie: 12.36° against 12.38°, 78 of 134 recordings better, which is inside the noise, so the headline keeps the simpler per-participant version. A version whose synthetic watches follow part of the wrist's twist is training.",
+  "The estimator network got better with size. The first version (3 million parameters) scored 11.81° on the selection participants, level with self-calibration. The current one (11 million parameters, trained 2.5 times longer) scores 11.79° there and recovers the offsets to about 14° on the real recordings instead of 15 to 16° (4 to 10° on synthetic data). The gain over self-calibration is small in SIP on the selection participants but large in the error over all joints (12.91° against 13.83°) and in mesh error (6.83 against 7.08 cm), and it carried over to the report participants on every measure. A version trained with more realistic sensor noise changed nothing. Letting each recording lean partly on its own estimate instead of only the participant's lowers the offset error at the pocket (14° to 12°). On the selection participants the best strength gives 11.70° instead of 11.79°, and 8.81° instead of 9.04° once each wearer's fixed label offset is taken out (24 of 33 recordings better). Run once on the report participants it is a tie: 12.36° against 12.38°, 78 of 134 recordings better, which is inside the noise, so the headline keeps the simpler per-participant version. A version whose synthetic watches follow part of the wrist's twist scores 11.82° on the selection participants, no better than the current one.",
   "Other things tried on the calibrated recordings, none of which changes the result: writing the calibrated sensor readings straight into the predicted pose (worse: 11.87 to 12.54 on the selection participants, because the ensemble's own thigh estimate is already better than the sensor); a sixth ensemble member (a tie on the report participants); pooling over neighbouring recordings instead of the whole session (the per-recording offsets show no drift, they look like independent re-seating each time); and small models trained with less orientation noise or more of it (0.06, 0.09 or 0.17 instead of 0.12 per axis: 15.30, 15.81 and 16.09 against 15.34 and 14.98 for two control runs on the report participants).",
   "PRISM cross-check: PRISM (CVPR 2026) has real Apple Watch data with motion capture and was never trained on. With its watches calibrated, the ensemble scores 11.19° on real watch signals and 10.76° on synthetic ones for the same 47 takes. So real watch signals themselves cost only 0.3 to 0.4°, and about 11° is what this ensemble reaches on a well-calibrated recording, here and on our own data.",
   "Label timing: the IMU streams and the ground-truth pose are offset in time by a different amount in each recording (one frame, 40 ms, at the median, and up to ten frames). Aligning each recording's labels to its sensors would lower the headline on the report participants from 12.38° to 11.92° (whole dataset: 12.25° to 11.82°). Finding that offset needs the ground truth, and it is an error in the labels rather than in the model, so it is not applied to the headline. One shift for all recordings does not help, and neither does smoothing the predictions.",
@@ -329,11 +329,11 @@
   {
    "tag": "mountnet_v4",
    "what": "Same estimator, trained with synthetic watches that follow a random 10 to 60 % of the wrist joint's twist",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": 11.82,
    "test8": null,
    "all": null,
-   "note": "fig3, started 13:11 ET, about 6 hours; scored on the selection participants only"
+   "note": "not better than the current estimator (11.79 on the selection participants; offset error 14.6 / 13.3 / 14.5 against 14.7 / 13.3 / 14.3), so not adopted and not run on the report participants"
   },
   {
    "tag": "wtwist_s20",
@@ -356,29 +356,29 @@
   {
    "tag": "mountnet_v6",
    "what": "Larger estimator (26 million parameters, 100,000 steps)",
-   "status": "running",
+   "status": "stopped",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "fig3, started about 14:25 ET; scored on the selection participants only"
+   "note": "stopped at 6,500 of 100,000 steps to free a GPU for the reward-tuning study"
   },
   {
    "tag": "mountnet_v2_s2",
    "what": "Exact repeat of the current estimator with another random seed, to measure how much one training run varies",
-   "status": "running",
+   "status": "stopped",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "fig3, started about 14:25 ET"
+   "note": "stopped at 28,000 of 60,000 steps to free a GPU for the Embody 3D screens"
   },
   {
    "tag": "mountnet_v7",
    "what": "Same estimator trained on control data plus RoMo (video-estimated motion with far more varied activities), about half and half",
-   "status": "running",
+   "status": "stopped",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "fig3, started about 15:00 ET, about 6 hours; scored on the selection participants only"
+   "note": "stopped at 34,500 of 60,000 steps to free a GPU for the Embody 3D screens"
   }
  ]
 }
