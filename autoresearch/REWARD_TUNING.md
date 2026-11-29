@@ -852,7 +852,7 @@ Error of single bones, relative to the pelvis as the metric measures it (untuned
   The earlier gains were also read on the same eight report participants, so they do not rest on the two selection
   participants.
 
-**The selection-split gain was a constant shift (added 29 Nov, 16:10 ET; `shift_kind.py`, `subject_bias.py` on saved
+**The selection-split gain was a constant shift (added 29 Nov, 15:55 ET; `shift_kind.py`, `subject_bias.py` on saved
 predictions of L60 untuned and tuned 1,600 steps on synthetic data; uses the labels).** Tuning turns the predicted hip
 and shoulder orientations by the same constant on both splits (left hip −4° about the flexion axis, each shoulder about
 6°, right hip under 2°).
