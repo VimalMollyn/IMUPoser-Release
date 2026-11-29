@@ -198,7 +198,8 @@ def main():
     ap.add_argument("--decode", default="mode", choices=["mode", "mean"], help="gen policy: how the deterministic output is read out")
     ap.add_argument("--imu_acc", type=float, default=0.0); ap.add_argument("--smooth", type=int, default=1, help="box length (frames) of the sampling noise; 1 = independent per frame")
     ap.add_argument("--real_files", default="", help="tune on these real recordings (evaluator-format .pt, space separated) instead of the training set; sigma still comes from the training set")
-    ap.add_argument("--dropout", type=float, default=0.0, help="dropout on the raw input while tuning; the regressor's training recipe is 0.2 (0 = off, as in the first set of runs)")
+    ap.add_argument("--dropout", type=float, default=0.0, help="dropout on the raw input while tuning; the regressor's training recipe is 0.2 (0 = off, as in the first set of runs); < 0 = leave the model's own dropout as built (campaign transformers)")
+    ap.add_argument("--real_win", type=int, default=300, help="window length (frames) cut from --real_files; 125 for a campaign transformer (its training window)")
     ap.add_argument("--train", default="all", choices=["all", "pi"], help="gen policy: all parameters, or only the mixture-weight head (isolates 'pick a better component' from 'move the components')")
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--train_combo", default="", help="one device combination (e.g. lw_rp_h): tune and validate on it only (for a model trained for that combination)")
@@ -214,11 +215,16 @@ def main():
     if gen:                                           # MLE-pretrained mixture model (gen_pretrain.py)
         model, gck = load_gen(a.ckpt); model = model.to(dev); model.train(); model.dropout.p = a.dropout
     else:
-        model = get_model(config); sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]
-        inc = model.load_state_dict(sd, strict=False); assert not [k for k in inc.missing_keys if "dip_model" in k], inc
+        sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]
+        if "gen_kind" not in sd and any(k.startswith("net.enc.") for k in sd):       # a campaign transformer regressor: size read off the weights, as offline_fit.py does
+            config.model = "TransformerIMUPoser"; os.environ["TF_DMODEL"] = str(sd["net.inp.weight"].shape[0])
+            os.environ["TF_LAYERS"] = str(len({k.split(".")[3] for k in sd if k.startswith("net.enc.layers.")})); os.environ["TF_FF"] = str(sd["net.enc.layers.0.linear1.weight"].shape[0])
+            print(f"[reward_tune] campaign transformer: d_model {os.environ['TF_DMODEL']}, {os.environ['TF_LAYERS']} layers, feed-forward {os.environ['TF_FF']}", flush=True)
+        model = get_model(config)
+        inc = model.load_state_dict(sd, strict=False); assert not [k for k in inc.missing_keys if "dip_model" in k or k.startswith("net.")], inc
         model = model.to(dev); model.train()
         for m in model.modules():
-            if isinstance(m, torch.nn.Dropout): m.p = a.dropout
+            if isinstance(m, torch.nn.Dropout) and a.dropout >= 0: m.p = a.dropout
     bm = ParametricModel(config.og_smpl_model_path, device=dev); rw = Rewards(bm, a, dev)
     if not gen: model.bodymodel = bm
 
@@ -259,12 +265,12 @@ def main():
     if model0 is not None:
         for q in model0.parameters(): q.requires_grad_(False)
     if a.real_files:
-        rd = RealWindows(a.real_files.split(), config.acc_scale, combo=a.train_combo)
+        rd = RealWindows(a.real_files.split(), config.acc_scale, win=a.real_win, combo=a.train_combo)
         train = torch.utils.data.DataLoader(rd, batch_size=a.bs, collate_fn=pad_seq, num_workers=int(os.environ.get("NUM_WORKERS", "4")), shuffle=True, drop_last=len(rd) >= a.bs)
         print(f"[reward_tune] tuning on REAL recordings: {len(rd.items)} windows x {len(rd.combos)} combinations = {len(rd)} items, {len(train)} batches/epoch", flush=True)
     log_sigma = torch.nn.Parameter((sig_mle * a.sigma_scale).log())
     print(f"[reward_tune] MLE sigma per 6D dim: mean {float(sig_mle.mean()):.4f}, min {float(sig_mle.min()):.4f}, max {float(sig_mle.max()):.4f} (x {a.sigma_scale}); sampled dims {int(active.sum())}", flush=True)
-    net_params = list(model.parameters()) if gen else list(model.dip_model.parameters())
+    net_params = list(model.parameters()) if gen else list((model.dip_model if hasattr(model, "dip_model") else model.net).parameters())
     if a.train == "pi":                                  # mixture-weight head only: which component to commit to, means and widths frozen
         assert gen, "--train pi needs --policy gen"; net_params = list(model.pi.parameters())
         for q in model.parameters(): q.requires_grad_(False)
