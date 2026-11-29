@@ -23,9 +23,8 @@ and does it add anything over the same term used as an ordinary loss?
    (cheaper, no sampling) is the form to use.
 4. **Watch-outs for the IMU reward:** it makes the output quieter (predicted joint speed falls from 0.66 to about 0.4 of
    the labelled speed), accuracy on held-out *synthetic* data gets worse while the reward rises, and a ten times larger
-   learning rate overshoots. It has not been tried on the campaign's own models; their predictions already agree with
-   their sensors to 2.5–8° (this base model: 10–13°), and fitting poses to the sensors at test time was neutral for them
-   earlier, so I expect little there.
+   learning rate overshoots. On the campaign's own models I expected little; that was wrong, see "IMU consistency on
+   the campaign's own models" below.
 
 ## Setup
 
@@ -183,7 +182,6 @@ Not reached:
 - other thresholds for reward 2a on the all-combination model (5 and 15 cm were started and stopped at a quarter of
   the way when the study moved to one combination);
 - a diffusion or flow base model (the generative model here is a mixture-density head);
-- the IMU reward on the campaign's own models (see point 4 of the short answer for why I expect little);
 - TAIHRI's own constants (not in the paper; one setting tried);
 - acceleration-consistency and anchored variants of the IMU reward on the generative model (two early attempts ran
   out of GPU memory and were not repeated).
@@ -592,6 +590,91 @@ behind their final values (heading arbitrary: loss 9.76 / 7.78, REINFORCE 9.79 /
   part of the augmentation meeting the real mounting offsets of these recordings. What carries it is the input corruption;
   the way the pose error is fed back (loss or REINFORCE) makes no difference to it.
 - Predicted motion falls to 0.5–0.6 of the labelled joint speed, as in the other tuned arms.
+
+## IMU consistency on the campaign's own models (selection split completed; report split: protocol fixed below, run next)
+
+The campaign's models are transformers for watch on each wrist + phone in the right pocket (`lw_rw_rp`, 25 fps): a small
+control (S20, 3.3 M parameters) and the headline ensemble H5 = three regressors (L60 and L120, 25.6 M each; XL, 57.5 M) and
+two flow models. Only the loss form of the IMU-consistency score is used here (it was the better form on every model
+above): `reward_tune.py --reward imu --mode loss --dropout -1 --train_combo lw_rw_rp --lr 1e-6 --bs 64`, Adam, the model's
+own dropout left on. Tuning data: unlabelled real recordings (`--real_files`, 125-frame windows; fig3 `tools/ci_run.sh`) or
+the synthetic training set of this study (the 17 original AMASS sets, no real data; `tools/ci_syn.sh`). Scored like the
+campaign's headline: SIP in degrees (also MPJRE, joint cm, mesh cm) on the two selection participants (33 recordings,
+22,243 frames), inputs with MountNet v2's per-participant mount correction unless a row says "as recorded". Nothing in
+this section was chosen on the report participants.
+
+**L60 alone, selection participants.**
+
+| L60 | SIP ° | MPJRE ° | joint cm | mesh cm |
+|---|---|---|---|---|
+| untuned | 12.19 | 13.56 | 6.13 | 7.17 |
+| tuned on the two selection participants' own unlabelled recordings (183 windows), 1,600 steps | 11.28 | 13.13 | 5.57 | 6.66 |
+| each participant tuned and scored separately, 1,600 steps | 11.33 | | | |
+| each participant scored with the model tuned on the *other* participant, 1,600 steps | 11.22 | | | |
+| tuned on the synthetic training set only (no real recordings), 1,600 steps | 11.32 | 13.18 | 5.59 | 6.66 |
+| same, second tuning seed | 11.32 | 13.18 | 5.58 | 6.65 |
+| control: ordinary supervised fine-tune on the same synthetic data, 1,600 steps | 11.99 | 13.12 | 5.90 | 7.03 |
+| consistency + the supervised term at about equal weight, synthetic data, 3,200 steps | 12.06 | 13.23 | 5.81 | 6.94 |
+
+Over the steps (SIP): on the real recordings 12.44 / 12.10 / 11.56 / 11.33 / 11.28 / 11.38 / 11.55 after 100 / 400 / 800 /
+1,200 / 1,600 / 2,400 / 3,200; on synthetic data 11.95 / 11.57 / 11.32 / 11.46 / 11.70 after 400 / 800 / 1,600 / 2,400 / 3,200.
+Per participant (untuned → own recordings → the other participant's): P1 14.06 → 12.64 → 12.69, P2 9.85 → 9.69 → 9.38.
+Tuned on every other recording of both wearers: the tuned half 12.25 → 11.11, the unseen half 12.13 → 11.46.
+
+The synthetic-tuned checkpoints on the inputs **as recorded** (no mount correction): 13.04 untuned → 13.78 / 13.75 / 13.95 /
+14.37 / 14.73 after 400 / 800 / 1,600 / 2,400 / 3,200 steps. The supervised control: 13.23.
+
+What did not help (L60, real recordings unless noted): SGD at lr 1e-3 instead of Adam 11.67 at best with MPJRE 13.90
+(3e-3 worse); dropout off while tuning 11.94; an anchor to the pretrained output (weight 0.1) 12.57–12.66; training only
+the input projection 12.12; only the output head 12.84–13.05; lr 1e-7 follows the same curve ten times slower (12.22 after
+3,000 steps).
+
+**All members and the ensemble, selection participants, SIP °.**
+
+| | untuned | tuned on the selection participants' unlabelled recordings, 1,600 / 2,400 steps | tuned on synthetic data only, 1,600 / 2,400 / 3,200 steps |
+|---|---|---|---|
+| L60 | 12.19 | 11.28 / 11.38 | 11.32 / 11.46 / 11.70 |
+| L120 | 12.20 | 12.13 / 12.06 | 11.90 / 11.86 / 11.97 |
+| XL | 12.59 | 11.90 / 11.84 | 12.20 / 12.32 / 12.51 |
+| the three regressors together | 11.96 | 11.58 / 11.59 | 11.58 / 11.67 / 11.87 |
+| H5: tuned regressors + the two flow models untouched | 11.79 | 11.27 / 11.13 | 11.31 / 11.15 / 11.08 |
+
+H5, other metrics (MPJRE ° / joint cm / mesh cm): untuned 12.91 / 5.85 / 6.83; synthetic-tuned 2,400 steps 12.88 / 5.58 /
+6.65; tuned on the real recordings 2,400 steps 12.86 / 5.56 / 6.64. Dropping or re-timing members changes nothing beyond
+0.1° (L60 at 1,600 + XL + flows 11.15; L60 at 2,400 + XL + flows 11.08; L60 + flows 11.44; the flows alone 12.48).
+
+**The small control (S20)**, tuned on the selection participants' recordings: 12.20 → 11.84 after 300–400 steps, then worse
+(14.26 after 2,000); on the inputs as recorded 14.64 → 14.94 (250 steps) → 16.44 (2,000). Its checkpoints were also scored
+on the report participants in that first probe and were worse there (14.09 → 14.63 after 250 steps, 18.42 after 2,000), which
+is why the larger models were then studied on the selection participants only. Writing the measured sensor orientations
+straight into the output is worse (+0.14); 300 iterations of fitting the pose to the sensors gain 0.11.
+
+- **The loss helps the campaign's models, and by more than anything tried since the mount correction**: L60 12.19 → 11.3,
+  the ensemble 11.79 → 11.1–11.3 on the selection participants. My expectation in the first version of the short answer
+  (little to gain, since these models already agree with their sensors to a few degrees) was wrong.
+- **It is not an adaptation to the wearer.** The model tuned on the other participant, on half of the recordings, or on
+  synthetic data with no real recording at all gains as much as the model tuned on the recordings it is scored on
+  (11.22–11.33 against 11.28). So nothing has to be done per wearer or at test time: it is a change to the model, made once.
+- **It needs calibrated input.** On the recordings as recorded the same checkpoints are worse than the untuned model
+  (13.04 → 13.95). The tuned model takes a sensor's orientation to be its bone's orientation; that is right after
+  MountNet's correction and wrong by 15–25° before it.
+- **Reward up, accuracy down, on synthetic data only.** On held-out synthetic windows the tuned L60 gets worse while it
+  gets better on real recordings (synthetic SIP 15.41 → 16.14 at 1,600 steps and 17.41 at 3,200; sensor mismatch 8.9° → 2.2°).
+  Adding the supervised term repairs the synthetic side (14.59) and removes most of the real gain (12.06). So agreement with
+  the sensors is not the whole explanation; what else the unconstrained loss changes (the output also gets steadier,
+  jitter 0.56 → 0.50) I have not pinned down.
+- The plain supervised fine-tune on the same clean synthetic data explains 0.2° of the 0.9° in SIP, and all of the gain
+  in MPJRE (13.56 → 13.12).
+- The first hundred steps make things worse (12.44 at 100 steps) before the gain arrives, at every learning rate, so a
+  short run misleads. The individual regressors peak between 1,600 and 2,400 steps; the ensemble is still improving at
+  3,200 while its members are past their own best.
+- The gain needs the whole network: the input projection alone does nothing, the output head alone does harm.
+- The two tuning seeds agree to the second decimal, as on the study's models.
+
+**Protocol for the report participants, fixed here before anything is scored on them.** Primary: H5 with its three
+regressors tuned for 2,400 steps on the synthetic training set (the checkpoints of the table above), flow models
+untouched, MountNet v2-corrected inputs. Reported next to it, whatever they show: the same at 1,600 and 3,200 steps, and
+the ensemble whose regressors were tuned on the selection participants' unlabelled recordings (2,400 steps). One run.
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 

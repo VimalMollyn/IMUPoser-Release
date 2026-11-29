@@ -204,6 +204,7 @@ def main():
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--train_combo", default="", help="one device combination (e.g. lw_rp_h): tune and validate on it only (for a model trained for that combination)")
     ap.add_argument("--opt", default="adam", choices=["adam", "sgd"], help="sgd: plain (momentum) SGD -- steps proportional to the gradient instead of Adam's equal-size step for every weight")
+    ap.add_argument("--sup", type=float, default=0.0, help="regressor on the labelled training set: add this weight times the ordinary supervised loss (as --mode base) to the reward term")
     ap.add_argument("--momentum", type=float, default=0.0); ap.add_argument("--only", default="", help="train only parameters whose name contains one of these comma-separated strings (e.g. net.inp)")
     ap.add_argument("--save_at", default=""); ap.add_argument("--val_batches", type=int, default=24); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
     a = ap.parse_args()
@@ -268,7 +269,7 @@ def main():
         for q in model0.parameters(): q.requires_grad_(False)
     if a.real_files:
         rd = RealWindows(a.real_files.split(), config.acc_scale, win=a.real_win, combo=a.train_combo)
-        train = torch.utils.data.DataLoader(rd, batch_size=a.bs, collate_fn=pad_seq, num_workers=int(os.environ.get("NUM_WORKERS", "4")), shuffle=True, drop_last=len(rd) >= a.bs)
+        train = torch.utils.data.DataLoader(rd, batch_size=a.bs, collate_fn=pad_seq, num_workers=int(os.environ.get("RT_REAL_WORKERS", "0")), shuffle=True, drop_last=len(rd) >= a.bs)   # in memory and a few batches per pass: worker start-up every pass cost more than it saved
         print(f"[reward_tune] tuning on REAL recordings: {len(rd.items)} windows x {len(rd.combos)} combinations = {len(rd)} items, {len(train)} batches/epoch", flush=True)
     log_sigma = torch.nn.Parameter((sig_mle * a.sigma_scale).log())
     print(f"[reward_tune] MLE sigma per 6D dim: mean {float(sig_mle.mean()):.4f}, min {float(sig_mle.min()):.4f}, max {float(sig_mle.max()):.4f} (x {a.sigma_scale}); sampled dims {int(active.sum())}", flush=True)
@@ -332,6 +333,9 @@ def main():
             else:
                 pj = rw.joints(mu, relative=False)[2]; tjf = rw.joints(tv, relative=False)[2]
                 loss = torch.nn.functional.mse_loss(mu, tv) + torch.nn.functional.mse_loss(pj, tjf); r_s = adv = 0.0
+            if a.sup > 0 and a.mode != "base":        # the ordinary supervised loss next to the reward term (needs labels: training set only)
+                assert not gen and not a.real_files; pj = rw.joints(mu, relative=False)[2]; tjf = rw.joints(tv, relative=False)[2]
+                loss = loss + a.sup * (torch.nn.functional.mse_loss(mu, tv) + torch.nn.functional.mse_loss(pj, tjf))
             if model0 is not None:                    # stay near the pretrained model's output
                 with torch.no_grad(): mu0 = greedy(model0, x, lens)[0]
                 loss = loss + a.anchor * 0.5 * ((((mu - mu0) / sig_mle) ** 2) * active).sum(1).mean() / active.sum()
