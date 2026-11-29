@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29, 05:05 ET",
+ "updated": "2026-11-29, 15:32 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.38°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
@@ -347,11 +347,11 @@
   {
    "tag": "mountnet_v5",
    "what": "Same estimator reading 10-second windows instead of 5-second ones",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": "11.89",
    "test8": null,
    "all": null,
-   "note": "local GPU, started 13:23 ET, finishes overnight; scored on the selection participants only"
+   "note": "not adopted: no better than the current estimator (11.79); the large model alone 12.44 against 12.19. Finished 28 November; never run on the report participants"
   },
   {
    "tag": "mountnet_v6",
@@ -360,25 +360,25 @@
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "restarted from the beginning on 29 November (it had been stopped to free a GPU for the reward-tuning study); scored on the selection participants only when done"
+   "note": "restarted from the beginning on 29 November; at step 54,500 of 100,000 at 15:30 ET (about 9 hours left); scored on the selection participants only when done"
   },
   {
    "tag": "mountnet_v2_s2",
    "what": "Exact repeat of the current estimator with another random seed, to measure how much one training run varies",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": "11.83",
    "test8": null,
    "all": null,
-   "note": "restarted from the beginning on 29 November (it had been stopped to free a GPU for the reward-tuning study); scored on the selection participants only when done"
+   "note": "seed 2 of the current estimator: 11.83 against 11.79, pooled per recording 11.92 against 11.84. One training run varies by about 0.05° pooled per participant and 0.15° pooled per recording"
   },
   {
    "tag": "mountnet_v7",
    "what": "Same estimator trained on control data plus RoMo (video-estimated motion with far more varied activities), about half and half",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": "11.76",
    "test8": null,
    "all": null,
-   "note": "restarted from the beginning on 29 November (it had been stopped to free a GPU for the reward-tuning study); scored on the selection participants only when done"
+   "note": "level with the current estimator (11.79; three seeds of it give 11.78 to 11.83), so not adopted and not run on the report participants; pooled per recording 11.72 against 11.78 to 11.92"
   },
   {
    "tag": "mountnet_v8",
@@ -387,16 +387,16 @@
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "started 29 November on fig3 GPU 1; scored on the selection participants only when done"
+   "note": "fig3 GPU 1, at step 75,500 of 120,000 on 29 November 15:30 ET (about 6 hours left); scored on the selection participants only when done"
   },
   {
    "tag": "mountnet_v2_s3",
    "what": "Third random seed of the current estimator: how much one training run varies, and whether pooling the window estimates of same-quality estimators helps the per-recording estimate",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": "11.78",
    "test8": null,
    "all": null,
-   "note": "started 29 November on fig3 GPU 3; scored on the selection participants only when done"
+   "note": "seed 3: 11.78, pooled per recording 11.78. Pooling the window estimates of all three seeds gives 11.80 per participant and 11.84 per recording, no better than one estimator"
   }
  ]
 }

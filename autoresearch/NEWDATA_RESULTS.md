@@ -1353,3 +1353,19 @@ Running: `mountnet_v4` (v2 + wrist sensors following U(0.1, 0.6) of the wrist jo
 - Restarted from the beginning on fig3 (they were stopped on 27 November to free GPUs): `mountnet_v6` (d 512 × 8, 100,000 steps; GPU 2), `mountnet_v7` (v2 configuration + RoMo; GPU 4), `mountnet_v2_s2` (seed repeat of v2; GPU 5). All will be scored on sel only.
 - Also started (fig3 GPUs 1 and 3, 05:05 ET): `mountnet_v8` (the v2 configuration for 120,000 steps, to separate longer from larger in v6) and `mountnet_v2_s3` (third seed of v2, for the run-to-run spread and for pooling same-quality estimators per recording). Launch: `fig3/mn_train.sh <gpu> <name> <mountnet.py train args>`.
 - Scoring is queued and needs no hand-start (`fig3/mn_queue.sh`, sel only, part ×1 and rec ×1 with the H5 ensemble, one estimator at a time): `logs/mnteval_<name>_imuposer_sel.log` per estimator, `logs/mnteval_mountnet_v2x3_imuposer_sel.log` for the pooled window estimates of the three v2 seeds, progress in `logs/mn_queue.log`. Expected ends of training from 05:00 ET: v7 about 5 h, the two v2 seeds about 8.5 h, v8 about 17 h, v6 about 20 h.
+
+**Addendum (2026-11-29, 15:32 ET) — four estimator runs scored on sel: all level with MountNet v2; the estimator is not what limits the headline.**
+
+| estimator | synthetic val, per-recording error (lw / rw / rp, °) | real sel, estimate vs GT fit, part ×1 | H5 on corrected sel, part ×1 (SIP / MPJRE / mesh cm) | rec ×1 SIP | L60 alone, part ×1 / rec ×1 |
+|---|---|---|---|---|---|
+| `mountnet_v2` (headline) | 10.5 / 8.8 / 4.3 | 14.7 / 13.3 / 14.3 | **11.79** / 12.91 / 6.83 | 11.84 | 12.19 / — |
+| `mountnet_v2_s2` (seed 2) | 10.4 / 8.8 / 4.1 | 15.0 / 13.5 / 14.7 | 11.83 / 13.05 / 6.84 | 11.92 | 12.29 / 12.33 |
+| `mountnet_v2_s3` (seed 3) | 10.0 / 8.6 / 4.3 | 15.1 / 13.3 / 14.6 | 11.78 / 12.98 / 6.81 | 11.78 | 12.22 / 12.09 |
+| three seeds, window estimates pooled (`mountnet_v2x3`) | — | 14.9 / 13.3 / 14.5 | 11.80 / 12.98 / 6.83 | 11.84 | 12.23 / 12.16 |
+| `mountnet_v7` (v2 + RoMo, half and half) | 9.6 / 8.5 / 4.4 | 15.2 / 13.5 / 14.5 | 11.76 / 12.89 / 6.84 | 11.72 | 12.15 / 11.99 |
+| `mountnet_v5` (10 s windows; 28 Nov) | 12.1 / 9.9 / 4.4 | 15.0 / 13.4 / 14.8 | 11.89 / 13.11 / 6.81 | 11.89 | 12.44 / 12.43 |
+
+- Run-to-run spread of the v2 recipe (three seeds): H5 11.78–11.83 pooled per participant, 11.78–11.92 pooled per recording; L60 alone 12.19–12.29. `mountnet_v7` (11.76 / 11.72; L60 alone 12.15 / 11.99) is 0.02–0.06 below the best of the three seeds, less than the spread between them (0.05 / 0.14), and 0.02 from the per-participant ceiling: not a clear gain, so it is not adopted and no report run is spent. Pooling three same-quality estimators changes nothing (11.80 / 11.84): the window estimates of different seeds share their errors.
+- Self-calibration on top of each (two rounds) again moves SIP the wrong way (11.93–11.98).
+- With the ground-truth per-participant ceiling at 11.74 on sel (12.22 on the report participants against the headline's 12.38), every estimator variant so far — larger input window, wrist-twist model, sensor-noise model, more varied training motion, more seeds — lands within 0.1° of the ceiling for a per-participant constant. What is left on the sensor side is per-recording accuracy (ceiling 11.29 / 11.99) and the time-varying part.
+- Still training: `mountnet_v8` (v2 for 120,000 steps; step 75,500, synthetic val 9.7 / 7.8 / 4.2) and `mountnet_v6` (d 512 × 8; step 54,500 of 100,000, synthetic val 9.5 / 7.9 / 4.1). Both will be scored on sel by the queue (`logs/mn_queue.log`).
