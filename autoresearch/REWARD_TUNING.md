@@ -458,20 +458,36 @@ is the joint error on the synthetic validation windows (start 8.49 cm).
   slightly worse (median 13.5° → 14.4–15.3°): they move the correction towards what suits the pose model, not towards
   the injected heading. REINFORCE also raises the concentration (κ 112 → 154); the loss leaves it alone.
 
-**Against plain augmentation.** The same supervised policy (its 5,000-step checkpoint) in front of the mount-trained
-specialist, IMUPoser selection participants: heading arbitrary 7.79 cm (SIP 14.8) with one estimate and 7.78 (14.8)
-sliding, true relative heading 7.91 (15.9), no correction 12.01; with drift 7.80 (15.2) and 7.63 (14.7), true 7.90. The
-calibration-free specialist with nothing in front of it: 7.63 cm (15.5) and 7.53 (15.3). On DIP: policy + mount-trained
-10.24 (27.7) and with drift 10.20–10.30 (27.6–27.8); calibration-free specialist 10.30 and, in the drift conditions of
-the stress test, 10.38–10.44. So an explicit heading
-estimate and a model trained without calibration end up in the same place (within 0.2 cm, SIP within 0.7°, in favour of
-the estimator on SIP and of augmentation on joint error), which is also what ArmPoser and MOSAIC report.
+**Against plain augmentation.** The supervised policy (20,000 steps) in front of each frozen specialist, and the
+calibration-free specialist with nothing in front of it, on the same corrupted recordings. Joint cm (SIP), DIP / IMUPoser
+selection participants; with drift the policy rows use the sliding estimate.
+
+| frozen pose model | in front of it | heading arbitrary | heading arbitrary + drift 1°/s |
+|---|---|---|---|
+| plain specialist | heading policy | 10.55 (29.4) / 8.24 (16.6) | 10.63 (29.4) / 8.07 (16.4) |
+| trained with mount ≤ 30° | heading policy | 10.25 (27.9) / 7.74 (14.8) | 10.37 (28.0) / 7.58 (14.6) |
+| trained with mount + shared random heading | heading policy | 9.98 (27.2) / 8.06 (16.2) | 10.13 (27.6) / 8.19 (16.4) |
+| trained with mount, heading and drift removed | nothing | 10.30 (27.8) / 7.63 (15.5) | 10.36 (27.9) / 7.53 (15.3) |
+| trained with mount, heading and drift removed | heading policy | 10.40 (28.0) / 7.57 (15.3) | 10.39 (27.9) / 7.56 (15.3) |
+
+With the true relative heading instead of the policy's estimate: plain 10.64 / 8.64, mount-trained 10.30 / 7.91,
+mount + shared heading 10.09 / 8.07 (heading arbitrary).
+
+- **An explicit heading estimate and a model trained without calibration end up in the same place**, within 0.3 cm and
+  0.7° of SIP. Which one is ahead depends on the data: the estimator in front of the shared-heading specialist on DIP
+  (9.98 against 10.30), the calibration-free specialist or the estimator in front of the mount-trained one on the
+  IMUPoser recordings (7.53–7.74). ArmPoser and MOSAIC report the same equivalence.
+- **A heading estimate in front of the calibration-free specialist adds nothing** (10.40 / 7.57 against 10.30 / 7.63): that
+  model has learned to ignore the relative heading, so correcting it gives it no information.
+- The policy's estimate is as good as the true relative heading for every frozen model (within 0.15 cm on DIP, better by
+  0.2–0.4 cm on the IMUPoser recordings, where it also absorbs the yaw part of the real mounting error).
 
 Still running: the tuned arms from the supervised policy (−joint error, the within-10 cm threshold and its smooth
 stand-in, the IMU score on synthetic windows and on the unlabelled recordings of the two selection participants; each
-as REINFORCE and as a loss where a gradient exists; lr 1e-5, 5,000 steps), the label rewards from scratch, and a
-specialist trained with mount augmentation and a random shared heading, which is the matching frozen model for a policy
-that can only recover relative headings.
+as REINFORCE and as a loss where a gradient exists; lr 1e-5, 5,000 steps), the label rewards from scratch, second seeds
+of the mount-only and the calibration-free specialists, and the pose model itself tuned on uncalibrated input (the plain
+`lw_rp_h` generative model, 5,000 steps at lr 1e-5 on windows with mount, heading and drift removed: −joint error as
+REINFORCE and as a loss, the threshold by REINFORCE, its smooth stand-in as a loss, and continued likelihood training).
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 
