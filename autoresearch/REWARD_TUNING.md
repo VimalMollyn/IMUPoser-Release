@@ -213,7 +213,10 @@ complete as well, with one exception: in the last calibration table (the pose mo
 as recorded only; their stress test is running.
 
 Not reached:
-- the physics tracking reward (stretch goal);
+- the physics tracking reward (stretch goal). What is missing for it: these models output joint rotations only, with no
+  root translation and no foot contacts, so a physics tracker has no trajectory to follow (a walking sequence is a figure
+  sliding in place, which a tracker fails whatever the pose quality). It needs a translation estimate first, for example
+  contact-based integration as in TransPose or PIP; I did not substitute anything for it;
 - other thresholds for reward 2a on the all-combination model (5 and 15 cm were started and stopped at a quarter of
   the way when the study moved to one combination);
 - a diffusion or flow base model (the generative model here is a mixture-density head);
