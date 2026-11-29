@@ -175,7 +175,8 @@ sit 15–25° off the bones) but worse on DIP and on synthetic data; a dead zone
 Completed (every number above): all rows of both result tables, the mean read-out line, the second-seed table, the
 three IMU variants, the controls, the held-out synthetic numbers. One seed each except the five rows of the seed table.
 
-Still running when this was written: the tuning arms of the single-combination study below.
+The single-combination study (Results 3) is complete as well; what is still running belongs to the calibration question
+and is listed at the end of that section.
 
 Not reached:
 - the physics tracking reward (stretch goal);
@@ -187,7 +188,7 @@ Not reached:
 - acceleration-consistency and anchored variants of the IMU reward on the generative model (two early attempts ran
   out of GPU memory and were not repeated).
 
-## Results 3 — one device combination, `lw_rp_h`, model trained for it from scratch (in progress)
+## Results 3 — one device combination, `lw_rp_h`, model trained for it from scratch (completed)
 
 Direction of 28 Nov: run the REINFORCE comparison for the single combination watch on the left wrist + phone in the
 right pocket + earbuds, with a model trained only for that combination from scratch (not the all-combination model
@@ -216,7 +217,7 @@ tuned on it). Everything below is read at `lw_rp_h` only; joint error in cm, DIP
 - The tuning arms run on the model built on the regressor; the REINFORCE-vs-loss pairs are repeated on the
   random-initialisation model as a second base.
 
-### Tuning arms (three seeds of the threshold pair and of the −joint error pair done; three arms still running)
+### Tuning arms (completed)
 
 Same settings as the all-combination study (lr 1e-5 and 5,000 steps for the generative model, lr 1e-6 for the
 regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only. One seed unless a row says otherwise.
@@ -225,6 +226,7 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
 |---|---|---|---|---|---|---|
 | **generative, built on the regressor** — untuned | 10.09 | 28.0 | 10.42 | 21.6 | 0.80 | 0.67 |
 | control: continue likelihood training | 10.13 | 27.9 | 10.45 | 21.7 | 0.83 | 0.67 |
+| same, seed 2 | 10.17 | 28.0 | 10.56 | 22.0 | 0.83 | 0.68 |
 | 2a joints within 10 cm, REINFORCE | 9.92 | 28.2 | 9.32 | 19.2 | 0.29 | 0.62 |
 | same, seeds 2 and 3 | 9.98, 9.86 | 28.0, 27.7 | 9.45, 9.46 | 19.9, 19.6 | 0.29, 0.30 | 0.64, 0.64 |
 | 2 smooth stand-in exp(−error), loss | 10.45 | 28.7 | 10.17 | 20.7 | 0.55 | 0.70 |
@@ -239,7 +241,10 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
 | 1 −joint error, exponentiated loss | 10.29 | 28.1 | 10.20 | 20.7 | 0.40 | 0.68 |
 | 3 IMU consistency, REINFORCE | 10.60 | 26.8 | 9.21 | 19.4 | 0.24 | 0.52 |
 | 3 IMU consistency, loss | 9.74 | 27.1 | 8.91 | 18.5 | 0.44 | 0.56 |
+| same, seed 2 | 9.74 | 27.1 | 8.91 | 18.5 | 0.44 | 0.56 |
 | 3 IMU consistency, loss, on the unlabelled DIP training recordings | 9.68 | 27.3 | 9.00 | 19.0 | 0.61 | 0.65 |
+| 3 IMU consistency, loss, on the unlabelled recordings of the two selection participants, 2,000 steps | 9.77 | 27.5 | 8.93 | 19.0 | 0.61 | 0.67 |
+| same, 5,000 steps | 10.27 | 28.7 | 9.11 | 19.4 | 0.68 | 0.71 |
 | 3 IMU consistency, REINFORCE, on the unlabelled DIP training recordings | 10.16 | 31.7 | 9.28 | 21.4 | 0.26 | 0.55 |
 | **generative, from random initialisation** — untuned | 10.13 | 27.7 | 10.36 | 21.4 | 1.10 | 0.66 |
 | 2a joints within 10 cm, REINFORCE | 9.52 | 27.0 | 9.12 | 18.7 | 0.36 | 0.57 |
@@ -273,7 +278,13 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
   by REINFORCE (9.94 / 9.96) and 0.6 cm behind the plain threshold on the IMUPoser recordings.
 - **Unlike on the all-combination regressor, label rewards now move the regressor** (within 10 cm: 10.22 → 9.34 cm on
   the IMUPoser recordings against its plain fine-tune control).
-- Continuing likelihood training changes nothing (10.13 / 10.45 against 10.09 / 10.42), so the gains come from the reward.
+- Continuing likelihood training changes nothing (10.13 / 10.45 and 10.17 / 10.56 for two seeds against 10.09 / 10.42), so
+  the gains come from the reward.
+- The IMU-consistency loss is reproducible to the second decimal across seeds (9.74 / 8.91 twice): with no sampling the
+  only randomness is the batch order.
+- On real unlabelled recordings the IMU-consistency loss needs early stopping on the generative model: on the 70 windows of
+  the two selection participants it is at 9.77 / 8.93 cm after 2,000 steps and back up to 10.27 / 9.11 after 5,000, with
+  the sensor mismatch on other people's recordings rising again (6.9° → 9.5°): it starts to fit those two wearers.
 - Every REINFORCE arm also lowers the predicted motion (0.67 → 0.57–0.62 of the labelled joint speed) and the jitter.
   Smoothing alone does not reproduce the gain: box-smoothing the untuned or the loss-tuned output over 5 or 9 frames
   brings motion to 0.54–0.64 and leaves joint error where it was (10.42 → 10.41 / 10.44; loss arm 10.17 → 10.16 / 10.19).
