@@ -437,6 +437,8 @@ DIP / IMUPoser selection participants (the report participants are held back unt
 | IMU consistency, REINFORCE, 10,000 steps | nothing | 10.64 (29.8) / 8.67 (17.3) | 10.83 (29.9) / 9.31 (19.0) | 10.73 (30.1) / 8.50 (17.2) |
 | IMU consistency, loss, 10,000 steps | nothing | 10.76 (30.1) / 8.58 (17.1) | 11.03 (30.2) / 9.11 (18.7) | 10.80 (30.1) / 8.43 (17.0) |
 | IMU consistency, REINFORCE, concentration capped at κ = 30 | nothing | 10.73 (29.7) / 8.82 (17.6) | 10.87 (29.9) / 9.15 (18.7) | 10.70 (29.6) / 8.52 (17.2) |
+| −joint error, REINFORCE, 10,000 steps | pose labels | 10.51 (30.3) / 8.58 (17.2) | 10.81 (30.5) / 9.28 (18.8) | 10.81 (30.7) / 8.39 (17.0) |
+| −joint error, loss, 10,000 steps | pose labels | 10.36 (29.6) / 8.39 (16.6) | 10.56 (29.5) / 8.98 (18.1) | 10.66 (30.5) / 8.21 (16.4) |
 | control for the tuned arms: supervised + 5,000 more supervised steps at lr 1e-5 | injected heading | 10.51 (29.2) / 8.33 (16.8) | 10.60 (29.1) / 9.02 (18.3) | 10.64 (29.3) / 8.26 (16.8) |
 
 On the synthetic validation windows (no correction 12.69 cm, true heading 7.92 cm): supervised 8.49 cm (median heading
@@ -451,6 +453,10 @@ error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss
   against 10.80 / 8.43). The IMU score is differentiable through the frozen model, so the gradient is available and
   REINFORCE has nothing to add; it is also not worse, which was not obvious for a policy trained from scratch from two
   samples a step.
+- **With pose labels, from scratch, the loss is 0.15–0.2 cm ahead of REINFORCE** in every column (at the edge of the noise
+  floor), and it gets there sooner: REINFORCE spent its first 4,000 steps confidently wrong (60° mean heading error at
+  3,000 steps with the concentration already at 170) before recovering to 8.65 cm on the synthetic windows, against 8.59
+  for the loss, which was within 0.1 cm of that after 2,000 steps.
 - **The supervised policy is 0.2–0.4 cm better on the IMUPoser recordings** (8.24 against 8.58–8.67) and level on DIP. It
   beats "true heading" there (8.24 against 8.64) for the reason given under the search: on these recordings the estimate
   also absorbs the yaw part of the real mounting error.
@@ -513,6 +519,38 @@ as REINFORCE and as a loss where a gradient exists; lr 1e-5, 5,000 steps), the l
 of the mount-only and the calibration-free specialists, and the pose model itself tuned on uncalibrated input (the plain
 `lw_rp_h` generative model, 5,000 steps at lr 1e-5 on windows with mount, heading and drift removed: −joint error as
 REINFORCE and as a loss, the threshold by REINFORCE, its smooth stand-in as a loss, and continued likelihood training).
+
+### The pose model itself tuned on uncalibrated input (loss arm completed; REINFORCE arms and second seeds running)
+
+The most literal version of the question: take the `lw_rp_h` generative model that was trained on calibrated input and
+tune it the paper's way (lr 1e-5, 5,000 steps, input dropout 0.2) on the synthetic training windows with the calibration
+removed — mount up to 30°, arbitrary heading and about 1°/s drift per device, a fresh draw every time a window is used,
+the label's root heading in the pocket phone's frame (`AUG_MISCALIB` in the loader; `reward_tune.py` now honours it).
+Real recordings, joint cm (SIP), DIP / IMUPoser selection participants; the last column is the calibration-free specialist
+trained from scratch with the same corruption (two seeds).
+
+| condition | untuned | −joint error as a loss, 5,000 steps | same, 2,000 steps | from scratch, seed 1 / seed 2 |
+|---|---|---|---|---|
+| as recorded | 10.09 (28.0) / 9.51 (19.9) | 9.48 (28.0) / 7.54 (15.4) | 9.51 (28.2) / 7.70 (15.6) | 10.46 / 7.60, 10.34 / 7.86 |
+| heading arbitrary per device | 15.97 (39.8) / 13.99 (31.0) | 9.66 (28.7) / 7.64 (15.7) | 9.76 (29.1) / 7.78 (15.8) | 10.30 / 7.63, 10.32 / 7.85 |
+| heading arbitrary + drift 1°/s | 15.31 (39.2) / 13.78 (31.2) | 9.66 (28.6) / 7.61 (15.5) | 9.74 (29.0) / 7.74 (15.7) | 10.36 / 7.53, 10.32 / 7.85 |
+| mount + arbitrary heading + drift | 16.93 (41.4) / 14.50 (32.4) | 9.92 (28.8) / 7.64 (15.7) | 10.11 (29.8) / 7.77 (15.8) | 10.38 / 7.79, 10.34 / 7.92 |
+
+On the synthetic validation windows with the calibration removed: 14.91 cm untuned, 8.83 after 1,000 steps, 8.67 after
+5,000. On the IMUPoser report participants as recorded: 10.42 (21.6) → 8.05 cm (16.2).
+
+- **A short fine-tune is enough to make the calibrated-trained model calibration-free.** After 5,000 small steps it is
+  flat across every condition (9.5–9.9 cm DIP, 7.5–7.6 cm IMUPoser) where the untuned model goes from 10.1 / 9.5 to
+  16.9 / 14.5. Most of it is there after 1,000–2,000 steps.
+- **It is better than the model trained that way from scratch on DIP** (9.66 against 10.30–10.32 with arbitrary headings) and
+  level with it on the IMUPoser recordings (7.64 against 7.63–7.85): starting from the calibrated model keeps what that
+  model was better at.
+- **It is also the largest gain on the recordings as recorded of anything in this study**: 9.51 → 7.54 cm on the selection
+  participants and 10.42 → 8.05 cm (SIP 21.6 → 16.2) on the report participants, ahead of the IMU-consistency loss
+  (8.91) and of both from-scratch specialists (8.22–8.50). As with the specialists, this is the mount part of the
+  augmentation meeting the real mounting offsets of these recordings. It is an ordinary loss with an augmentation; no
+  reward is involved.
+- Predicted motion falls to 0.5–0.6 of the labelled joint speed and jitter to 0.36, as in the other tuned arms.
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 
