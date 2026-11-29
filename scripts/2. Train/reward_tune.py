@@ -233,6 +233,9 @@ def main():
         return flat(mdl(x, lens)[:, :, :144], lens), None
     predict = lambda x, lens: split(greedy(model, x, lens)[0], lens)
     dm = get_datamodule(config); dm.setup(); dm.train_dataset.augment = False
+    if dm.train_dataset.miscalib is not None:         # AUG_MISCALIB (+ MISCALIB_ANCHOR, MISCALIB_VAL=1): tune on input with the calibration removed,
+        dm.train_dataset.miscalib_random = True       # a fresh corruption every time a window is drawn (validation: fixed per window)
+        print(f"[reward_tune] calibration removed from the tuning input: {os.environ.get('AUG_MISCALIB')}, anchor slot {dm.train_dataset.miscalib_anchor}, validation too: {dm.train_dataset.miscalib_val}", flush=True)
     train = dm.train_dataloader(); val = []
     for i, b in enumerate(dm.val_dataloader()):       # fixed validation slice: every (a.val_stride)-th batch
         if i % 7 == 0: val.append((b[0], b[1], b[2]))
