@@ -203,6 +203,8 @@ def main():
     ap.add_argument("--train", default="all", choices=["all", "pi"], help="gen policy: all parameters, or only the mixture-weight head (isolates 'pick a better component' from 'move the components')")
     ap.add_argument("--seed", type=int, default=1); ap.add_argument("--log_every", type=int, default=100); ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--train_combo", default="", help="one device combination (e.g. lw_rp_h): tune and validate on it only (for a model trained for that combination)")
+    ap.add_argument("--opt", default="adam", choices=["adam", "sgd"], help="sgd: plain (momentum) SGD -- steps proportional to the gradient instead of Adam's equal-size step for every weight")
+    ap.add_argument("--momentum", type=float, default=0.0); ap.add_argument("--only", default="", help="train only parameters whose name contains one of these comma-separated strings (e.g. net.inp)")
     ap.add_argument("--save_at", default=""); ap.add_argument("--val_batches", type=int, default=24); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
     a = ap.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed)
@@ -275,8 +277,13 @@ def main():
         assert gen, "--train pi needs --policy gen"; net_params = list(model.pi.parameters())
         for q in model.parameters(): q.requires_grad_(False)
         for q in net_params: q.requires_grad_(True)
+    if a.only:                                           # a named subset of the network
+        keys = [k for k in a.only.split(",") if k]; net_params = [q for n_, q in model.named_parameters() if any(k in n_ for k in keys)]
+        for q in model.parameters(): q.requires_grad_(False)
+        for q in net_params: q.requires_grad_(True)
+        print(f"[reward_tune] training only {a.only}: {len(net_params)} tensors, {sum(q.numel() for q in net_params)} parameters", flush=True); assert net_params
     params = net_params + ([log_sigma] if (a.mode == "rl" and a.learn_sigma and not gen) else [])
-    opt = torch.optim.Adam(params, lr=a.lr)
+    opt = torch.optim.Adam(params, lr=a.lr) if a.opt == "adam" else torch.optim.SGD(params, lr=a.lr, momentum=a.momentum)
     save_at = {int(s) for s in a.save_at.split(",") if s} | {a.steps}
 
     def do_eval(step):

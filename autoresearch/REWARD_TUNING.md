@@ -438,7 +438,7 @@ samples, a 12 × 12 grid. Joint cm (SIP); "true heading" restores the relative h
   selection recordings are worst at theirs (9.07 cm at 0°, 9.42 at −30°, 8.45–8.91 elsewhere). The IMU-tuned model is flat
   on the selection recordings (7.62–7.87 cm at every angle). Not followed up yet.
 
-### Calibration policy trained three ways (from scratch: completed; tuned from the supervised policy: running)
+### Calibration policy trained three ways (completed)
 
 `scripts/2. Train/calib_policy.py`, `src/imuposer/models/calib_policy.py`. A small recurrent network (2.8 M parameters)
 reads a 5 s window of the uncalibrated sensors and outputs, per free device, a von Mises distribution over its heading
@@ -451,7 +451,7 @@ model; the same rewards by REINFORCE (two sampled corrections, second as baselin
 from the supervised policy at a small constant learning rate.
 
 Real recordings with the calibration removed, the calibrated-trained specialist frozen behind the policy; joint cm (SIP).
-DIP / IMUPoser selection participants (the report participants are held back until the tuned arms are in).
+DIP / IMUPoser selection participants.
 
 | policy (from scratch) | needs | heading arbitrary, one estimate per recording | heading arbitrary + drift 1°/s, one estimate | heading arbitrary + drift 1°/s, sliding estimate |
 |---|---|---|---|---|
@@ -463,6 +463,8 @@ DIP / IMUPoser selection participants (the report participants are held back unt
 | IMU consistency, REINFORCE, concentration capped at κ = 30 | nothing | 10.73 (29.7) / 8.82 (17.6) | 10.87 (29.9) / 9.15 (18.7) | 10.70 (29.6) / 8.52 (17.2) |
 | −joint error, REINFORCE, 10,000 steps | pose labels | 10.51 (30.3) / 8.58 (17.2) | 10.81 (30.5) / 9.28 (18.8) | 10.81 (30.7) / 8.39 (17.0) |
 | −joint error, loss, 10,000 steps | pose labels | 10.36 (29.6) / 8.39 (16.6) | 10.56 (29.5) / 8.98 (18.1) | 10.66 (30.5) / 8.21 (16.4) |
+| joints within 10 cm, REINFORCE, 10,000 steps | pose labels | 10.56 (30.4) / 8.73 (17.6) | 10.76 (30.4) / 9.38 (19.0) | 10.97 (31.2) / 8.60 (17.4) |
+| smooth stand-in exp(−error), loss, 10,000 steps | pose labels | 10.47 (29.8) / 8.33 (16.5) | 10.64 (29.7) / 8.96 (18.0) | 10.66 (30.2) / 8.10 (16.2) |
 | control for the tuned arms: supervised + 5,000 more supervised steps at lr 1e-5 | injected heading | 10.51 (29.2) / 8.33 (16.8) | 10.60 (29.1) / 9.02 (18.3) | 10.64 (29.3) / 8.26 (16.8) |
 
 On the synthetic validation windows (no correction 12.69 cm, true heading 7.92 cm): supervised 8.49 cm (median heading
@@ -481,6 +483,11 @@ error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss
   floor), and it gets there sooner: REINFORCE spent its first 4,000 steps confidently wrong (60° mean heading error at
   3,000 steps with the concentration already at 170) before recovering to 8.65 cm on the synthetic windows, against 8.59
   for the loss, which was within 0.1 cm of that after 2,000 steps.
+- **The thresholded reward, from scratch, is behind its smooth stand-in as a loss**: by 0.1–0.3 cm on DIP and 0.4–0.5 cm on
+  the IMUPoser recordings in every column (8.73 against 8.33; sliding with drift 8.60 against 8.10), and 8.88 against
+  8.60 cm on the synthetic windows, where REINFORCE peaked at 4,000 steps (8.73) and then lost ground as its
+  concentration ran to the cap. This is the opposite of the pose-model result, where the threshold by REINFORCE was the
+  best label arm.
 - **The supervised policy is 0.2–0.4 cm better on the IMUPoser recordings** (8.24 against 8.58–8.67) and level on DIP. It
   beats "true heading" there (8.24 against 8.64) for the reason given under the search: on these recordings the estimate
   also absorbs the yaw part of the real mounting error.
@@ -493,9 +500,8 @@ error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss
 - The supervised policy fits its training windows to 5° and the validation windows to 13° (median): it memorises the 46 h
   of training motion. More varied training motion should help the estimator more than a different objective.
 
-**Tuned from the supervised policy** (the paper's recipe: lr 1e-5, 5,000 steps, start = the supervised policy; the two
-label-reward pairs and the IMU-score pair on synthetic windows done; the IMU-score pair on real unlabelled recordings
-running). Same three conditions, joint cm (SIP), DIP / IMUPoser selection participants; "synthetic"
+**Tuned from the supervised policy** (the paper's recipe: lr 1e-5, 5,000 steps, start = the supervised policy; all
+arms completed). Same three conditions, joint cm (SIP), DIP / IMUPoser selection participants; "synthetic"
 is the joint error on the synthetic validation windows (start 8.49 cm).
 
 | tuned with | synthetic | heading arbitrary, one estimate | + drift 1°/s, one estimate | + drift 1°/s, sliding estimate |
@@ -507,6 +513,8 @@ is the joint error on the synthetic validation windows (start 8.49 cm).
 | joints within 10 cm, REINFORCE | 8.39 | 10.54 (29.4) / 8.28 (16.6) | 10.57 (29.2) / 8.95 (18.1) | 10.66 (29.5) / 8.18 (16.5) |
 | IMU consistency (no labels), loss | 8.48 | 10.54 (29.1) / 8.52 (17.0) | 10.60 (29.0) / 9.14 (18.6) | 10.58 (29.2) / 8.35 (16.9) |
 | IMU consistency (no labels), REINFORCE | 8.49 | 10.54 (29.1) / 8.53 (17.0) | 10.60 (29.0) / 9.15 (18.6) | 10.60 (29.2) / 8.36 (16.9) |
+| IMU consistency on the selection participants' own unlabelled recordings, loss | 8.50 | 10.46 (28.9) / 8.42 (16.8) | 10.58 (28.9) / 9.14 (18.5) | 10.45 (28.8) / 8.34 (16.9) |
+| IMU consistency on the selection participants' own unlabelled recordings, REINFORCE | 8.48 | 10.51 (29.0) / 8.39 (16.8) | 10.65 (29.0) / 9.07 (18.4) | 10.52 (28.9) / 8.19 (16.6) |
 
 - −joint error: REINFORCE and the loss are the same within 0.07 cm everywhere, and both are within 0.15 cm of the
   control, i.e. at the noise floor. On the synthetic windows both gain 0.1 cm of joint error while the heading error gets
@@ -518,6 +526,10 @@ is the joint error on the synthetic validation windows (start 8.49 cm).
 - The label-free IMU score, tuned from the supervised policy: REINFORCE and the loss agree to 0.02 cm in every column, and
   neither improves on the control; on the IMUPoser recordings both are 0.1–0.2 cm behind it (8.52–8.53 against 8.33), which
   is the size of the noise floor. The supervised policy is already where this score can take a policy.
+- The same score on real, unlabelled recordings (the two selection participants' own, so the IMUPoser half of those two
+  rows is scored on recordings the policy was tuned on, with a different simulated corruption): again level, REINFORCE
+  against the loss within 0.07 cm except the sliding estimate on the IMUPoser recordings (8.19 against 8.34), and both
+  within 0.15 cm of the control. Tuning the estimator on the wearer's own recordings buys nothing measurable.
 
 **Against plain augmentation.** The supervised policy (20,000 steps) in front of each frozen specialist, and the
 calibration-free specialist with nothing in front of it, on the same corrupted recordings. Joint cm (SIP), DIP / IMUPoser
@@ -542,13 +554,6 @@ mount + shared heading 10.09 / 8.07 (heading arbitrary).
   model has learned to ignore the relative heading, so correcting it gives it no information.
 - The policy's estimate is as good as the true relative heading for every frozen model (within 0.15 cm on DIP, better by
   0.2–0.4 cm on the IMUPoser recordings, where it also absorbs the yaw part of the real mounting error).
-
-Still running: the tuned arms from the supervised policy (−joint error, the within-10 cm threshold and its smooth
-stand-in, the IMU score on synthetic windows and on the unlabelled recordings of the two selection participants; each
-as REINFORCE and as a loss where a gradient exists; lr 1e-5, 5,000 steps), the label rewards from scratch, second seeds
-of the mount-only and the calibration-free specialists, and the pose model itself tuned on uncalibrated input (the plain
-`lw_rp_h` generative model, 5,000 steps at lr 1e-5 on windows with mount, heading and drift removed: −joint error as
-REINFORCE and as a loss, the threshold by REINFORCE, its smooth stand-in as a loss, and continued likelihood training).
 
 ### The pose model itself tuned on uncalibrated input (−joint error pair completed; threshold pair, control and second seeds running)
 
