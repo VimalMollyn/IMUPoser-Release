@@ -340,6 +340,20 @@ plus one random heading shared by all devices (60 passes, best checkpoint at pas
 
 The fourth specialist on DIP, same five rows: 9.97, 9.96, 12.96, 12.94, 12.72 cm.
 
+Second seed of the calibration-free specialist (same recipe, best checkpoint at pass 43), joint cm (SIP), seed 1 / seed 2:
+
+| condition | DIP | IMUPoser selection | IMUPoser report |
+|---|---|---|---|
+| as recorded | 10.46 (27.9) / 10.34 (27.7) | 7.60 (15.2) / 7.86 (16.2) | 8.50 (17.4) / 8.37 (17.4) |
+| mount offset up to 30° | 10.52 (27.8) / 10.45 (27.7) | 7.99 (15.6) / 7.92 (16.2) | 8.90 (18.1) / 8.62 (17.9) |
+| heading arbitrary per device | 10.30 (27.8) / 10.32 (27.8) | 7.63 (15.5) / 7.85 (16.3) | 8.53 (17.6) / 8.45 (17.7) |
+| heading arbitrary + drift 1°/s | 10.36 (27.9) / 10.32 (27.8) | 7.53 (15.3) / 7.85 (16.2) | 8.54 (17.6) / 8.46 (17.7) |
+| mount + arbitrary heading + drift | 10.38 (27.9) / 10.34 (27.8) | 7.79 (15.5) / 7.92 (16.2) | 8.95 (18.3) / 8.73 (18.2) |
+
+The second seed is as flat across conditions as the first. Seed spread: at most 0.12 cm on DIP, 0.1–0.3 cm on the IMUPoser
+recordings (up to 1° of SIP on the selection participants), with no consistent direction. Differences between specialists
+below about 0.3 cm on the IMUPoser recordings are therefore not effects.
+
 - **Training with the calibration removed gives a model that does not need one.** The calibration-free specialist is flat
   across every condition (10.3–10.5 cm DIP, 8.5–9.0 cm IMUPoser), where the calibrated-trained one goes from 9.99 / 10.24
   to 16.05 / 15.45. No estimator, no search, no REINFORCE.
