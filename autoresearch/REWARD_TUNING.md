@@ -379,22 +379,66 @@ samples, a 12 × 12 grid. Joint cm (SIP); "true heading" restores the relative h
   selection recordings are worst at theirs (9.07 cm at 0°, 9.42 at −30°, 8.45–8.91 elsewhere). The IMU-tuned model is flat
   on the selection recordings (7.62–7.87 cm at every angle). Not followed up yet.
 
-### Calibration policy trained three ways (running)
+### Calibration policy trained three ways (from scratch: completed; tuned from the supervised policy: running)
 
-`scripts/2. Train/calib_policy.py`, `src/imuposer/models/calib_policy.py`. A small recurrent network reads a 5 s window of
-the uncalibrated sensors and outputs, per free device, a von Mises distribution over its heading correction; the corrected
-window goes to the frozen specialist. Drift needs no extra output: at test time the policy runs on sliding windows and
-the estimates are combined locally in time (`calib_search.py --methods est,esttrack`). Training corruption: arbitrary
-heading and 1°/s drift per device on the synthetic training windows. Arms: supervised on the injected heading (needs the
-injected error, so simulated miscalibration only); the pose reward or the label-free IMU-consistency score as an ordinary
-loss through the frozen model; the same rewards by REINFORCE (two sampled corrections, second as baseline); from scratch
-and, as in the paper, from the supervised policy at a small constant learning rate.
+`scripts/2. Train/calib_policy.py`, `src/imuposer/models/calib_policy.py`. A small recurrent network (2.8 M parameters)
+reads a 5 s window of the uncalibrated sensors and outputs, per free device, a von Mises distribution over its heading
+correction; the corrected window goes to the frozen specialist. Drift needs no extra output: at test time the policy runs
+on sliding windows and the estimates are combined, either into one heading per recording or into a heading that varies in
+time (kernel of 5 s; `calib_search.py --methods est,esttrack`). Training corruption: arbitrary heading and 1°/s drift per
+device on the synthetic training windows. Arms: supervised on the injected heading (needs the injected error, so simulated
+miscalibration only); the pose reward or the label-free IMU-consistency score as an ordinary loss through the frozen
+model; the same rewards by REINFORCE (two sampled corrections, second as baseline); from scratch and, as in the paper,
+from the supervised policy at a small constant learning rate.
 
-Started: supervised (after 1,000 of 20,000 steps, synthetic validation windows: no correction 12.69 cm, policy 8.93 cm, true
-heading 7.92 cm; median heading error 15°), label-free loss from scratch, label-free REINFORCE from scratch. Queued: a
-specialist trained with mount augmentation and a random shared heading, which is the right frozen model for a policy that
-can only recover relative headings; its result with true relative headings against the calibration-free specialist says
-whether an explicit heading estimate has any room over augmentation.
+Real recordings with the calibration removed, the calibrated-trained specialist frozen behind the policy; joint cm (SIP).
+DIP / IMUPoser selection participants (the report participants are held back until the tuned arms are in).
+
+| policy (from scratch) | needs | heading arbitrary, one estimate per recording | heading arbitrary + drift 1°/s, one estimate | heading arbitrary + drift 1°/s, sliding estimate |
+|---|---|---|---|---|
+| no correction | — | 14.60 (36.2) / 12.87 (27.6) | 14.59 (36.2) / 12.58 (27.0) | — |
+| true relative heading | — | 10.64 (28.4) / 8.64 (18.0) | 10.55 (28.3) / 8.61 (18.0) | — |
+| supervised, 20,000 steps | injected heading as label | 10.55 (29.4) / 8.24 (16.6) | 10.60 (29.2) / 8.93 (18.1) | 10.63 (29.4) / 8.07 (16.4) |
+| IMU consistency, REINFORCE, 10,000 steps | nothing | 10.64 (29.8) / 8.67 (17.3) | 10.83 (29.9) / 9.31 (19.0) | 10.73 (30.1) / 8.50 (17.2) |
+| IMU consistency, loss, 10,000 steps | nothing | 10.76 (30.1) / 8.58 (17.1) | 11.03 (30.2) / 9.11 (18.7) | 10.80 (30.1) / 8.43 (17.0) |
+| control for the tuned arms: supervised + 5,000 more supervised steps at lr 1e-5 | injected heading | 10.51 (29.2) / 8.33 (16.8) | 10.60 (29.1) / 9.02 (18.3) | 10.64 (29.3) / 8.26 (16.8) |
+
+On the synthetic validation windows (no correction 12.69 cm, true heading 7.92 cm): supervised 8.49 cm (median heading
+error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss 8.71 cm (18°).
+
+- **A policy trained with no heading labels at all removes the calibration**: both label-free arms bring the frozen,
+  calibrated-trained specialist from 14.60 / 12.87 cm back to its true-heading accuracy (10.64–10.76 / 8.58–8.67 against
+  10.64 / 8.64), on real recordings it never saw, from simulated motion only.
+- **Drift is handled by estimating on sliding windows**: with 1°/s per device, one heading per recording leaves 0.5–0.7 cm
+  on the IMUPoser recordings (9.11–9.31 against 8.61), the sliding estimate removes it (8.43–8.50; supervised 8.07).
+- **REINFORCE and the same score as a loss are level** (10.64 / 8.67 against 10.76 / 8.58; sliding with drift 10.73 / 8.50
+  against 10.80 / 8.43). The IMU score is differentiable through the frozen model, so the gradient is available and
+  REINFORCE has nothing to add; it is also not worse, which was not obvious for a policy trained from scratch from two
+  samples a step.
+- **The supervised policy is 0.2–0.4 cm better on the IMUPoser recordings** (8.24 against 8.58–8.67) and level on DIP. It
+  beats "true heading" there (8.24 against 8.64) for the reason given under the search: on these recordings the estimate
+  also absorbs the yaw part of the real mounting error.
+- Noise floor for what follows: continuing the supervised policy at the small learning rate moves the IMUPoser numbers by
+  0.1–0.2 cm (8.24 → 8.33, 8.07 → 8.26) and DIP by less than 0.05 cm.
+- The REINFORCE policy's concentration ran to the cap (κ ≈ 500, under 3° of sampling noise) within 3,000 steps, after
+  which its two samples are nearly the same correction. A rerun capped at κ = 30 is in progress (8.77 cm on the synthetic
+  windows at 4,000 steps, where the uncapped run had 8.91).
+- The supervised policy fits its training windows to 5° and the validation windows to 13° (median): it memorises the 46 h
+  of training motion. More varied training motion should help the estimator more than a different objective.
+
+**Against plain augmentation.** The same supervised policy (its 5,000-step checkpoint) in front of the mount-trained
+specialist, IMUPoser selection participants: heading arbitrary 7.79 cm (SIP 14.8) with one estimate and 7.78 (14.8)
+sliding, true relative heading 7.91 (15.9), no correction 12.01; with drift 7.80 (15.2) and 7.63 (14.7), true 7.90. The
+calibration-free specialist with nothing in front of it: 7.63 cm (15.5) and 7.53 (15.3). On DIP: policy + mount-trained
+10.24 (27.7) and with drift 10.20–10.30 (27.6–27.8); calibration-free specialist 10.30 and 10.44. So an explicit heading
+estimate and a model trained without calibration end up in the same place (within 0.2 cm, SIP within 0.7°, in favour of
+the estimator on SIP and of augmentation on joint error), which is also what ArmPoser and MOSAIC report.
+
+Still running: the tuned arms from the supervised policy (−joint error, the within-10 cm threshold and its smooth
+stand-in, the IMU score on synthetic windows and on the unlabelled recordings of the two selection participants; each
+as REINFORCE and as a loss where a gradient exists; lr 1e-5, 5,000 steps), the label rewards from scratch, and a
+specialist trained with mount augmentation and a random shared heading, which is the matching frozen model for a policy
+that can only recover relative headings.
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 
