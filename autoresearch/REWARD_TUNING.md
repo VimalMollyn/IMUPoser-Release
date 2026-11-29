@@ -43,7 +43,10 @@ and the one reward that worked taken to the campaign's own models. Every number 
    or on synthetic data only) and makes the eight report participants worse: **12.38 → 13.09°** in the one run made with
    the protocol fixed beforehand. Seven of those eight get worse, also with ground-truth mount offsets and with ideal
    sensor orientations. The loss ties the limbs to the sensors in the world frame, while the metric is relative to the
-   pelvis, which no sensor observes. Not adopted; the headline stays 11.79 / 12.38 / 12.25.
+   pelvis, which no sensor observes. A later check shows the selection gain was a constant turn of the predicted hips and
+   shoulders that happens to cancel an offset the two selection participants share; with each participant's own constant
+   removed the tuned model is no better on the selection split (+0.30°, within noise) and worse on the report split
+   (+0.42°). Not adopted; the headline stays 11.79 / 12.38 / 12.25.
 4. **Calibration and drift: yes, and REINFORCE is not what does it.** With the calibration removed (mount up to 30°, an
    arbitrary heading per device, 1°/s drift) the plain `lw_rp_h` model goes from 10.1 / 9.5 to 16.9 / 14.5 cm (DIP /
    selection participants). Five thousand small tuning steps on synthetic windows with the calibration removed make it
@@ -848,6 +851,29 @@ Error of single bones, relative to the pelvis as the metric measures it (untuned
   agreement itself was their larger error; the campaign's models start at a few degrees, and what is left is the pelvis.
   The earlier gains were also read on the same eight report participants, so they do not rest on the two selection
   participants.
+
+**The selection-split gain was a constant shift (added 29 Nov, 16:10 ET; `shift_kind.py`, `subject_bias.py` on saved
+predictions of L60 untuned and tuned 1,600 steps on synthetic data; uses the labels).** Tuning turns the predicted hip
+and shoulder orientations by the same constant on both splits (left hip −4° about the flexion axis, each shoulder about
+6°, right hip under 2°).
+
+| SIP ° | selection: untuned → tuned | report: untuned → tuned |
+|---|---|---|
+| as scored | 12.19 → 11.32 (−0.88) | 12.80 → 13.99 (+1.19) |
+| the untuned model with only that constant shift applied | 11.09 (−1.11) | 13.55 (+0.75) |
+| each participant's own constant offset removed from both | 9.73 → 10.03 (+0.30) | 10.44 → 10.87 (+0.42) |
+
+- The two selection participants share an offset between prediction and label that the report participants do not have
+  (left hip +6° / +5° about the flexion axis, left shoulder −7° / −5° about its third axis). The tuned model's shift
+  happens to cancel it: applying the shift alone to the untuned predictions gives more than the whole selection gain.
+- With every participant's own constant taken out, the tuned model is no better on the selection split (+0.30, 14 of 33
+  recordings better, 95 % interval −0.10 to +0.71) and worse on the report split (+0.42, 37 of 134 better, interval
+  +0.23 to +0.63). So apart from a constant that suits two people, the fine-tune does not improve the motion estimate;
+  the "three of ten people gain" above is the same constant suiting P1, P2 and P10 (P10 with its own constant removed:
+  +0.27).
+- **I should have run this check before spending the report run.** It is the filter adopted on 27 November for
+  test-time settings (heading and acceleration-scale shifts failed it the same way), I did not apply it to a fine-tune,
+  and it would have said "do not run" from selection-split data alone. The pre-registered run gave the same verdict.
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 
