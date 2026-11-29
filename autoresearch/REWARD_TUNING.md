@@ -22,6 +22,9 @@ and the one reward that worked taken to the campaign's own models. Every number 
      thresholded reward is summed exactly over the mixture's components and used as a loss on the mixture weights
      (9.89 / 9.33 cm): what matters is training a discrete choice against a reward that has no gradient, and REINFORCE is
      one way of doing that.
+   - That advantage is specific to the generative pose model on calibrated input. When the same model is tuned on
+     uncalibrated input the thresholded reward by REINFORCE is 0.6–0.9 cm behind its stand-in on DIP, and for the heading
+     estimator trained from scratch it is 0.1–0.5 cm behind.
    - IMU consistency: the loss is the better form on every model (generative 9.74 / 8.91 against 10.60 / 9.21 cm;
      regressor 9.54 / 8.89 against 10.14 / 9.23).
    - The all-combination model gives the same ordering at one device (−joint error 0.33 / 0.22 cm ahead by REINFORCE,
@@ -43,7 +46,9 @@ and the one reward that worked taken to the campaign's own models. Every number 
 4. **Calibration and drift: yes, and REINFORCE is not what does it.** With the calibration removed (mount up to 30°, an
    arbitrary heading per device, 1°/s drift) the plain `lw_rp_h` model goes from 10.1 / 9.5 to 16.9 / 14.5 cm (DIP /
    selection participants). Five thousand small tuning steps on synthetic windows with the calibration removed make it
-   flat across all of that (9.4–10.1 / 7.4–7.7 cm), by REINFORCE and by the loss equally (three seeds each). A heading
+   flat across all of that (9.4–10.1 / 7.4–7.7 cm), by REINFORCE and by the loss equally (three seeds each); continued
+   likelihood training on the same windows is flat too, at a worse level (10.2–10.7 / 8.7–9.1 cm), so it is the input
+   that removes the need for calibration and the pose reward that sets the accuracy. A heading
    estimator in front of the frozen model, trained with no heading labels on the IMU score, recovers the true-heading
    accuracy in either form, and estimating on sliding windows takes care of 1°/s drift; tuning the estimator with any
    reward changes nothing beyond noise. A model trained with the same corruption from scratch ends in the same place on
@@ -208,9 +213,8 @@ Completed (every number above): all rows of both result tables, the mean read-ou
 three IMU variants, the controls, the held-out synthetic numbers. One seed each except the five rows of the seed table.
 
 The single-combination study (Results 3), the calibration sections and the section on the campaign's own models are
-complete as well, with one exception: in the last calibration table (the pose model tuned on uncalibrated input) the
-−joint error pair has three seeds, and the thresholded pair and the likelihood control are finished on the recordings
-as recorded only; their stress test is running.
+complete as well. Seeds: three for the −joint error and threshold pairs of Results 3 and for the −joint error pair on
+uncalibrated input, two for the specialists and the likelihood control of Results 3, one for everything else.
 
 Not reached:
 - the physics tracking reward (stretch goal). What is missing for it: these models output joint rotations only, with no
@@ -343,7 +347,7 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
 - The best `lw_rp_h` regressor so far uses no labels from the wearers it is scored on: the IMU-consistency loss run on the
   unlabelled sensor recordings of the two selection participants gives 9.45 / 8.71 cm (untuned 9.99 / 10.24).
 
-## Calibration and drift (question of 28 Nov, in progress)
+## Calibration and drift (question of 28 Nov, completed)
 
 Question: can REINFORCE remove the need for an initial calibration and for drift correction? Papers pointed to: ArmPoser
 (arXiv 2609.08806; one smartwatch, calibration-free purely by augmentation: random heading, ±40° mount perturbation,
@@ -611,7 +615,7 @@ mount + shared heading 10.09 / 8.07 (heading arbitrary).
 - The policy's estimate is as good as the true relative heading for every frozen model (within 0.15 cm on DIP, better by
   0.2–0.4 cm on the IMUPoser recordings, where it also absorbs the yaw part of the real mounting error).
 
-### The pose model itself tuned on uncalibrated input (−joint error pair: three seeds, completed; threshold pair and control: stress test running)
+### The pose model itself tuned on uncalibrated input (completed)
 
 The most literal version of the question: take the `lw_rp_h` generative model that was trained on calibrated input and
 tune it the paper's way (lr 1e-5, 5,000 steps, input dropout 0.2) on the synthetic training windows with the calibration
@@ -638,9 +642,18 @@ Three seeds of each arm, mean with the range over seeds in brackets, joint cm, D
 | mount + arbitrary heading + drift | 9.94 (9.91–10.00) / 7.61 (7.58–7.64) | 10.04 (9.98–10.09) / 7.66 (7.64–7.69) |
 | IMUPoser report participants, as recorded | 8.05 (8.02–8.07) | 7.98 (7.95–8.02) |
 
-The other arms on the recordings as recorded (DIP / report participants; their stress test is still running): joints
-within 10 cm by REINFORCE 10.21 / 8.01 cm; continued likelihood training on the same uncalibrated windows 10.20 / 9.44 cm
-(9.95 / 8.77 at 2,000 steps, jitter 1.2–1.4 against 0.2–0.4 for the reward arms).
+The other three arms (one seed each), joint cm (SIP), DIP / IMUPoser selection participants:
+
+| condition | joints within 10 cm by REINFORCE | its smooth stand-in exp(−error) as a loss | control: continued likelihood training on the same windows |
+|---|---|---|---|
+| as recorded | 10.21 (27.8) / 7.63 (15.5) | 9.46 (28.2) / 7.51 (15.3) | 10.20 (27.9) / 9.13 (18.5) |
+| heading arbitrary per device | 10.39 (28.0) / 8.00 (16.6) | 9.81 (29.0) / 7.66 (15.7) | 10.41 (28.8) / 8.99 (18.4) |
+| heading arbitrary + drift 1°/s | 10.40 (28.2) / 7.98 (16.4) | 9.66 (28.9) / 7.61 (15.5) | 10.37 (28.5) / 8.94 (18.3) |
+| mount + arbitrary heading + drift | 10.80 (29.1) / 8.09 (16.7) | 9.92 (29.1) / 7.64 (15.6) | 10.73 (29.1) / 8.73 (17.7) |
+| IMUPoser report participants, as recorded | 8.01 (16.7) | 7.97 (16.1) | 9.44 (19.3) |
+
+The control's jitter is 0.95–1.4 against 0.2–0.4 for the reward arms; at 2,000 steps it was at 9.95 / 8.77 cm (DIP / report
+participants, as recorded).
 
 On the synthetic validation windows with the calibration removed: 14.91 cm untuned; the loss 8.83 after 1,000 steps and 8.67
 after 5,000; REINFORCE 8.79 after 3,000 and 8.65 after 5,000. At 2,000 steps on the real recordings both are 0.1–0.25 cm
@@ -653,10 +666,15 @@ behind their final values (heading arbitrary: loss 9.76 / 7.78, REINFORCE 9.79 /
   recordings in every row, with no consistent sign in joint error. REINFORCE's output is steadier (jitter 0.19–0.25 against
   0.35–0.38) and its DIP angle error is 0.3–0.8° lower; the loss gets most of the way sooner. Over three seeds each the
   means differ by at most 0.12 cm and the sign changes from row to row, with seed ranges of the same size: a tie.
-- **Exposure to uncalibrated windows alone does less than the reward**: continuing likelihood training on the same
-  windows brings the report participants, as recorded, from 10.42 to 8.77 cm at 2,000 steps and back to 9.44 at 5,000,
-  against 8.0 for the reward arms, with three to five times their jitter. Whether it is as flat under the corruptions
-  is what the running stress test will show.
+- **What removes the need for calibration is seeing uncalibrated input, whatever the objective.** Continued likelihood
+  training on the same windows is flat across the conditions too (10.2–10.7 cm DIP, 8.7–9.1 cm IMUPoser, against
+  15.3–16.9 / 13.8–14.5 untuned). The pose reward then decides the level: the −joint error arms are 0.65–0.8 cm better on
+  DIP and 1.1–1.7 cm better on the IMUPoser recordings than that control, with far less jitter (0.2–0.4 against 0.95–1.4).
+- **Here the thresholded reward by REINFORCE loses to its smooth stand-in as a loss**: 0.6–0.9 cm behind on DIP in every
+  condition and 0.1–0.45 cm behind on the selection participants (level on the report participants as recorded, 8.01
+  against 7.97). The stand-in lands where the −joint error loss does. My reading: the threshold's advantage on
+  calibrated input (Results 3) was about committing to one mixture component; with the calibration removed, most of what
+  there is to learn is where the components should be, and that is what a gradient gives.
 - **Either is better than the model trained that way from scratch on DIP** (9.66–9.68 against 10.30–10.32 with arbitrary
   headings) and level with it on the IMUPoser recordings: starting from the calibrated model keeps what that model was
   better at.
