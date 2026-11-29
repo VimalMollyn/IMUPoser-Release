@@ -591,7 +591,7 @@ behind their final values (heading arbitrary: loss 9.76 / 7.78, REINFORCE 9.79 /
   the way the pose error is fed back (loss or REINFORCE) makes no difference to it.
 - Predicted motion falls to 0.5–0.6 of the labelled joint speed, as in the other tuned arms.
 
-## IMU consistency on the campaign's own models (selection split completed; report split: protocol fixed below, run next)
+## IMU consistency on the campaign's own models (completed: gains on the two selection participants, worse on the eight report participants; not adopted)
 
 The campaign's models are transformers for watch on each wrist + phone in the right pocket (`lw_rw_rp`, 25 fps): a small
 control (S20, 3.3 M parameters) and the headline ensemble H5 = three regressors (L60 and L120, 25.6 M each; XL, 57.5 M) and
@@ -601,7 +601,8 @@ own dropout left on. Tuning data: unlabelled real recordings (`--real_files`, 12
 the synthetic training set of this study (the 17 original AMASS sets, no real data; `tools/ci_syn.sh`). Scored like the
 campaign's headline: SIP in degrees (also MPJRE, joint cm, mesh cm) on the two selection participants (33 recordings,
 22,243 frames), inputs with MountNet v2's per-participant mount correction unless a row says "as recorded". Nothing in
-this section was chosen on the report participants.
+this section was chosen on the report participants; they were scored once, at the end, with the protocol written down
+beforehand, and **they reverse the result**: read the selection-participant tables below with that in mind.
 
 **L60 alone, selection participants.**
 
@@ -649,15 +650,15 @@ on the report participants in that first probe and were worse there (14.09 → 1
 is why the larger models were then studied on the selection participants only. Writing the measured sensor orientations
 straight into the output is worse (+0.14); 300 iterations of fitting the pose to the sensors gain 0.11.
 
-- **The loss helps the campaign's models, and by more than anything tried since the mount correction**: L60 12.19 → 11.3,
-  the ensemble 11.79 → 11.1–11.3 on the selection participants. My expectation in the first version of the short answer
-  (little to gain, since these models already agree with their sensors to a few degrees) was wrong.
-- **It is not an adaptation to the wearer.** The model tuned on the other participant, on half of the recordings, or on
-  synthetic data with no real recording at all gains as much as the model tuned on the recordings it is scored on
-  (11.22–11.33 against 11.28). So nothing has to be done per wearer or at test time: it is a change to the model, made once.
-- **It needs calibrated input.** On the recordings as recorded the same checkpoints are worse than the untuned model
-  (13.04 → 13.95). The tuned model takes a sensor's orientation to be its bone's orientation; that is right after
-  MountNet's correction and wrong by 15–25° before it.
+On the selection participants:
+
+- **The loss improves every member and the ensemble**: L60 12.19 → 11.3, the ensemble 11.79 → 11.1–11.3.
+- **The effect is not an adaptation to the wearer or to the recordings.** The model tuned on the other participant, on
+  half of the recordings, or on synthetic data with no real recording at all gains as much as the model tuned on the
+  recordings it is scored on (11.22–11.33 against 11.28). It is a change to the model.
+- **It depends on the input calibration.** On the recordings as recorded the same checkpoints are worse than the untuned
+  model (13.04 → 13.95). The tuned model takes a sensor's orientation to be its bone's orientation; that is wrong by
+  15–25° before MountNet's correction.
 - **Reward up, accuracy down, on synthetic data only.** On held-out synthetic windows the tuned L60 gets worse while it
   gets better on real recordings (synthetic SIP 15.41 → 16.14 at 1,600 steps and 17.41 at 3,200; sensor mismatch 8.9° → 2.2°).
   Adding the supervised term repairs the synthetic side (14.59) and removes most of the real gain (12.06). So agreement with
@@ -671,10 +672,34 @@ straight into the output is worse (+0.14); 300 iterations of fitting the pose to
 - The gain needs the whole network: the input projection alone does nothing, the output head alone does harm.
 - The two tuning seeds agree to the second decimal, as on the study's models.
 
-**Protocol for the report participants, fixed here before anything is scored on them.** Primary: H5 with its three
-regressors tuned for 2,400 steps on the synthetic training set (the checkpoints of the table above), flow models
+**Protocol for the report participants, fixed before anything was scored on them** (commit b20b7fd). Primary: H5 with
+its three regressors tuned for 2,400 steps on the synthetic training set (the checkpoints of the table above), flow models
 untouched, MountNet v2-corrected inputs. Reported next to it, whatever they show: the same at 1,600 and 3,200 steps, and
 the ensemble whose regressors were tuned on the selection participants' unlabelled recordings (2,400 steps). One run.
+
+**Report participants (eight people, 134 recordings, 81,478 frames), that one run.**
+
+| report participants, MountNet v2-corrected inputs | SIP ° | MPJRE ° | joint cm | mesh cm |
+|---|---|---|---|---|
+| H5 untuned (the headline; reproduced in this run) | 12.38 | 14.08 | 6.12 | 7.16 |
+| **primary: H5, regressors tuned on synthetic data, 2,400 steps** | **13.09** | 14.57 | 6.33 | 7.43 |
+| same, 1,600 steps | 12.93 | 14.52 | 6.27 | 7.37 |
+| same, 3,200 steps | 13.25 | 14.64 | 6.40 | 7.50 |
+| H5, regressors tuned on the selection participants' recordings, 2,400 steps | 12.94 | 14.53 | 6.31 | 7.40 |
+| the three regressors, untuned | 12.70 | 14.32 | 6.23 | 7.27 |
+| the three regressors, tuned on synthetic data, 2,400 steps | 14.57 | 15.15 | 6.76 | 7.85 |
+| L60 untuned | 12.80 | 14.45 | 6.28 | 7.30 |
+| L60 tuned on synthetic data, 1,600 / 2,400 steps | 13.99 / 14.59 | 15.08 / 15.31 | 6.61 / 6.84 | 7.68 / 7.92 |
+
+- **Negative on the people it was not selected on.** The ensemble gets worse by 0.55–0.87° (12.38 → 12.93–13.25), L60 alone by
+  1.2–1.8°, in every metric, and more with more steps. The same change improved the two selection participants by 0.5–0.9°.
+  The campaign's headline stays 11.79 / 12.38 / 12.25 (selection / report / all).
+- **Two participants were not enough to select this.** The gain on them was large against every noise estimate I had
+  (two tuning seeds identical, three members, three sources of tuning data), and it held when one participant was tuned on
+  the other; it still did not carry to the other eight. The small control's first probe had shown the same split
+  (selection 12.20 → 11.84, report 14.09 → 14.63) and I gave it too little weight because that model then degraded quickly.
+- Tuning on real recordings of other wearers instead of synthetic data makes no difference on the report participants
+  either (12.94 against 12.93–13.09).
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 

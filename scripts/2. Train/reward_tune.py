@@ -205,6 +205,7 @@ def main():
     ap.add_argument("--train_combo", default="", help="one device combination (e.g. lw_rp_h): tune and validate on it only (for a model trained for that combination)")
     ap.add_argument("--opt", default="adam", choices=["adam", "sgd"], help="sgd: plain (momentum) SGD -- steps proportional to the gradient instead of Adam's equal-size step for every weight")
     ap.add_argument("--sup", type=float, default=0.0, help="regressor on the labelled training set: add this weight times the ordinary supervised loss (as --mode base) to the reward term")
+    ap.add_argument("--flow_grad", type=int, default=2, help="campaign flow member: number of final sampling steps the gradient is kept through (of GEN_STEPS, 8)")
     ap.add_argument("--momentum", type=float, default=0.0); ap.add_argument("--only", default="", help="train only parameters whose name contains one of these comma-separated strings (e.g. net.inp)")
     ap.add_argument("--save_at", default=""); ap.add_argument("--val_batches", type=int, default=24); ap.add_argument("--sigma_batches", type=int, default=40); ap.add_argument("--device", default="0")
     a = ap.parse_args()
@@ -219,10 +220,11 @@ def main():
         model, gck = load_gen(a.ckpt); model = model.to(dev); model.train(); model.dropout.p = a.dropout
     else:
         sd = torch.load(a.ckpt, map_location="cpu", weights_only=False)["state_dict"]
-        if "gen_kind" not in sd and any(k.startswith("net.enc.") for k in sd):       # a campaign transformer regressor: size read off the weights, as offline_fit.py does
-            config.model = "TransformerIMUPoser"; os.environ["TF_DMODEL"] = str(sd["net.inp.weight"].shape[0])
+        flow = "gen_kind" in sd and int(sd["gen_kind"]) == 1                          # a campaign flow-matching member (GenIMUPoser.FlowIMUPoser)
+        if flow or ("gen_kind" not in sd and any(k.startswith("net.enc.") for k in sd)):   # a campaign transformer: size read off the weights, as offline_fit.py does
+            config.model = "FlowIMUPoser" if flow else "TransformerIMUPoser"; os.environ["TF_DMODEL"] = str(sd["net.inp.weight"].shape[0])
             os.environ["TF_LAYERS"] = str(len({k.split(".")[3] for k in sd if k.startswith("net.enc.layers.")})); os.environ["TF_FF"] = str(sd["net.enc.layers.0.linear1.weight"].shape[0])
-            print(f"[reward_tune] campaign transformer: d_model {os.environ['TF_DMODEL']}, {os.environ['TF_LAYERS']} layers, feed-forward {os.environ['TF_FF']}", flush=True)
+            print(f"[reward_tune] campaign {'flow model' if flow else 'transformer'}: d_model {os.environ['TF_DMODEL']}, {os.environ['TF_LAYERS']} layers, feed-forward {os.environ['TF_FF']}", flush=True)
         model = get_model(config)
         inc = model.load_state_dict(sd, strict=False); assert not [k for k in inc.missing_keys if "dip_model" in k or k.startswith("net.")], inc
         model = model.to(dev); model.train()
@@ -236,9 +238,17 @@ def main():
         for L in lens: out_.append(v[s0:s0 + L]); s0 += L
         return out_
 
+    def flow_sample(mdl, x, lens):                    # campaign flow member while tuning: its Euler sample from fresh noise, with the
+        B, T, _ = x.shape; pad = mdl._pad_mask(lens, T, x.device); steps = int(os.environ.get("GEN_STEPS", "8"))   # gradient kept through the last --flow_grad steps
+        y = torch.randn(B, T, mdl.n_pose_output, device=x.device); ts = torch.linspace(0.0, 1.0, steps + 1).tolist()
+        for i in range(steps):
+            with torch.set_grad_enabled(i >= steps - a.flow_grad): y = mdl._sample_step(y, x, ts[i], ts[i + 1], pad, 1.0)
+        return mdl._denorm(y).masked_fill(pad.unsqueeze(-1), 0.0)
+
     def greedy(mdl, x, lens):                         # deterministic output on the valid frames (N,144) [+ the mixture]
         if gen:
             o = mdl(x, lens); return mdl.decode(o, a.decode), o
+        if getattr(mdl, "generative", False) and mdl.training and torch.is_grad_enabled(): return flat(flow_sample(mdl, x, lens)[:, :, :144], lens), None
         return flat(mdl(x, lens)[:, :, :144], lens), None
     predict = lambda x, lens: split(greedy(model, x, lens)[0], lens)
     dm = get_datamodule(config); dm.setup(); dm.train_dataset.augment = False
