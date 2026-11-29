@@ -282,7 +282,7 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
   the gains come from the reward.
 - The IMU-consistency loss is reproducible to the second decimal across seeds (9.74 / 8.91 twice): with no sampling the
   only randomness is the batch order.
-- On real unlabelled recordings the IMU-consistency loss needs early stopping on the generative model: on the 70 windows of
+- On real unlabelled recordings the IMU-consistency loss needs early stopping on the generative model: on the 89 windows of
   the two selection participants it is at 9.77 / 8.93 cm after 2,000 steps and back up to 10.27 / 9.11 after 5,000, with
   the sensor mismatch on other people's recordings rising again (6.9° → 9.5°): it starts to fit those two wearers.
 - Every REINFORCE arm also lowers the predicted motion (0.67 → 0.57–0.62 of the labelled joint speed) and the jitter.
