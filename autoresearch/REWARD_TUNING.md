@@ -536,6 +536,26 @@ error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss
 - The supervised policy fits its training windows to 5° and the validation windows to 13° (median): it memorises the 46 h
   of training motion. More varied training motion should help the estimator more than a different objective.
 
+**The same policies on the IMUPoser report participants** (scored once, after every estimator arm above was finished;
+the plain specialist behind them scores 10.24 cm on these recordings as recorded):
+
+| policy (from scratch) | heading arbitrary, one estimate per recording | heading arbitrary + drift 1°/s, one estimate | heading arbitrary + drift 1°/s, sliding estimate |
+|---|---|---|---|
+| no correction | 14.77 (32.2) | 14.66 (31.9) | — |
+| true relative heading | 10.19 (20.3) | 10.07 (20.1) | — |
+| supervised | 9.97 (20.1) | 10.38 (20.7) | 9.89 (19.9) |
+| IMU consistency, REINFORCE | 10.04 (20.0) | 10.32 (20.5) | 10.05 (20.0) |
+| IMU consistency, loss | 10.05 (20.1) | 10.29 (20.6) | 10.05 (20.0) |
+| −joint error, REINFORCE | 9.80 (19.7) | 10.24 (20.4) | 9.82 (19.6) |
+| −joint error, loss | 9.77 (19.5) | 10.16 (20.2) | 9.86 (19.5) |
+
+- The conclusions hold on the eight people nothing was chosen on: the two label-free policies bring the frozen model from
+  14.8 cm back to the true-heading level (10.04–10.05 against 10.19) and to the level of the calibrated recordings
+  (10.24); REINFORCE and the loss differ by at most 0.08 cm in any cell; the sliding estimate removes what drift costs a
+  single estimate (10.3 → 10.05).
+- Here the supervised policy is only 0.1 cm ahead of the label-free ones, and the policies trained on the pose error are
+  the best by 0.2 cm.
+
 **Tuned from the supervised policy** (the paper's recipe: lr 1e-5, 5,000 steps, start = the supervised policy; all
 arms completed). Same three conditions, joint cm (SIP), DIP / IMUPoser selection participants; "synthetic"
 is the joint error on the synthetic validation windows (start 8.49 cm).
@@ -719,8 +739,8 @@ On the selection participants:
 - **Reward up, accuracy down, on synthetic data only.** On held-out synthetic windows the tuned L60 gets worse while it
   gets better on real recordings (synthetic SIP 15.41 → 16.14 at 1,600 steps and 17.41 at 3,200; sensor mismatch 8.9° → 2.2°).
   Adding the supervised term repairs the synthetic side (14.59) and removes most of the real gain (12.06). So agreement with
-  the sensors is not the whole explanation; what else the unconstrained loss changes (the output also gets steadier,
-  jitter 0.56 → 0.50) I have not pinned down.
+  the sensors is not the whole explanation; the diagnostics further down point to the part the loss leaves free, the
+  pelvis.
 - The plain supervised fine-tune on the same clean synthetic data explains 0.2° of the 0.9° in SIP, and all of the gain
   in MPJRE (13.56 → 13.12).
 - The first hundred steps make things worse (12.44 at 100 steps) before the gain arrives, at every learning rate, so a
