@@ -430,7 +430,8 @@ error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss
 specialist, IMUPoser selection participants: heading arbitrary 7.79 cm (SIP 14.8) with one estimate and 7.78 (14.8)
 sliding, true relative heading 7.91 (15.9), no correction 12.01; with drift 7.80 (15.2) and 7.63 (14.7), true 7.90. The
 calibration-free specialist with nothing in front of it: 7.63 cm (15.5) and 7.53 (15.3). On DIP: policy + mount-trained
-10.24 (27.7) and with drift 10.20–10.30 (27.6–27.8); calibration-free specialist 10.30 and 10.44. So an explicit heading
+10.24 (27.7) and with drift 10.20–10.30 (27.6–27.8); calibration-free specialist 10.30 and, in the drift conditions of
+the stress test, 10.38–10.44. So an explicit heading
 estimate and a model trained without calibration end up in the same place (within 0.2 cm, SIP within 0.7°, in favour of
 the estimator on SIP and of augmentation on joint error), which is also what ArmPoser and MOSAIC report.
 
