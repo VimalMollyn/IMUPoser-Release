@@ -216,20 +216,27 @@ tuned on it). Everything below is read at `lw_rp_h` only; joint error in cm, DIP
 - The tuning arms run on the model built on the regressor; the REINFORCE-vs-loss pairs are repeated on the
   random-initialisation model as a second base.
 
-### Tuning arms (first results; more seeds and the generative −joint error and IMU pairs still running)
+### Tuning arms (three seeds of the threshold pair done; seeds of the −joint error pair and three IMU arms still running)
 
 Same settings as the all-combination study (lr 1e-5 and 5,000 steps for the generative model, lr 1e-6 for the
-regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only. One seed each so far.
+regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only. One seed unless a row says otherwise.
 
 | run (5,000 steps) | DIP joint cm | DIP SIP | IMUPoser joint cm | IMUPoser SIP | jitter | motion |
 |---|---|---|---|---|---|---|
 | **generative, built on the regressor** — untuned | 10.09 | 28.0 | 10.42 | 21.6 | 0.80 | 0.67 |
 | control: continue likelihood training | 10.13 | 27.9 | 10.45 | 21.7 | 0.83 | 0.67 |
 | 2a joints within 10 cm, REINFORCE | 9.92 | 28.2 | 9.32 | 19.2 | 0.29 | 0.62 |
+| same, seeds 2 and 3 | 9.98, 9.86 | 28.0, 27.7 | 9.45, 9.46 | 19.9, 19.6 | 0.29, 0.30 | 0.64, 0.64 |
 | 2 smooth stand-in exp(−error), loss | 10.45 | 28.7 | 10.17 | 20.7 | 0.55 | 0.70 |
+| same, seeds 2 and 3 | 10.47, 10.43 | 28.8, 28.6 | 10.16, 10.11 | 20.7, 20.5 | 0.55, 0.55 | 0.70, 0.70 |
+| 2a joints within 10 cm, REINFORCE, only the mixture weights trained | 9.66 | 27.2 | 9.17 | 18.7 | 0.31 | 0.58 |
+| 2b threshold blended with exp(−error) (TAIHRI), REINFORCE | 9.97 | 27.7 | 9.93 | 20.3 | 0.36 | 0.66 |
 | 1 −joint error, REINFORCE | 9.94 | 28.1 | 9.96 | 20.4 | 0.34 | 0.65 |
 | 1 −joint error, loss | 10.42 | 28.6 | 10.17 | 20.6 | 0.55 | 0.69 |
 | 1 −joint error, exponentiated loss | 10.29 | 28.1 | 10.20 | 20.7 | 0.40 | 0.68 |
+| 3 IMU consistency, REINFORCE | 10.60 | 26.8 | 9.21 | 19.4 | 0.24 | 0.52 |
+| 3 IMU consistency, loss | 9.74 | 27.1 | 8.91 | 18.5 | 0.44 | 0.56 |
+| 3 IMU consistency, loss, on the unlabelled DIP training recordings | 9.68 | 27.3 | 9.00 | 19.0 | 0.61 | 0.65 |
 | **generative, from random initialisation** — untuned | 10.13 | 27.7 | 10.36 | 21.4 | 1.10 | 0.66 |
 | 2a joints within 10 cm, REINFORCE | 9.52 | 27.0 | 9.12 | 18.7 | 0.36 | 0.57 |
 | 2 smooth stand-in exp(−error), loss | 9.57 | 26.7 | 9.84 | 20.2 | 0.75 | 0.68 |
@@ -247,6 +254,14 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
   models**: by 0.85 cm (generative), 0.72 cm (second generative base) and 0.62 cm (regressor). On DIP the two are level
   on two of the three models (the first generative base swings by 0.35 cm between two checkpoints of one run there, so
   DIP differences below that are noise at a single combination).
+- **The gap holds over three seeds on the generative model**: REINFORCE 9.92 / 9.41 cm on average (DIP / IMUPoser; seeds
+  within 0.12 / 0.14 cm of each other), the loss 10.45 / 10.15 cm (seeds within 0.04 / 0.06 cm). REINFORCE ahead by
+  0.53 cm on DIP and 0.74 cm on the IMUPoser recordings, about ten times the seed spread.
+- **Training only the mixture weights by REINFORCE is at least as good as training everything** (9.66 / 9.17 against
+  9.92 / 9.32 cm). The gain of REINFORCE on the generative model is choosing which component to commit to, not moving
+  the components; the matching loss arm restricted to the mixture weights is still running.
+- **Blending the threshold with exp(−error) loses the threshold's advantage**: 9.97 / 9.93 cm, the same as −joint error
+  by REINFORCE (9.94 / 9.96) and 0.6 cm behind the plain threshold on the IMUPoser recordings.
 - **Unlike on the all-combination regressor, label rewards now move the regressor** (within 10 cm: 10.22 → 9.34 cm on
   the IMUPoser recordings against its plain fine-tune control).
 - Continuing likelihood training changes nothing (10.13 / 10.45 against 10.09 / 10.42), so the gains come from the reward.
@@ -256,7 +271,9 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
 - The "sensor mismatch" of the label-reward arms rises (7° → 10°, 21° on the second base). The label rewards ignore the
   root orientation, which that number includes, so it is free to wander; it is not a sign of worse limb poses.
 - IMU consistency: the loss form is ahead of REINFORCE on the regressor here (8.89 vs 9.23 cm, and DIP 9.54 vs 10.14), as
-  in the all-combination regressor table.
+  in the all-combination regressor table, and on the generative model too (8.91 vs 9.21 cm, DIP 9.74 vs 10.60; at 2,000
+  steps 8.84 / 9.66 vs 8.93 / 10.17). With no labels it gives the largest gain of any reward on the IMUPoser recordings
+  (10.42 → 8.91 cm) and lowers the DIP error as well; REINFORCE on the same score drifts upward on DIP as it trains.
 - −joint error on the regressor: REINFORCE 9.76 / 9.77 cm, the same term as a loss 9.82 / 9.99 cm. Level on DIP, REINFORCE
   0.22 cm ahead on the IMUPoser recordings; the loss arm is no better at 2,000 steps (9.80 / 10.03).
 - −joint error on the generative model: REINFORCE 9.94 / 9.96 cm, the same term as a loss 10.42 / 10.17 cm (at 2,000 steps
