@@ -630,8 +630,10 @@ behind their final values (heading arbitrary: loss 9.76 / 7.78, REINFORCE 9.79 /
   recordings in every row, with no consistent sign in joint error. REINFORCE's output is steadier (jitter 0.19–0.25 against
   0.35–0.38) and its DIP angle error is 0.3–0.8° lower; the loss gets most of the way sooner. Over three seeds each the
   means differ by at most 0.12 cm and the sign changes from row to row, with seed ranges of the same size: a tie.
-- **The reward is needed, the estimator is not**: continuing likelihood training on the same uncalibrated windows gets
-  the report participants to 9.44 cm, the reward arms to 8.0 (as recorded), and its output is five times as jittery.
+- **Exposure to uncalibrated windows alone does less than the reward**: continuing likelihood training on the same
+  windows brings the report participants, as recorded, from 10.42 to 8.77 cm at 2,000 steps and back to 9.44 at 5,000,
+  against 8.0 for the reward arms, with three to five times their jitter. Whether it is as flat under the corruptions
+  is what the running stress test will show.
 - **Either is better than the model trained that way from scratch on DIP** (9.66–9.68 against 10.30–10.32 with arbitrary
   headings) and level with it on the IMUPoser recordings: starting from the calibrated model keeps what that model was
   better at.
