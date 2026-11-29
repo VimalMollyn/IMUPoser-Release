@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-27, 21:00 ET",
+ "updated": "2026-11-29, 04:40 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.38°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
@@ -356,29 +356,29 @@
   {
    "tag": "mountnet_v6",
    "what": "Larger estimator (26 million parameters, 100,000 steps)",
-   "status": "stopped",
+   "status": "running",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "stopped at 6,500 of 100,000 steps to free a GPU for the reward-tuning study"
+   "note": "restarted from the beginning on 29 November (it had been stopped to free a GPU for the reward-tuning study); scored on the selection participants only when done"
   },
   {
    "tag": "mountnet_v2_s2",
    "what": "Exact repeat of the current estimator with another random seed, to measure how much one training run varies",
-   "status": "stopped",
+   "status": "running",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "stopped at 28,000 of 60,000 steps to free a GPU for the Embody 3D screens"
+   "note": "restarted from the beginning on 29 November (it had been stopped to free a GPU for the reward-tuning study); scored on the selection participants only when done"
   },
   {
    "tag": "mountnet_v7",
    "what": "Same estimator trained on control data plus RoMo (video-estimated motion with far more varied activities), about half and half",
-   "status": "stopped",
+   "status": "running",
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "stopped at 34,500 of 60,000 steps to free a GPU for the Embody 3D screens"
+   "note": "restarted from the beginning on 29 November (it had been stopped to free a GPU for the reward-tuning study); scored on the selection participants only when done"
   }
  ]
 }

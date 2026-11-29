@@ -616,6 +616,7 @@ beforehand, and **they reverse the result**: read the selection-participant tabl
 | same, second tuning seed | 11.32 | 13.18 | 5.58 | 6.65 |
 | control: ordinary supervised fine-tune on the same synthetic data, 1,600 steps | 11.99 | 13.12 | 5.90 | 7.03 |
 | consistency + the supervised term at about equal weight, synthetic data, 3,200 steps | 12.06 | 13.23 | 5.81 | 6.94 |
+| same with the supervised term at a tenth of that weight, 2,400 steps | 11.69 | 13.13 | 5.65 | 6.75 |
 
 Over the steps (SIP): on the real recordings 12.44 / 12.10 / 11.56 / 11.33 / 11.28 / 11.38 / 11.55 after 100 / 400 / 800 /
 1,200 / 1,600 / 2,400 / 3,200; on synthetic data 11.95 / 11.57 / 11.32 / 11.46 / 11.70 after 400 / 800 / 1,600 / 2,400 / 3,200.
@@ -700,6 +701,58 @@ the ensemble whose regressors were tuned on the selection participants' unlabell
   (selection 12.20 → 11.84, report 14.09 → 14.63) and I gave it too little weight because that model then degraded quickly.
 - Tuning on real recordings of other wearers instead of synthetic data makes no difference on the report participants
   either (12.94 against 12.93–13.09).
+
+**Why the two groups differ** (diagnostics run after the report-split result; they use the labels and choose nothing).
+L60 untuned → tuned on synthetic data for 1,600 steps, SIP °:
+
+| participant, MountNet-corrected inputs | untuned | tuned | change |
+|---|---|---|---|
+| P1 (selection) | 14.06 | 12.74 | −1.32 |
+| P2 (selection) | 9.85 | 9.54 | −0.31 |
+| P3 | 13.13 | 15.38 | +2.25 |
+| P4 | 12.74 | 14.50 | +1.76 |
+| P5 | 9.83 | 11.38 | +1.55 |
+| P6 | 14.68 | 15.83 | +1.15 |
+| P7 | 12.17 | 12.80 | +0.63 |
+| P8 | 13.63 | 14.75 | +1.12 |
+| P9 | 14.08 | 16.20 | +2.12 |
+| P10 | 11.91 | 11.15 | −0.76 |
+
+| input | selection: untuned → tuned | report: untuned → tuned |
+|---|---|---|
+| as recorded | 13.04 → 13.95 | 14.40 → 16.95 |
+| MountNet v2 correction (per participant, no labels) | 12.19 → 11.32 | 12.80 → 13.99 |
+| ground-truth mount offset per participant | 12.02 → 11.14 | 12.65 → 13.60 |
+| ground-truth mount offset per recording | 11.43 → 10.29 | 12.40 → 13.20 |
+| ideal sensors (the labelled bone orientation as the sensor reading) | 10.72 → 9.25 | 11.24 → 11.74 |
+
+Error of single bones, relative to the pelvis as the metric measures it (untuned → tuned, degrees):
+
+| | forearms (sensed) | right thigh (sensed) | left thigh | upper arms |
+|---|---|---|---|---|
+| selection, MountNet-corrected | 15.2 → 15.0, 17.9 → 17.8 | 8.3 → 8.7 | 10.9 → 9.3 | 15.1 → 13.4, 14.5 → 13.9 |
+| report, MountNet-corrected | 18.2 → 19.4, 16.3 → 18.0 | 10.7 → 11.6 | 9.6 → 10.1 | 15.6 → 17.1, 15.3 → 17.2 |
+| selection, ideal sensors | 10.6 → 6.9, 10.3 → 6.8 | 6.3 → 6.4 | 10.2 → 8.7 | 14.9 → 11.9, 11.5 → 10.0 |
+| report, ideal sensors | 12.8 → 9.8, 11.8 → 9.7 | 8.6 → 9.2 | 8.8 → 9.3 | 13.8 → 13.7, 13.8 → 14.8 |
+
+- **Seven of the eight report participants get worse, one gets better; both selection participants get better.** Three of
+  ten people gain, and the selection split happened to hold two of them.
+- **It is not the quality of the mount correction.** The tuned model is worse on the report participants with the
+  ground-truth mount offsets too, and even with ideal sensor orientations (11.24 → 11.74), where the selection participants
+  gain 1.5°. MountNet's residual offsets do not separate the groups either (`mount_diag.py` on the corrected files: wrists
+  6–17° for the selection participants, 3–18° for the others).
+- **What the tuning does is tie the limbs to the sensors in the world frame, and the metric is taken relative to the
+  pelvis, which no sensor observes.** With ideal sensors the tuned model's sensed forearms and thigh are right in the
+  world, so their remaining error is mostly the error of its pelvis: 6.4–6.9° for the selection participants, 9.2–9.8° for the
+  report participants. Where the pelvis is inferred well the whole arm chain improves (upper arms 14.9 → 11.9); where it
+  is not, the pelvis error is passed on to every limb and the upper arms and thighs get worse. The untuned model follows
+  its sensors less closely and so depends less on its pelvis estimate. This is the same limit that made fitting poses to
+  the sensors at test time neutral earlier in the campaign.
+- So the IMU-consistency score rewards agreement in a frame the evaluation does not use. My reading of why it helped
+  the models earlier in this study and not these: those models disagreed with their sensors by 10–13° untuned, so the
+  agreement itself was their larger error; the campaign's models start at a few degrees, and what is left is the pelvis.
+  The earlier gains were also read on the same eight report participants, so they do not rest on the two selection
+  participants.
 
 ## Appendix — the first set of runs (input dropout off while tuning)
 
