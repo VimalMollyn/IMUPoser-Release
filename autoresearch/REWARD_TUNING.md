@@ -463,8 +463,8 @@ error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss
 - The supervised policy fits its training windows to 5° and the validation windows to 13° (median): it memorises the 46 h
   of training motion. More varied training motion should help the estimator more than a different objective.
 
-**Tuned from the supervised policy** (the paper's recipe: lr 1e-5, 5,000 steps, start = the supervised policy; first
-pair done, the others running). Same three conditions, joint cm (SIP), DIP / IMUPoser selection participants; "synthetic"
+**Tuned from the supervised policy** (the paper's recipe: lr 1e-5, 5,000 steps, start = the supervised policy; the two
+label-reward pairs done, the two IMU-score pairs running). Same three conditions, joint cm (SIP), DIP / IMUPoser selection participants; "synthetic"
 is the joint error on the synthetic validation windows (start 8.49 cm).
 
 | tuned with | synthetic | heading arbitrary, one estimate | + drift 1°/s, one estimate | + drift 1°/s, sliding estimate |
@@ -472,11 +472,16 @@ is the joint error on the synthetic validation windows (start 8.49 cm).
 | control: 5,000 more supervised steps | 8.48 | 10.51 (29.2) / 8.33 (16.8) | 10.60 (29.1) / 9.02 (18.3) | 10.64 (29.3) / 8.26 (16.8) |
 | −joint error, loss | 8.39 | 10.51 (29.3) / 8.27 (16.6) | 10.54 (29.2) / 8.90 (18.0) | 10.65 (29.4) / 8.11 (16.4) |
 | −joint error, REINFORCE | 8.38 | 10.54 (29.4) / 8.28 (16.6) | 10.58 (29.2) / 8.93 (18.1) | 10.68 (29.5) / 8.18 (16.5) |
+| smooth stand-in exp(−error), loss | 8.39 | 10.51 (29.3) / 8.26 (16.6) | 10.54 (29.2) / 8.90 (18.0) | 10.65 (29.4) / 8.11 (16.4) |
+| joints within 10 cm, REINFORCE | 8.39 | 10.54 (29.4) / 8.28 (16.6) | 10.57 (29.2) / 8.95 (18.1) | 10.66 (29.5) / 8.18 (16.5) |
 
 - −joint error: REINFORCE and the loss are the same within 0.07 cm everywhere, and both are within 0.15 cm of the
   control, i.e. at the noise floor. On the synthetic windows both gain 0.1 cm of joint error while the heading error gets
   slightly worse (median 13.5° → 14.4–15.3°): they move the correction towards what suits the pose model, not towards
   the injected heading. REINFORCE also raises the concentration (κ 112 → 154); the loss leaves it alone.
+- The thresholded reward by REINFORCE and its smooth stand-in as a loss: the same again, and the same as the −joint error
+  pair to 0.03 cm. The threshold's advantage on the generative pose model came from training a discrete choice of
+  component; a heading estimator has no such choice to make, so there is nothing for it to add here.
 
 **Against plain augmentation.** The supervised policy (20,000 steps) in front of each frozen specialist, and the
 calibration-free specialist with nothing in front of it, on the same corrupted recordings. Joint cm (SIP), DIP / IMUPoser
