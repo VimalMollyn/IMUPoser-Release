@@ -494,7 +494,8 @@ error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss
   of training motion. More varied training motion should help the estimator more than a different objective.
 
 **Tuned from the supervised policy** (the paper's recipe: lr 1e-5, 5,000 steps, start = the supervised policy; the two
-label-reward pairs done, the two IMU-score pairs running). Same three conditions, joint cm (SIP), DIP / IMUPoser selection participants; "synthetic"
+label-reward pairs and the IMU-score pair on synthetic windows done; the IMU-score pair on real unlabelled recordings
+running). Same three conditions, joint cm (SIP), DIP / IMUPoser selection participants; "synthetic"
 is the joint error on the synthetic validation windows (start 8.49 cm).
 
 | tuned with | synthetic | heading arbitrary, one estimate | + drift 1°/s, one estimate | + drift 1°/s, sliding estimate |
@@ -504,6 +505,8 @@ is the joint error on the synthetic validation windows (start 8.49 cm).
 | −joint error, REINFORCE | 8.38 | 10.54 (29.4) / 8.28 (16.6) | 10.58 (29.2) / 8.93 (18.1) | 10.68 (29.5) / 8.18 (16.5) |
 | smooth stand-in exp(−error), loss | 8.39 | 10.51 (29.3) / 8.26 (16.6) | 10.54 (29.2) / 8.90 (18.0) | 10.65 (29.4) / 8.11 (16.4) |
 | joints within 10 cm, REINFORCE | 8.39 | 10.54 (29.4) / 8.28 (16.6) | 10.57 (29.2) / 8.95 (18.1) | 10.66 (29.5) / 8.18 (16.5) |
+| IMU consistency (no labels), loss | 8.48 | 10.54 (29.1) / 8.52 (17.0) | 10.60 (29.0) / 9.14 (18.6) | 10.58 (29.2) / 8.35 (16.9) |
+| IMU consistency (no labels), REINFORCE | 8.49 | 10.54 (29.1) / 8.53 (17.0) | 10.60 (29.0) / 9.15 (18.6) | 10.60 (29.2) / 8.36 (16.9) |
 
 - −joint error: REINFORCE and the loss are the same within 0.07 cm everywhere, and both are within 0.15 cm of the
   control, i.e. at the noise floor. On the synthetic windows both gain 0.1 cm of joint error while the heading error gets
@@ -512,6 +515,9 @@ is the joint error on the synthetic validation windows (start 8.49 cm).
 - The thresholded reward by REINFORCE and its smooth stand-in as a loss: the same again, and the same as the −joint error
   pair to 0.03 cm. The threshold's advantage on the generative pose model came from training a discrete choice of
   component; a heading estimator has no such choice to make, so there is nothing for it to add here.
+- The label-free IMU score, tuned from the supervised policy: REINFORCE and the loss agree to 0.02 cm in every column, and
+  neither improves on the control; on the IMUPoser recordings both are 0.1–0.2 cm behind it (8.52–8.53 against 8.33), which
+  is the size of the noise floor. The supervised policy is already where this score can take a policy.
 
 **Against plain augmentation.** The supervised policy (20,000 steps) in front of each frozen specialist, and the
 calibration-free specialist with nothing in front of it, on the same corrupted recordings. Joint cm (SIP), DIP / IMUPoser
