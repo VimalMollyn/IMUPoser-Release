@@ -216,7 +216,7 @@ tuned on it). Everything below is read at `lw_rp_h` only; joint error in cm, DIP
 - The tuning arms run on the model built on the regressor; the REINFORCE-vs-loss pairs are repeated on the
   random-initialisation model as a second base.
 
-### Tuning arms (three seeds of the threshold pair and of the −joint error pair done; four arms still running)
+### Tuning arms (three seeds of the threshold pair and of the −joint error pair done; three arms still running)
 
 Same settings as the all-combination study (lr 1e-5 and 5,000 steps for the generative model, lr 1e-6 for the
 regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only. One seed unless a row says otherwise.
@@ -230,6 +230,7 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
 | 2 smooth stand-in exp(−error), loss | 10.45 | 28.7 | 10.17 | 20.7 | 0.55 | 0.70 |
 | same, seeds 2 and 3 | 10.47, 10.43 | 28.8, 28.6 | 10.16, 10.11 | 20.7, 20.5 | 0.55, 0.55 | 0.70, 0.70 |
 | 2a joints within 10 cm, REINFORCE, only the mixture weights trained | 9.66 | 27.2 | 9.17 | 18.7 | 0.31 | 0.58 |
+| 2a joints within 10 cm, exact expected reward over the components as a loss, only the mixture weights trained | 9.89 | 27.4 | 9.33 | 18.9 | 0.42 | 0.61 |
 | 2b threshold blended with exp(−error) (TAIHRI), REINFORCE | 9.97 | 27.7 | 9.93 | 20.3 | 0.36 | 0.66 |
 | 1 −joint error, REINFORCE | 9.94 | 28.1 | 9.96 | 20.4 | 0.34 | 0.65 |
 | same, seeds 2 and 3 | 10.01, 9.90 | 28.5, 27.8 | 10.07, 9.88 | 20.5, 20.2 | 0.34, 0.34 | 0.65, 0.65 |
@@ -262,7 +263,12 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
   0.53 cm on DIP and 0.74 cm on the IMUPoser recordings, about ten times the seed spread.
 - **Training only the mixture weights by REINFORCE is at least as good as training everything** (9.66 / 9.17 against
   9.92 / 9.32 cm). The gain of REINFORCE on the generative model is choosing which component to commit to, not moving
-  the components; the matching loss arm restricted to the mixture weights is still running.
+  the components.
+- **Most of that gain needs no sampling.** With 3 components per body part the expected thresholded reward over the
+  choice of component can be summed exactly and used as a loss on the mixture weights: 9.89 / 9.33 cm, against 9.66 / 9.17
+  for REINFORCE on the same weights and 10.45 / 10.17 for the smooth stand-in loss on all parameters. So about 0.8 of the
+  1.0 cm that REINFORCE gains on the IMUPoser recordings comes from being able to train the discrete choice against a
+  reward with no gradient, which an exact expectation does as well; REINFORCE keeps a 0.2 cm edge.
 - **Blending the threshold with exp(−error) loses the threshold's advantage**: 9.97 / 9.93 cm, the same as −joint error
   by REINFORCE (9.94 / 9.96) and 0.6 cm behind the plain threshold on the IMUPoser recordings.
 - **Unlike on the all-combination regressor, label rewards now move the regressor** (within 10 cm: 10.22 → 9.34 cm on
