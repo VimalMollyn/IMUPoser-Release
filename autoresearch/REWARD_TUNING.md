@@ -7,24 +7,57 @@ and does it add anything over the same term used as an ordinary loss?
 
 ## Answer in short
 
-1. **Label-based rewards (−joint error, joints within 10 cm, the TAIHRI blend) are worth little.** On the plain
-   regressor nothing moves beyond checkpoint noise with either REINFORCE or the loss. On a properly pretrained generative
-   model REINFORCE gains 0.5–0.7 cm (DIP) and 0.9–1.3 cm (IMUPoser recordings) with one device, but that only brings the
-   generative model back to the level of the untuned regressor.
-2. **REINFORCE against the same term as a loss:** on the generative model REINFORCE is ahead of the loss for −joint
-   error by 0.33 cm on DIP and 0.22 cm on the IMUPoser recordings with one device (mean of two seeds; the seeds differ
-   by at most 0.18 and 0.07 cm, so the gap is real but small; 0.3 and 0.1 cm with the mean read-out). The thresholded
-   reward, which has no loss form, is 0.55 cm ahead of its nearest smooth stand-in on both sets (two seeds), under
-   either read-out, and it helps most with one device, as hypothesised. Continuing likelihood training for the same
-   steps gains nothing, so these gains come from the reward and not from extra training.
-3. **IMU consistency (no labels) is the one reward that helps a lot**: one device, generative model, 15.1 → 12.5 cm on
-   DIP and 15.0 → 9.7 cm on the IMUPoser recordings (SIP 32 → 20°); regressor 13.5 → 10.5 cm. It works when the tuning
-   data are unlabeled real recordings of other people. Here REINFORCE and the loss land in the same place, so the loss
-   (cheaper, no sampling) is the form to use.
-4. **Watch-outs for the IMU reward:** it makes the output quieter (predicted joint speed falls from 0.66 to about 0.4 of
-   the labelled speed), accuracy on held-out *synthetic* data gets worse while the reward rises, and a ten times larger
-   learning rate overshoots. On the campaign's own models I expected little; that was wrong, see "IMU consistency on
-   the campaign's own models" below.
+The work has four parts: the all-combination study the brief asked for (Results 1 and 2), the same comparison on a model
+trained for one combination, `lw_rp_h`, as redirected on 28 Nov (Results 3), the calibration and drift question of 28 Nov,
+and the one reward that worked taken to the campaign's own models. Every number here is from a completed run.
+
+1. **REINFORCE against the same term as an ordinary loss** (the comparison asked for first). On the `lw_rp_h` models,
+   joint error on DIP / the IMUPoser report participants:
+   - −joint error: REINFORCE 9.95 / 9.97 cm against 10.43 / 10.16 cm for the loss on the generative model (three seeds
+     each, every REINFORCE seed ahead of every loss seed), 9.76 / 9.77 against 9.82 / 9.99 on the regressor. A real edge,
+     and a small one: 0.2–0.5 cm.
+   - joints within 10 cm, which has no loss form, against its smooth stand-in exp(−error) as a loss: 9.92 / 9.41 against
+     10.45 / 10.15 cm (three seeds), ahead by 0.6–0.85 cm on the IMUPoser recordings on all three base models. This is the
+     largest advantage of REINFORCE in the study. About 0.8 of it comes back without sampling when the expected
+     thresholded reward is summed exactly over the mixture's components and used as a loss on the mixture weights
+     (9.89 / 9.33 cm): what matters is training a discrete choice against a reward that has no gradient, and REINFORCE is
+     one way of doing that.
+   - IMU consistency: the loss is the better form on every model (generative 9.74 / 8.91 against 10.60 / 9.21 cm;
+     regressor 9.54 / 8.89 against 10.14 / 9.23).
+   - The all-combination model gives the same ordering at one device (−joint error 0.33 / 0.22 cm ahead by REINFORCE,
+     two seeds; the threshold 0.55 cm ahead of its stand-in), and nothing moves on its plain regressor.
+   - Continuing ordinary training for the same steps gains nothing anywhere, so the gains are the reward's.
+
+   So REINFORCE adds something where an ordinary loss has no gradient to follow (a threshold, a choice between mixture
+   components) and is level or behind where it has one.
+2. **Which reward helps.** The label rewards are worth 0.1–1 cm. IMU consistency, which needs no labels, gave the
+   largest gains on the study's own models: with one device on the all-combination generative model 15.1 → 12.5 cm on
+   DIP and 15.0 → 9.7 cm on the IMUPoser recordings; on `lw_rp_h` 10.42 → 8.91 cm. It works when the tuning data are
+   unlabelled real recordings of other people.
+3. **That gain does not carry to the campaign's models.** Fine-tuning the headline ensemble's regressors with the same
+   loss improves the two selection participants (ensemble 11.79 → 11.15° SIP, the same whether tuned on real recordings
+   or on synthetic data only) and makes the eight report participants worse: **12.38 → 13.09°** in the one run made with
+   the protocol fixed beforehand. Seven of those eight get worse, also with ground-truth mount offsets and with ideal
+   sensor orientations. The loss ties the limbs to the sensors in the world frame, while the metric is relative to the
+   pelvis, which no sensor observes. Not adopted; the headline stays 11.79 / 12.38 / 12.25.
+4. **Calibration and drift: yes, and REINFORCE is not what does it.** With the calibration removed (mount up to 30°, an
+   arbitrary heading per device, 1°/s drift) the plain `lw_rp_h` model goes from 10.1 / 9.5 to 16.9 / 14.5 cm (DIP /
+   selection participants). Five thousand small tuning steps on synthetic windows with the calibration removed make it
+   flat across all of that (9.4–10.1 / 7.4–7.7 cm), by REINFORCE and by the loss equally (three seeds each). A heading
+   estimator in front of the frozen model, trained with no heading labels on the IMU score, recovers the true-heading
+   accuracy in either form, and estimating on sliding windows takes care of 1°/s drift; tuning the estimator with any
+   reward changes nothing beyond noise. A model trained with the same corruption from scratch ends in the same place on
+   the IMUPoser recordings. The mount part of that corruption is also the largest gain on recordings as recorded in
+   this study (report participants 10.42 → 8.0 cm); the specialist recipe had no mount augmentation, the campaign's has.
+5. **Reward up, accuracy down — where it happened.** The IMU reward makes the output quieter (predicted joint speed
+   0.67 → 0.52–0.56 of the labelled speed on `lw_rp_h`, 0.66 → about 0.4 on the all-combination model). REINFORCE on the
+   IMU score raises the DIP angle error (SIP 28.0 → 31.7°) while the joint error stays where it was. On the unlabelled
+   recordings of two people the generative model needs early stopping (8.93 cm at 2,000 steps, 9.11 at 5,000). The label
+   rewards leave the root orientation free to wander (sensor mismatch 7° → 10–21°). On held-out synthetic data the
+   IMU-tuned models get worse while real recordings get better, so synthetic held-out data cannot judge these runs. And
+   point 3: the reward rose, two people improved, eight got worse.
+6. **Not reached:** the physics tracking reward, and a diffusion or flow base model for the study's own arms (the tuning
+   script can now tune the campaign's flow models with the IMU loss; after point 3 I did not pursue it).
 
 ## Setup
 
@@ -174,8 +207,10 @@ sit 15–25° off the bones) but worse on DIP and on synthetic data; a dead zone
 Completed (every number above): all rows of both result tables, the mean read-out line, the second-seed table, the
 three IMU variants, the controls, the held-out synthetic numbers. One seed each except the five rows of the seed table.
 
-The single-combination study (Results 3) is complete as well; what is still running belongs to the calibration question
-and is listed at the end of that section.
+The single-combination study (Results 3), the calibration sections and the section on the campaign's own models are
+complete as well, with one exception: in the last calibration table (the pose model tuned on uncalibrated input) the
+−joint error pair has three seeds, and the thresholded pair and the likelihood control are finished on the recordings
+as recorded only; their stress test is running.
 
 Not reached:
 - the physics tracking reward (stretch goal);
@@ -553,7 +588,7 @@ mount + shared heading 10.09 / 8.07 (heading arbitrary).
 - The policy's estimate is as good as the true relative heading for every frozen model (within 0.15 cm on DIP, better by
   0.2–0.4 cm on the IMUPoser recordings, where it also absorbs the yaw part of the real mounting error).
 
-### The pose model itself tuned on uncalibrated input (−joint error pair completed; threshold pair, control and second seeds running)
+### The pose model itself tuned on uncalibrated input (−joint error pair: three seeds, completed; threshold pair and control: stress test running)
 
 The most literal version of the question: take the `lw_rp_h` generative model that was trained on calibrated input and
 tune it the paper's way (lr 1e-5, 5,000 steps, input dropout 0.2) on the synthetic training windows with the calibration
@@ -570,6 +605,20 @@ trained from scratch with the same corruption (two seeds).
 | mount + arbitrary heading + drift | 16.93 (41.4) / 14.50 (32.4) | 9.92 (28.8) / 7.64 (15.7) | 10.04 (28.5) / 7.64 (15.8) | 10.38 / 7.79, 10.34 / 7.92 |
 | IMUPoser report participants, as recorded | 10.42 (21.6) | 8.05 (16.2) | 7.95 (16.0) | 8.50, 8.37 |
 
+Three seeds of each arm, mean with the range over seeds in brackets, joint cm, DIP / IMUPoser selection participants:
+
+| condition | −joint error as a loss | −joint error by REINFORCE |
+|---|---|---|
+| as recorded | 9.48 (9.44–9.52) / 7.56 (7.54–7.59) | 9.49 (9.46–9.53) / 7.44 (7.36–7.50) |
+| heading arbitrary per device | 9.76 (9.66–9.83) / 7.62 (7.57–7.64) | 9.68 (9.63–9.73) / 7.58 (7.55–7.61) |
+| heading arbitrary + drift 1°/s | 9.67 (9.65–9.70) / 7.59 (7.54–7.62) | 9.66 (9.60–9.72) / 7.59 (7.56–7.62) |
+| mount + arbitrary heading + drift | 9.94 (9.91–10.00) / 7.61 (7.58–7.64) | 10.04 (9.98–10.09) / 7.66 (7.64–7.69) |
+| IMUPoser report participants, as recorded | 8.05 (8.02–8.07) | 7.98 (7.95–8.02) |
+
+The other arms on the recordings as recorded (DIP / report participants; their stress test is still running): joints
+within 10 cm by REINFORCE 10.21 / 8.01 cm; continued likelihood training on the same uncalibrated windows 10.20 / 9.44 cm
+(9.95 / 8.77 at 2,000 steps, jitter 1.2–1.4 against 0.2–0.4 for the reward arms).
+
 On the synthetic validation windows with the calibration removed: 14.91 cm untuned; the loss 8.83 after 1,000 steps and 8.67
 after 5,000; REINFORCE 8.79 after 3,000 and 8.65 after 5,000. At 2,000 steps on the real recordings both are 0.1–0.25 cm
 behind their final values (heading arbitrary: loss 9.76 / 7.78, REINFORCE 9.79 / 7.79).
@@ -579,8 +628,10 @@ behind their final values (heading arbitrary: loss 9.76 / 7.78, REINFORCE 9.79 /
   16.9 / 14.5, on real recordings it never saw.
 - **The same term as an ordinary loss does it equally well.** The two are within 0.12 cm on DIP and 0.18 cm on the IMUPoser
   recordings in every row, with no consistent sign in joint error. REINFORCE's output is steadier (jitter 0.19–0.25 against
-  0.35–0.38) and its DIP angle error is 0.3–0.8° lower; the loss gets most of the way sooner. One seed each so far; second
-  seeds are running.
+  0.35–0.38) and its DIP angle error is 0.3–0.8° lower; the loss gets most of the way sooner. Over three seeds each the
+  means differ by at most 0.12 cm and the sign changes from row to row, with seed ranges of the same size: a tie.
+- **The reward is needed, the estimator is not**: continuing likelihood training on the same uncalibrated windows gets
+  the report participants to 9.44 cm, the reward arms to 8.0 (as recorded), and its output is five times as jittery.
 - **Either is better than the model trained that way from scratch on DIP** (9.66–9.68 against 10.30–10.32 with arbitrary
   headings) and level with it on the IMUPoser recordings: starting from the calibrated model keeps what that model was
   better at.
