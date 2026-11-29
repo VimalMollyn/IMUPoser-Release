@@ -569,8 +569,8 @@ behind their final values (heading arbitrary: loss 9.76 / 7.78, REINFORCE 9.79 /
   is flat across every condition (9.5–10.0 cm DIP, 7.4–7.6 cm IMUPoser) where the untuned model goes from 10.1 / 9.5 to
   16.9 / 14.5, on real recordings it never saw.
 - **The same term as an ordinary loss does it equally well.** The two are within 0.12 cm on DIP and 0.18 cm on the IMUPoser
-  recordings in every row, with no consistent sign in joint error. REINFORCE's output is steadier (jitter 0.20–0.25 against
-  0.35–0.38) and its DIP angle error is 0.3–1.0° lower; the loss gets most of the way sooner. One seed each so far; second
+  recordings in every row, with no consistent sign in joint error. REINFORCE's output is steadier (jitter 0.19–0.25 against
+  0.35–0.38) and its DIP angle error is 0.3–0.8° lower; the loss gets most of the way sooner. One seed each so far; second
   seeds are running.
 - **Either is better than the model trained that way from scratch on DIP** (9.66–9.68 against 10.30–10.32 with arbitrary
   headings) and level with it on the IMUPoser recordings: starting from the calibrated model keeps what that model was
