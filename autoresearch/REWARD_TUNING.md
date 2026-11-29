@@ -29,7 +29,8 @@ and the one reward that worked taken to the campaign's own models. Every number 
      regressor 9.54 / 8.89 against 10.14 / 9.23).
    - The all-combination model gives the same ordering at one device (−joint error 0.33 / 0.22 cm ahead by REINFORCE,
      two seeds; the threshold 0.55 cm ahead of its stand-in), and nothing moves on its plain regressor.
-   - Continuing ordinary training for the same steps gains nothing anywhere, so the gains are the reward's.
+   - Continuing ordinary training for the same steps on the same calibrated data gains nothing, so these gains are the
+     reward's.
 
    So REINFORCE adds something where an ordinary loss has no gradient to follow (a threshold, a choice between mixture
    components) and is level or behind where it has one.
