@@ -1391,3 +1391,23 @@ Running: `mountnet_v4` (v2 + wrist sensors following U(0.1, 0.6) of the wrist jo
   - `allfix3_l19_s1` (fig3 GPU 4) and `allfix3_l19_s2` (GPU 5, after the back-test): `control+EMBODY_,BONESCLN_`, `LABEL_FIX=label_fix_v3_all.json LABEL_SPIKE_FIX=1`, **19 epochs = the same number of optimizer steps as a 60-epoch control** (4,868 against 1,550 iterations per epoch), snapshots at epochs 3 / 6 / 10 for the early-SWA average. About 10 h each.
   - `nymfix2_l60_s1` (fig3 GPU 3, after the back-test) and `nymfix2_l60_s2` (local GPU): control data, 60 epochs, `LABEL_FIX=label_fix_v2_nymeria.json` — the label fix alone with data and steps identical to the control. About 9–16 h.
   - Scored on sel only (`fig3/score_sel.sh`: early-SWA average and best checkpoint, as scored and offset-removed). Reference, own-removed sel of the stored L60 control runs: H5's L60 member 9.73, `ctrl_l60t_fig3_s1` 9.95, `ctrl_l60_fig3_s1` 10.02, `ctrl_l60t_local_s1` 10.17 (half-data control 10.37; RoMo-start runs 9.80–10.34). A run has to be clearly below that band, and then improve the ensemble's offset-removed sel score, before a report run is spent.
+
+**Addendum (2026-11-29, 17:02 ET) — back-test of selection measures, complete.** `backtest_report.py` on the finished logs; target = SIP on the report split's headline copy (`imuposer_test8_mountnet_v2_part1`), every model scored there before.
+
+| selection measure | 29 S20 screens: rank corr. / pairs ordered like the report split | 9–11 L60-size runs: rank corr. / pairs / regret of picking its best |
+|---|---|---|
+| sel, MountNet v2 inputs, as scored | +0.17 / 55 % | +0.14 / 55 % / +1.19 |
+| **sel, each participant's own constant removed** | **+0.59 / 72 %** | **+0.63 / 75 % / 0.00** |
+| sel, constant taken from the other participant | +0.60 / 73 % | +0.33 / 61 % / 0.00 |
+| sel, ground-truth mount per recording, as scored | +0.24 / 57 % | +0.20 / 58 % / +0.40 |
+| PRISM real watches (6 wearers) | +0.30 / 60 % | −0.10 / 44 % / +0.72 |
+| PRISM synthetic sensors | +0.31 / 61 % | −0.10 / 44 % / +0.72 |
+| own-removed sel + PRISM real (z-scores added) | +0.52 / 69 % | +0.47 / 67 % / +0.40 |
+| (reference: report split, ground-truth mount per recording) | +0.82 / 82 % | +0.92 / 89 % / 0.00 |
+
+- As scored, the two selection participants order models barely better than chance (55 % of pairs). With each participant's own constant removed they order three pairs in four, in both model classes, and among the L60-size runs the best by that score is H5's L60 member, which is also the best on the report split.
+- PRISM does not help select for our recordings (RoMo-started models score 1.5–2° better on PRISM and no better on the report split).
+- The five consistency-tuned checkpoints, own-removed sel against their untuned parents: L60 9.73 → 9.93 / 10.03 / 10.26 at 800 / 1,600 / 2,400 steps (report 12.80 → 13.48 / 13.99 / 14.59), L120 9.86 → 10.15, XL 10.17 → 10.36 — every one flagged as worse, in the right order.
+- Own-removed sel, L60-size runs (report in brackets): H5's L60 9.73 (12.80), `romo_ctrl_l60_p2` 9.80 (13.20), `ctrl_l60t_fig3_s1` 9.95 (13.15), `ctrl_l60_fig3_s1` 10.02 (13.67), `romo_ctrl_l60_s2` 10.08 (13.21), `ctrl_l60t_local_s1` 10.17 (13.51), `romo_ctrl_l60_s3` 10.20 (13.52), `romo_ctrl_l60` 10.34 (13.54), half-data control 10.37 (13.34); L120 9.86 (13.18), XL 10.17 (13.26).
+- S20 screens not in the interim list: `nymfix2_s20` 10.55 (report 14.60), `wtwist_s20` / `_s2` 11.33 / 11.30 (15.46 / 14.61), `physmix_romo_s20` 10.53 (14.95), `mountonly_s20` 11.24 (15.10).
+- The two queued large runs started when the back-test lanes ended: `allfix3_l19_s2` (fig3 GPU 5) and `nymfix2_l60_s1` (GPU 3), both at 1.6 it/s (about 16 h); `allfix3_l19_s1` (GPU 4) and `nymfix2_l60_s2` (local) run at 2.6 it/s (about 10 h).
