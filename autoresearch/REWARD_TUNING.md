@@ -357,8 +357,20 @@ Second seed of the calibration-free specialist (same recipe, best checkpoint at 
 | mount + arbitrary heading + drift | 10.38 (27.9) / 10.34 (27.8) | 7.79 (15.5) / 7.92 (16.2) | 8.95 (18.3) / 8.73 (18.2) |
 
 The second seed is as flat across conditions as the first. Seed spread: at most 0.12 cm on DIP, 0.1–0.3 cm on the IMUPoser
-recordings (up to 1° of SIP on the selection participants), with no consistent direction. Differences between specialists
-below about 0.3 cm on the IMUPoser recordings are therefore not effects.
+recordings (up to 1° of SIP on the selection participants), with no consistent direction.
+
+Second seed of the mount-only specialist (best checkpoint at pass 36), same layout:
+
+| condition | DIP | IMUPoser selection | IMUPoser report |
+|---|---|---|---|
+| as recorded | 9.43 (25.8) / 9.51 (25.7) | 7.58 (15.3) / 7.80 (15.9) | 8.22 (16.7) / 8.72 (17.3) |
+| mount offset up to 30° | 9.66 (25.8) / 9.81 (25.9) | 7.67 (15.8) / 8.03 (16.6) | 8.50 (17.2) / 9.14 (18.1) |
+| heading arbitrary per device | 12.56 (33.3) / 13.04 (34.8) | 12.01 (26.5) / 11.49 (24.7) | 12.58 (28.2) / 12.63 (27.4) |
+| heading arbitrary + drift 1°/s | 12.52 (32.8) / 12.75 (33.7) | 11.39 (25.1) / 11.29 (24.3) | 12.52 (28.0) / 12.71 (27.7) |
+| mount + arbitrary heading + drift | 12.66 (33.1) / 12.94 (34.3) | 11.83 (26.0) / 11.71 (25.2) | 12.64 (28.1) / 12.65 (27.4) |
+
+Its seeds differ by 0.1–0.3 cm on DIP and the selection participants and by 0.5–0.6 cm on the report participants as
+recorded. Differences between specialists below about 0.5 cm on the IMUPoser recordings are therefore not effects.
 
 - **Training with the calibration removed gives a model that does not need one.** The calibration-free specialist is flat
   across every condition (10.3–10.5 cm DIP, 8.5–9.0 cm IMUPoser), where the calibrated-trained one goes from 9.99 / 10.24
@@ -367,14 +379,15 @@ below about 0.3 cm on the IMUPoser recordings are therefore not effects.
   SIP 17.4 vs 20.4). Those recordings are not perfectly calibrated (mount-offset finding in `NEWDATA_RESULTS.md`), and this
   specialist recipe has no mount augmentation at all, unlike the main campaign's control recipe (7° per axis). Most of that
   gain is the mount augmentation: the mount-only specialist reaches 8.22 cm (SIP 16.7) and also improves DIP (9.43).
-- **What giving up the heading costs**: against the mount-only specialist, the calibration-free one is 0.28 cm / 0.7° worse
-  on the IMUPoser report participants, equal on the selection participants (7.60 vs 7.58 cm) and 1.03 cm / 2.1° worse on
-  DIP as recorded. That is the most a heading calibration could give back, by any method. (Same sign as the main
-  campaign's shared-heading augmentation result, which hurt.)
+- **What giving up the heading costs** (two seeds each): on DIP as recorded the calibration-free specialist is 0.9–1.0 cm
+  and 2° worse than the mount-only one (10.46 / 10.34 against 9.43 / 9.51), outside the seed spread. On the IMUPoser
+  recordings there is no cost: selection participants 7.60 / 7.86 against 7.58 / 7.80, report participants 8.50 / 8.37
+  against 8.22 / 8.72. That is the most a heading calibration could give back, by any method. (The first-seed reading of
+  a 0.28 cm cost on the report participants was seed noise.)
 - **A shared random heading in training buys insensitivity to a shared turn and nothing else** (8.25 → 8.18 cm where the
-  mount-only specialist goes 7.58 → 7.82), and it costs accuracy as recorded: 0.67 cm on the selection participants and
-  0.54 cm on DIP against the mount-only specialist (9.97 vs 9.43). One seed each; second seeds of the mount-only and the
-  calibration-free specialists are training to size the seed spread.
+  mount-only specialist goes 7.58 → 7.82), and it costs accuracy as recorded: 0.5 cm on DIP against the mount-only
+  specialist (9.97 vs 9.43 / 9.51 for its two seeds, which is outside their spread) and 0.45–0.67 cm on the selection
+  participants (8.25 vs 7.58 / 7.80, at the edge of it). One seed of this specialist.
 - **It holds outside the range it was trained on**: drift of 3°/s and 5°/s (trained at about 1°/s) leaves it at
   10.3–10.4 / 8.49 cm; a mount error of up to 45° (trained to 30°) costs about 1 cm on the IMUPoser recordings.
 - An unknown mount costs the untuned model 2–3 cm, no heading alignment about 4.5 cm, a heading error of ±30° per device
