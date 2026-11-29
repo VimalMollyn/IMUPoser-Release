@@ -216,7 +216,7 @@ tuned on it). Everything below is read at `lw_rp_h` only; joint error in cm, DIP
 - The tuning arms run on the model built on the regressor; the REINFORCE-vs-loss pairs are repeated on the
   random-initialisation model as a second base.
 
-### Tuning arms (three seeds of the threshold pair done; seeds of the −joint error pair and three IMU arms still running)
+### Tuning arms (three seeds of the threshold pair and of the −joint error pair done; four arms still running)
 
 Same settings as the all-combination study (lr 1e-5 and 5,000 steps for the generative model, lr 1e-6 for the
 regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only. One seed unless a row says otherwise.
@@ -232,11 +232,14 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
 | 2a joints within 10 cm, REINFORCE, only the mixture weights trained | 9.66 | 27.2 | 9.17 | 18.7 | 0.31 | 0.58 |
 | 2b threshold blended with exp(−error) (TAIHRI), REINFORCE | 9.97 | 27.7 | 9.93 | 20.3 | 0.36 | 0.66 |
 | 1 −joint error, REINFORCE | 9.94 | 28.1 | 9.96 | 20.4 | 0.34 | 0.65 |
+| same, seeds 2 and 3 | 10.01, 9.90 | 28.5, 27.8 | 10.07, 9.88 | 20.5, 20.2 | 0.34, 0.34 | 0.65, 0.65 |
 | 1 −joint error, loss | 10.42 | 28.6 | 10.17 | 20.6 | 0.55 | 0.69 |
+| same, seeds 2 and 3 | 10.48, 10.40 | 28.8, 28.5 | 10.19, 10.13 | 20.7, 20.5 | 0.55, 0.55 | 0.69, 0.69 |
 | 1 −joint error, exponentiated loss | 10.29 | 28.1 | 10.20 | 20.7 | 0.40 | 0.68 |
 | 3 IMU consistency, REINFORCE | 10.60 | 26.8 | 9.21 | 19.4 | 0.24 | 0.52 |
 | 3 IMU consistency, loss | 9.74 | 27.1 | 8.91 | 18.5 | 0.44 | 0.56 |
 | 3 IMU consistency, loss, on the unlabelled DIP training recordings | 9.68 | 27.3 | 9.00 | 19.0 | 0.61 | 0.65 |
+| 3 IMU consistency, REINFORCE, on the unlabelled DIP training recordings | 10.16 | 31.7 | 9.28 | 21.4 | 0.26 | 0.55 |
 | **generative, from random initialisation** — untuned | 10.13 | 27.7 | 10.36 | 21.4 | 1.10 | 0.66 |
 | 2a joints within 10 cm, REINFORCE | 9.52 | 27.0 | 9.12 | 18.7 | 0.36 | 0.57 |
 | 2 smooth stand-in exp(−error), loss | 9.57 | 26.7 | 9.84 | 20.2 | 0.75 | 0.68 |
@@ -276,9 +279,14 @@ regressor, input dropout 0.2), training and validation on `lw_rp_h` windows only
   (10.42 → 8.91 cm) and lowers the DIP error as well; REINFORCE on the same score drifts upward on DIP as it trains.
 - −joint error on the regressor: REINFORCE 9.76 / 9.77 cm, the same term as a loss 9.82 / 9.99 cm. Level on DIP, REINFORCE
   0.22 cm ahead on the IMUPoser recordings; the loss arm is no better at 2,000 steps (9.80 / 10.03).
-- −joint error on the generative model: REINFORCE 9.94 / 9.96 cm, the same term as a loss 10.42 / 10.17 cm (at 2,000 steps
-  9.78 / 10.01 against 10.03 / 10.09). REINFORCE ahead by 0.48 cm on DIP and 0.21 cm on the IMUPoser recordings, the same
-  direction as on the regressor and in the all-combination study, and again smaller than the gap for the thresholded reward.
+- −joint error on the generative model, three seeds: REINFORCE 9.95 / 9.97 cm on average (seeds within 0.11 / 0.19 cm of
+  each other), the same term as a loss 10.43 / 10.16 cm (seeds within 0.08 / 0.06 cm); at 2,000 steps of the first seed
+  9.78 / 10.01 against 10.03 / 10.09. REINFORCE ahead by 0.48 cm on DIP and 0.19 cm on the IMUPoser recordings, and every
+  REINFORCE seed is ahead of every loss seed on both sets. Same direction as on the regressor and in the all-combination
+  study, and again smaller than the gap for the thresholded reward (0.53 / 0.74 cm).
+- IMU consistency on recordings without labels (DIP training recordings, sensors only): the loss gives 9.68 / 9.00 cm,
+  REINFORCE 10.16 / 9.28 cm, and with REINFORCE the angle error of the DIP test set gets worse (SIP 28.0 → 31.7°) while the
+  joint error stays where it was. Third model on which the loss form of this score is the better one.
 - The best `lw_rp_h` regressor so far uses no labels from the wearers it is scored on: the IMU-consistency loss run on the
   unlabelled sensor recordings of the two selection participants gives 9.45 / 8.71 cm (untuned 9.99 / 10.24).
 
