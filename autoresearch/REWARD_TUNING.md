@@ -327,15 +327,18 @@ ArmPoser route; 45 passes, best checkpoint by validation loss): mount only, and 
 SIP for the "as recorded" and "mount + arbitrary heading + drift" rows: untuned 27.4 / 20.4 and 38.3 / 34.1; mount-trained
 25.8 / 16.7 and 33.1 / 28.1; calibration-free 27.9 / 17.4 and 27.9 / 18.3.
 
-The same three specialists on the IMUPoser selection participants, joint cm (SIP):
+The same three specialists on the IMUPoser selection participants, joint cm (SIP), and a fourth trained with mount ≤ 30°
+plus one random heading shared by all devices (60 passes, best checkpoint at pass 46):
 
-| condition | regressor, untuned | trained with mount ≤ 30° | trained with mount, heading and drift removed |
-|---|---|---|---|
-| as recorded | 9.07 (18.8) | 7.58 (15.3) | 7.60 (15.2) |
-| every device turned by the same random angle | 8.12 (17.0) | 7.82 (15.7) | 7.60 (15.4) |
-| heading arbitrary per device | 12.87 (27.6) | 12.01 (26.5) | 7.63 (15.5) |
-| heading arbitrary + drift 1°/s | 12.58 (27.1) | 11.39 (25.1) | 7.53 (15.3) |
-| mount + arbitrary heading + drift | 13.27 (28.3) | 11.83 (26.0) | 7.79 (15.5) |
+| condition | regressor, untuned | trained with mount ≤ 30° | trained with mount, heading and drift removed | trained with mount + shared random heading |
+|---|---|---|---|---|
+| as recorded | 9.07 (18.8) | 7.58 (15.3) | 7.60 (15.2) | 8.25 (17.3) |
+| every device turned by the same random angle | 8.12 (17.0) | 7.82 (15.7) | 7.60 (15.4) | 8.18 (17.1) |
+| heading arbitrary per device | 12.87 (27.6) | 12.01 (26.5) | 7.63 (15.5) | 12.02 (27.4) |
+| heading arbitrary + drift 1°/s | 12.58 (27.1) | 11.39 (25.1) | 7.53 (15.3) | 12.00 (27.3) |
+| mount + arbitrary heading + drift | 13.27 (28.3) | 11.83 (26.0) | 7.79 (15.5) | 11.73 (26.3) |
+
+The fourth specialist on DIP, same five rows: 9.97, 9.96, 12.96, 12.94, 12.72 cm.
 
 - **Training with the calibration removed gives a model that does not need one.** The calibration-free specialist is flat
   across every condition (10.3–10.5 cm DIP, 8.5–9.0 cm IMUPoser), where the calibrated-trained one goes from 9.99 / 10.24
@@ -348,6 +351,10 @@ The same three specialists on the IMUPoser selection participants, joint cm (SIP
   on the IMUPoser report participants, equal on the selection participants (7.60 vs 7.58 cm) and 1.03 cm / 2.1° worse on
   DIP as recorded. That is the most a heading calibration could give back, by any method. (Same sign as the main
   campaign's shared-heading augmentation result, which hurt.)
+- **A shared random heading in training buys insensitivity to a shared turn and nothing else** (8.25 → 8.18 cm where the
+  mount-only specialist goes 7.58 → 7.82), and it costs accuracy as recorded: 0.67 cm on the selection participants and
+  0.54 cm on DIP against the mount-only specialist (9.97 vs 9.43). One seed each; second seeds of the mount-only and the
+  calibration-free specialists are training to size the seed spread.
 - **It holds outside the range it was trained on**: drift of 3°/s and 5°/s (trained at about 1°/s) leaves it at
   10.3–10.4 / 8.49 cm; a mount error of up to 45° (trained to 30°) costs about 1 cm on the IMUPoser recordings.
 - An unknown mount costs the untuned model 2–3 cm, no heading alignment about 4.5 cm, a heading error of ±30° per device
@@ -409,6 +416,7 @@ DIP / IMUPoser selection participants (the report participants are held back unt
 | supervised, 20,000 steps | injected heading as label | 10.55 (29.4) / 8.24 (16.6) | 10.60 (29.2) / 8.93 (18.1) | 10.63 (29.4) / 8.07 (16.4) |
 | IMU consistency, REINFORCE, 10,000 steps | nothing | 10.64 (29.8) / 8.67 (17.3) | 10.83 (29.9) / 9.31 (19.0) | 10.73 (30.1) / 8.50 (17.2) |
 | IMU consistency, loss, 10,000 steps | nothing | 10.76 (30.1) / 8.58 (17.1) | 11.03 (30.2) / 9.11 (18.7) | 10.80 (30.1) / 8.43 (17.0) |
+| IMU consistency, REINFORCE, concentration capped at κ = 30 | nothing | 10.73 (29.7) / 8.82 (17.6) | 10.87 (29.9) / 9.15 (18.7) | 10.70 (29.6) / 8.52 (17.2) |
 | control for the tuned arms: supervised + 5,000 more supervised steps at lr 1e-5 | injected heading | 10.51 (29.2) / 8.33 (16.8) | 10.60 (29.1) / 9.02 (18.3) | 10.64 (29.3) / 8.26 (16.8) |
 
 On the synthetic validation windows (no correction 12.69 cm, true heading 7.92 cm): supervised 8.49 cm (median heading
@@ -429,8 +437,9 @@ error 13°), REINFORCE on the IMU score 8.77 cm (17°), the same score as a loss
 - Noise floor for what follows: continuing the supervised policy at the small learning rate moves the IMUPoser numbers by
   0.1–0.2 cm (8.24 → 8.33, 8.07 → 8.26) and DIP by less than 0.05 cm.
 - The REINFORCE policy's concentration ran to the cap (κ ≈ 500, under 3° of sampling noise) within 3,000 steps, after
-  which its two samples are nearly the same correction. A rerun capped at κ = 30 is in progress (8.77 cm on the synthetic
-  windows at 4,000 steps, where the uncapped run had 8.91).
+  which its two samples are nearly the same correction. A rerun capped at κ = 30 (about 10° of sampling noise throughout)
+  ends in the same place: 8.75 cm on the synthetic windows against 8.77, and within 0.15 cm of the uncapped run on the
+  real recordings in every column. Keeping the policy exploring does not help it.
 - The supervised policy fits its training windows to 5° and the validation windows to 13° (median): it memorises the 46 h
   of training motion. More varied training motion should help the estimator more than a different objective.
 
