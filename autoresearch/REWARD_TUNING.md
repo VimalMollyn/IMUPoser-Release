@@ -294,9 +294,23 @@ ArmPoser route; 45 passes, best checkpoint by validation loss): mount only, and 
 | heading arbitrary per device | 14.60 / 14.77 | 14.39 / 14.33 | 13.27 / 12.97 | 12.56 / 12.58 | 10.30 / 8.53 |
 | yaw drift, about 1°/s per device | 11.29 / 11.37 | 11.42 / 10.53 | 10.53 / 9.71 | 10.11 / 8.95 | 10.44 / 8.48 |
 | mount + arbitrary heading + drift | 16.05 / 15.45 | 15.70 / 14.76 | 14.60 / 13.66 | 12.66 / 12.64 | 10.38 / 8.95 |
+| outside the training range: drift about 3°/s | 12.86 / 12.69 | — | — | 11.68 / 10.38 | 10.27 / 8.49 |
+| outside the training range: drift about 5°/s | 13.01 / 13.15 | — | — | 11.99 / 10.76 | 10.37 / 8.49 |
+| outside the training range: mount up to 45° | 14.83 / 14.39 | — | — | 10.04 / 9.03 | 10.64 / 9.51 |
+| mount 30° + arbitrary heading + drift 3°/s | 17.03 / 15.29 | — | — | 13.21 / 12.33 | 10.45 / 8.94 |
 
-SIP for the first and last rows: untuned 27.4 / 20.4 and 38.3 / 34.1; mount-trained 25.8 / 16.7 and 33.1 / 28.1;
-calibration-free 27.9 / 17.4 and 27.9 / 18.3.
+SIP for the "as recorded" and "mount + arbitrary heading + drift" rows: untuned 27.4 / 20.4 and 38.3 / 34.1; mount-trained
+25.8 / 16.7 and 33.1 / 28.1; calibration-free 27.9 / 17.4 and 27.9 / 18.3.
+
+The same three specialists on the IMUPoser selection participants, joint cm (SIP):
+
+| condition | regressor, untuned | trained with mount ≤ 30° | trained with mount, heading and drift removed |
+|---|---|---|---|
+| as recorded | 9.07 (18.8) | 7.58 (15.3) | 7.60 (15.2) |
+| every device turned by the same random angle | 8.12 (17.0) | 7.82 (15.7) | 7.60 (15.4) |
+| heading arbitrary per device | 12.87 (27.6) | 12.01 (26.5) | 7.63 (15.5) |
+| heading arbitrary + drift 1°/s | 12.58 (27.1) | 11.39 (25.1) | 7.53 (15.3) |
+| mount + arbitrary heading + drift | 13.27 (28.3) | 11.83 (26.0) | 7.79 (15.5) |
 
 - **Training with the calibration removed gives a model that does not need one.** The calibration-free specialist is flat
   across every condition (10.3–10.5 cm DIP, 8.5–9.0 cm IMUPoser), where the calibrated-trained one goes from 9.99 / 10.24
@@ -306,13 +320,16 @@ calibration-free 27.9 / 17.4 and 27.9 / 18.3.
   specialist recipe has no mount augmentation at all, unlike the main campaign's control recipe (7° per axis). Most of that
   gain is the mount augmentation: the mount-only specialist reaches 8.22 cm (SIP 16.7) and also improves DIP (9.43).
 - **What giving up the heading costs**: against the mount-only specialist, the calibration-free one is 0.28 cm / 0.7° worse
-  on the IMUPoser recordings and 1.03 cm / 2.1° worse on DIP as recorded. That is the most a heading calibration could
-  give back, by any method. (Same sign as the main campaign's shared-heading augmentation result, which hurt.)
+  on the IMUPoser report participants, equal on the selection participants (7.60 vs 7.58 cm) and 1.03 cm / 2.1° worse on
+  DIP as recorded. That is the most a heading calibration could give back, by any method. (Same sign as the main
+  campaign's shared-heading augmentation result, which hurt.)
+- **It holds outside the range it was trained on**: drift of 3°/s and 5°/s (trained at about 1°/s) leaves it at
+  10.3–10.4 / 8.49 cm; a mount error of up to 45° (trained to 30°) costs about 1 cm on the IMUPoser recordings.
 - An unknown mount costs the untuned model 2–3 cm, no heading alignment about 4.5 cm, a heading error of ±30° per device
   0.5–0.8 cm, 1°/s of drift about 1.2 cm over these recording lengths. The models tuned on calibrated data (label reward or
   IMU reward) are a little more robust but do not close any of these gaps.
 
-### Label-free heading search in front of the frozen model (completed except one cell)
+### Label-free heading search in front of the frozen model (completed)
 
 `scripts/3. Evaluation/calib_search.py`. Per recording, one device (the pocket phone) is the anchor and each other device
 gets one unknown heading correction. A candidate is scored with no labels: the frozen specialist runs on the corrected
@@ -325,13 +342,14 @@ samples, a 12 × 12 grid. Joint cm (SIP); "true heading" restores the relative h
 |---|---|---|---|---|---|---|
 | DIP, heading arbitrary per device | 14.60 (36.2) | 10.64 (28.4) | 10.67 (29.2) | 10.71 (29.7) | 10.85 (29.5) | 10.77 (29.4) |
 | IMUPoser selection, heading arbitrary | 12.87 (27.6) | 8.64 (18.0) | 8.62 (17.6) | 8.71 (17.5) | 8.52 (17.5) | 8.55 (17.5) |
-| IMUPoser report, heading arbitrary | 14.77 (32.2) | running | | | | |
+| IMUPoser report, heading arbitrary | 14.77 (32.2) | 10.19 (20.3) | 10.13 (20.5) | 10.01 (20.1) | 10.00 (20.1) | 10.27 (21.0) |
 | DIP, as recorded | 9.99 (27.4) | — | 10.08 (28.6) | 10.11 (28.6) | 10.19 (28.9) | 10.06 (28.6) |
 | IMUPoser selection, as recorded | 9.07 (18.8) | — | 8.80 (17.7) | 8.55 (17.2) | 8.59 (17.2) | 8.68 (17.6) |
 | IMUPoser report, as recorded | 10.24 (20.4) | — | 10.06 (20.3) | 9.92 (20.0) | 9.97 (20.2) | 9.95 (20.1) |
 
 - **A label-free score recovers the relative heading well enough for the pose**: with headings scrambled, every search
-  method lands at the true-heading result (DIP 10.6–10.9 against 10.64; selection 8.5–8.7 against 8.64).
+  method lands at the true-heading result (DIP 10.6–10.9 against 10.64; selection 8.5–8.7 against 8.64; report 10.0–10.3
+  against 10.19).
 - **REINFORCE, gradient ascent, random sampling and the grid are indistinguishable.** With two unknown angles per recording
   there is nothing for a learned sampler to gain over blind sampling. Not a win for REINFORCE, not a loss either.
 - The recovered headings differ from the injected ones by 12–16° (DIP) and 23–26° (IMUPoser) in the median while the pose
