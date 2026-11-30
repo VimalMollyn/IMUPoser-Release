@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29, 16:11 ET",
+ "updated": "2026-11-29, 22:13 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.38°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
@@ -360,7 +360,7 @@
    "sel": null,
    "test8": null,
    "all": null,
-   "note": "restarted from the beginning on 29 November; at step 54,500 of 100,000 at 15:30 ET (about 9 hours left); scored on the selection participants only when done"
+   "note": "restarted from the beginning on 29 November; at step 87,500 of 100,000 at 22:00 ET (about 2.5 hours left); scored on the selection participants only when done"
   },
   {
    "tag": "mountnet_v2_s2",
@@ -383,11 +383,11 @@
   {
    "tag": "mountnet_v8",
    "what": "The current estimator trained twice as long (120,000 steps), to separate 'longer' from 'larger' in the larger run",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": 11.76,
    "test8": null,
    "all": null,
-   "note": "fig3 GPU 1, at step 75,500 of 120,000 on 29 November 15:30 ET (about 6 hours left); scored on the selection participants only when done"
+   "note": "level with the current estimator on SIP (11.76 against 11.79; three seeds 11.78 to 11.83) with lower joint-rotation and mesh error (12.74° and 6.70 cm against 12.91° and 6.83 cm); with each participant's own constant offset removed all five estimators are the same (9.02 to 9.06°). Not adopted, no report run"
   },
   {
    "tag": "mountnet_v2_s3",
