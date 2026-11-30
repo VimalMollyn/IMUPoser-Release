@@ -1442,3 +1442,25 @@ Running: `mountnet_v4` (v2 + wrist sensors following U(0.1, 0.6) of the wrist jo
 - Read with constants removed, the two flow models carry the ensemble (9.16 by themselves, 9.56 for the three regressors, 9.04 together), and no single regressor matters (9.01–9.04 without one, 8.98 without XL).
 - **H5 + `allfix3_l19_s1`, paired against H5:** own-removed **−0.14** (25 / 8 recordings, interval −0.24 … −0.04; P1 −0.09, P2 −0.21); as scored −0.10 (−0.19 … −0.01); its constant shift alone +0.03. The first change of the campaign whose selection gain holds with the constants removed. The model is no better alone (10.20 against 9.73 for H5's L60) — it helps as a member trained on different data.
 - Running: round 2 on fig3 GPU 4 (the averaged checkpoint, replacing XL, flows + fewer regressors, small models from other data mixes) and, locally, extra flow members from the October family (`l60c_tm1`, `m60c_tlow`, `m120_tm1`, `l60_tlow`, `s60c_tlow`). The configuration for one report run (members and window) will be fixed on own-removed sel once these and the other corrected-data runs are in.
+
+**Addendum (2026-11-30, 03:30 ET) — ensemble membership, rounds 2 and 3 (sel only), and a protocol fixed BEFORE one report-split run.**
+- Single additions to H5, paired against H5 with participants' constants removed (`shift_kind.py`; own-removed score, change, recordings better / worse, 95 % interval):
+
+| added member | as scored | own-removed | paired change | interval |
+|---|---|---|---|---|
+| — (H5) | 11.79 | 9.04 | | |
+| `allfix3_l19_s1` best checkpoint (L, corrected Embody + BONES-SEED) | 11.69 | 8.90 | −0.140 (25 / 8) | −0.242 … −0.036 |
+| same run, early-SWA average | 11.77 | 8.90 | −0.137 (23 / 10) | −0.238 … −0.056 |
+| `allfix3_s20` (S, same data, 28 Nov) | 11.60 | 8.90 | −0.142 (24 / 9) | −0.231 … −0.049 |
+| `embfix_s20` (S, control + Embody corrected v1) | 11.45 | 8.94 | −0.098 (24 / 9) | −0.211 … −0.007 |
+| flow `gen_flow_l60c_tm1` (L, 120 epochs, `GEN_T_M=-1`; October) | 11.62 | 8.91 | −0.133 (25 / 8) | −0.200 … −0.060 |
+| `mix_romo_l20` | 11.65 | 8.96 | −0.083 (16 / 17) | −0.195 … +0.026 |
+| `kinmatch_romo_s20_s2` | 11.58 | 8.97 | −0.069 (20 / 13) | −0.163 … +0.028 |
+| RoMo-started L60 runs (4) | 11.61–11.68 | 9.03–9.09 | −0.01 … +0.05 | all include 0 |
+| control L60 runs (3) | 11.67–11.84 | 9.08–9.11 | +0.04 … +0.07 | two exclude 0 (worse) |
+| flows `m60c_tlow`, `m120_tm1`, `l60_tlow`, `s60c_tlow` | 11.64–11.96 | 9.02–9.08 | −0.02 … +0.04 | all include 0 |
+
+- More copies of the control recipe add nothing (slightly worse); models trained with the corrected Embody data add 0.10–0.14 each, at L or S size, although none is better alone (10.09–10.30 against 9.73); one of five extra flow models adds 0.13.
+- Combinations: H5 + `allfix3_l19_s1` + `l60c_tm1` 11.54 / **8.80** (paired −0.237, 25 / 8, −0.344 … −0.128); + `allfix3_s20` 11.49 / 8.77 (−0.273, −0.424 … −0.114); the two flows + `allfix3_l19_s1` 12.11 / 8.82; H5 without XL + `allfix3_l19_s1` 11.71 / 8.83.
+- **Rule (stated before the union was scored): H5 plus every candidate whose single addition has a paired own-removed interval excluding zero, one checkpoint per run** → **H9 = H5 + `allfix3_l19_s1` (best checkpoint, epoch 17) + `gen_flow_l60c_tm1` (epoch 24) + `allfix3_s20` (epoch 17) + `embfix_s20` (epoch 18)**. Sel: as scored **11.34** (H5 11.79), own-removed **8.76** (9.04); paired own-removed −0.275 (24 / 9 recordings, −0.464 … −0.077; P1 −0.23, P2 −0.33); MPJRE 12.67 (12.91), mesh 6.64 cm (6.83). Of the −0.44 as scored, −0.20 is a constant shift and should not be expected to carry over.
+- **Protocol for the report participants (fixed now, one run):** H9, equal votes, the H evaluation settings unchanged (125-frame window, stride 31, 8 flow steps), on `imuposer_test8_mountnet_v2_part1` (the headline inputs) and on the whole set (`imuposer_all_mnv2_part1`) for the third headline number. Primary number: report SIP against 12.38. Adopt as the new headline if it is at least 0.1° lower. Expectation: a gain of 0.1–0.3° if the offset-removed selection gain carries over. No member has seen any IMUPoser recording; the added members were trained on control data plus Embody 3D and the cleaned BONES-SEED subset with the label corrections of 28 November.
