@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29, 22:13 ET",
+ "updated": "2026-11-30, 01:05 ET",
  "title": "New: correcting sensor mounting takes the ensemble from 13.83° to 12.38°",
  "lead": [
   "Every model here is trained on synthetic sensors whose orientation equals the orientation of the bone they sit on. On the real recordings each sensor is rotated against its bone by a roughly constant amount per recording, a mounting offset: about 22° at the wrists and 16° at the pocket (medians), and above 40° in a tenth of the recordings. The training recipe only simulates about half that.",
@@ -356,11 +356,11 @@
   {
    "tag": "mountnet_v6",
    "what": "Larger estimator (26 million parameters, 100,000 steps)",
-   "status": "running",
-   "sel": null,
+   "status": "done",
+   "sel": 11.82,
    "test8": null,
    "all": null,
-   "note": "restarted from the beginning on 29 November; at step 87,500 of 100,000 at 22:00 ET (about 2.5 hours left); scored on the selection participants only when done"
+   "note": "level with the current estimator (11.82 against 11.79; rotation error 12.86°, mesh 6.76 cm); 9.06° with each participant's own constant removed, the same as the other five estimators (9.02 to 9.06). Not adopted, no report run. Neither a larger network nor longer training, more seeds, more varied motion or a longer window moves the corrected-input score"
   },
   {
    "tag": "mountnet_v2_s2",
