@@ -1478,3 +1478,17 @@ Running: `mountnet_v4` (v2 + wrist sensors following U(0.1, 0.6) of the wrist jo
 - The runs still training (two more corrected-data L models, a corrected-data flow in two stages, the 38-epoch variant, the second Nymeria-fix seed) are read on own-removed sel as before; a further report run needs a clearly larger own-removed gain than H9's (at least twice).
 
 **Addendum (2026-11-30, 03:48 ET) — two flow models on the corrected data started.** Flows carry the ensemble on the offset-removed measure and corrected-data models are the members that add to it, so the two are combined: `gen_flow_l19_tlow_allfix3` (fig3 GPU 4; `MODEL=FlowIMUPoser`, d 512 × 8, `GEN_T_M=-2`, clip 1.0, clamp 160, `control+EMBODY_,BONESCLN_` with `label_fix_v3_all.json` and the spike repair, 19 epochs; a 19-epoch continuation `gen_flow_l19c_tlow_allfix3` is queued behind it, as H5's flow members were trained in two stages) and `gen_flow_l19_tm1_allfix3` (local GPU, the same with `GEN_T_M=-1`, the time shift of the one extra flow that helped). About 10 h per stage at 2.5–2.6 it/s. The Embody shards (35 GB) are now also on the local machine (`/media/vimal/NVME990Pro/imuposer_data/shards_embody`, linked into the local shard folder). They will be read as ensemble members on own-removed sel; after the H9 tie a report run needs an own-removed gain of at least 0.5° against H5.
+
+**Addendum (2026-11-30, 09:06 ET) — `allfix3_l19_s2` and `nymfix2_l60_s1` done: neither beats the control band alone.**
+
+| L-size run, sel (MountNet v2 inputs) | early-SWA average: as scored / own-removed | best checkpoint: as scored / own-removed | in-run whole-set default eval |
+|---|---|---|---|
+| controls (H5's L60, `ctrl_l60t_fig3_s1`, `ctrl_l60_fig3_s1`, `ctrl_l60t_local_s1`) | 11.89–12.84 / **9.73–10.17** | — | 15.5–16.5 |
+| `nymfix2_l60_s1` (Nymeria label fix) | 11.99 / 9.92 | 12.77 / 10.20 | 16.39 |
+| `nymfix2_l60_s2` | 12.09 / 9.98 | 12.78 / 10.08 | 16.08 |
+| `allfix3_l19_s1` (corrected Embody + BONES-SEED, step-matched) | 14.10 / 10.30 | 13.47 / 10.20 | 17.37 |
+| `allfix3_l19_s2` | 12.91 / 10.01 | 12.90 / 10.24 | 16.76 |
+
+- Both recipes, two seeds each, sit inside the control band on the offset-removed score. The S20 own-removed gains (Nymeria fix −0.4, corrected data −0.85) were the extra optimizer steps of those screens, as suspected. As single models, neither the Nymeria label fix nor the corrected added data improves an L model on the selection participants.
+- As ensemble members the corrected-data models still add (previous addenda); `allfix3_l19_s2` and `nymfix2_l60_s1` are being scored as additions to H5 and H9 (fig3 GPU 5, `ens3.list`; the extra flow `l60c_tm1` was copied to fig3 `$OUT_DIR/h5x/` for this).
+- Started on the two freed cards: `gen_flow_xl19_tlow_allfix3` (GPU 3; XL flow d 768 × 8, ff 3072, 88 M parameters, batch 64 × 4 accumulation, corrected data, 19 epochs, about 31 h) and, queued behind the ensemble check on GPU 5, `gen_flow_l60c_ft19_allfix3` (H5's L flow member warm-started and trained 19 epochs on the corrected data).
