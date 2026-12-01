@@ -66,3 +66,25 @@ AMASS (1/64, 1/16, 1/4, 1) give the base curves.
 ## Results
 
 (first runs started 07:35 ET on 1 December; document written at 07:04 ET on 2026-12-01)
+
+### Label conventions of the added sets, seen by the AMASS-only 6-IMU model (08:38 ET, 1 Dec)
+
+`scripts/3. Evaluation/six_probe.py`: the AMASS-only model (10.7 M parameters, step 6,000) run on each set's own synthetic
+sensors; "constant" = the fitted constant rotation between its prediction and the set's label, per joint. The sets below
+already carry the corrections fitted on 28 November with a 3-IMU reference model.
+
+| set (sample) | mean error ° | after removing constants ° | largest constants ° |
+|---|---|---|---|
+| AMASS ACCAD / SFU | 5.4 / 5.0 | 5.2 / 4.8 | 0.3–3.7 (right shoulder 3.7, neck 2.5) |
+| Embody locomotion / daily life / charades | 8.4 / 12.2 / 9.4 | 7.5 / 11.7 / 8.9 | collars 4–9, shoulders 4–8, neck 5–7, spine2 2.5–8, hips 1.5–7 |
+| Nymeria | 11.4 | 10.7 | collars 9.3 / 10.0, shoulders 10.5 / 9.4, neck 8.2 |
+| BONES-SEED | 8.4 | 7.9 | hips 5.3 / 4.9, collars 4.2 / 5.6, shoulders 4.1 / 3.8 |
+
+- The bones a sensor sits on (forearms, lower legs, head) agree with AMASS to 0.1–1.5° in every set; the segments no sensor
+  observes (collars, upper arms, neck, spine) are still labelled 4–10° away from AMASS's convention. With six sensors the
+  reference model is accurate enough (5° on AMASS) to measure this well.
+- Decision: before a set is trained on, its labels get one more constant per predicted joint, fitted with the AMASS-only
+  model of this study (`six_probe.py --save <set>/target_fix.json`, sensor bones left untouched) and applied when the
+  training cache is built (`six_imu.py` `cache_of`). Sensor signals are not changed: a labelling convention describes the
+  same physical pose. Without it the comparison "AMASS vs AMASS + X" would mix a data effect with a label-convention effect.
+- Converted so far: Embody 497.3 h (170 files); Nymeria and BONES-SEED in progress.

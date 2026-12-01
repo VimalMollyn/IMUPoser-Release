@@ -93,13 +93,20 @@ def cache_of(path):
     """Normalised inputs and targets of one data file as float16 memory maps next to it (<file>.x.f16 (N,72), <file>.y.f16
     (N,90), <file>.idx.json with sequence names and lengths), built on first use.  Runs share them through the page cache,
     so several hundred hours of 60 fps data cost no private memory."""
-    p = Path(path); cx, cy, ci = (Path(str(p) + e) for e in (".x.f16", ".y.f16", ".idx.json"))
-    if not (ci.exists() and ci.stat().st_mtime >= p.stat().st_mtime):
+    p = Path(path); cx, cy, ci = (Path(str(p) + e) for e in (".x.f16", ".y.f16", ".idx.json")); fx = p.parent / "target_fix.json"
+    # <folder>/target_fix.json {"B": 15 x 3 x 3}: a constant rotation per predicted joint that brings this dataset's labels to
+    # the AMASS convention (six_probe.py --save): the label's root-relative global rotation G_j becomes G_j B_j.  Sensor data
+    # are untouched (the constants of the sensor bones are left at identity by the probe).
+    if not (ci.exists() and ci.stat().st_mtime >= p.stat().st_mtime and (not fx.exists() or ci.stat().st_mtime >= fx.stat().st_mtime)):
         d = torch.load(p); lens = [len(q) for q in d["pose"]]; N = sum(lens); tmp = f".tmp{os.getpid()}"
+        Bfix = torch.tensor(json.loads(fx.read_text())["B"], dtype=torch.float32) if fx.exists() else None
         mx = np.memmap(str(cx) + tmp, dtype=np.float16, mode="w+", shape=(N, 72)); my = np.memmap(str(cy) + tmp, dtype=np.float16, mode="w+", shape=(N, 90)); o = 0
         for i, n in enumerate(lens):
             mx[o:o + n] = normalize_input(d["acc"][i].float(), d["ori"][i].float()).clamp(-6e4, 6e4).numpy().astype(np.float16)
-            my[o:o + n] = target_of(d["pose"][i].float()).numpy().astype(np.float16); o += n
+            y = target_of(d["pose"][i].float())
+            if Bfix is not None:
+                y = mat_to_r6d(r6d_to_mat(y.view(-1, 15, 6)) @ Bfix).flatten(1)
+            my[o:o + n] = y.numpy().astype(np.float16); o += n
         mx.flush(); my.flush(); del mx, my
         os.replace(str(cx) + tmp, cx); os.replace(str(cy) + tmp, cy)
         Path(str(ci) + tmp).write_text(json.dumps({"names": [f"{p.stem}/{n}" for n in d["names"]], "lens": lens})); os.replace(str(ci) + tmp, ci)
