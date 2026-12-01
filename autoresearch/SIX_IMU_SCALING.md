@@ -155,3 +155,26 @@ with all five metrics, otherwise the latest evaluation of a run still training.
   AMASS + Nymeria + BONES-SEED + Embody (919 h; GPU 5 after its chain); AMASS + Nymeria at 25 M (GPU 4 after the 25 M base run).
   Windows are drawn uniformly over all frames, so each set's share of a batch is its share of the hours (AMASS is 5 % of the
   largest mix).
+
+### Update 13:02 ET, 1 Dec — base curves on AMASS nearly complete
+
+Finished runs (best-validation checkpoint; zero-shot; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | params | AMASS hours | DIP-IMU | TotalCapture |
+|---|---|---|---|---|
+| d256 × 6 | 4.8 M | 0.8 (1/64) | 26.48 / 10.43 / 7.41 / 8.67 / 8.0 | 15.10 / 12.28 / 6.45 / 7.23 / 13.8 |
+| d256 × 6 | 4.8 M | 3.1 (1/16) | 26.58 / 10.68 / 7.41 / 8.78 / 7.8 | 14.25 / 12.03 / 6.08 / 6.85 / 12.5 |
+| d256 × 6 | 4.8 M | 48.8 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 |
+| d384 × 6 | 10.7 M | 48.8 | 23.76 / 9.34 / 6.07 / 7.00 / 8.3 | 11.05 / 10.85 / 4.81 / 5.47 / 13.4 |
+| d512 × 8 | 25.3 M | 48.8 | 23.95 / 9.47 / 6.22 / 7.24 / 7.7 | 10.81 / 10.78 / 4.68 / 5.31 / 12.6 |
+
+Still training: 0.8 M (step 28,000: DIP 24.47, TotalCapture 12.00), 57 M (step 14,000: 23.82 / 10.86), 0.11 M (just started),
+AMASS 1/4 (queued).
+
+- **Model size, AMASS fixed:** from 4.8 M to 25 M parameters TotalCapture SIP goes 11.10 → 11.05 → 10.81 and DIP-IMU
+  24.14 → 23.76 → 23.95; the synthetic validation error keeps falling (angular 3.49 → 3.18 → 3.04). Bigger models fit
+  AMASS better and that barely reaches the real test sets. Below 4.8 M it does matter (0.8 M: about 12.0 on TotalCapture).
+- **Data, model fixed at 4.8 M:** 0.8 → 3.1 → 48.8 h gives TotalCapture 15.10 → 14.25 → 11.10 and mesh error 7.2 → 6.9 →
+  5.4 cm; DIP-IMU 26.5 → 26.6 → 24.1. The data axis is where the accuracy is on AMASS.
+- **AMASS + Nymeria (4.8 M), step 16,000 of 30,000:** DIP-IMU 23.13 / 9.34 / 5.87, TotalCapture 12.25 / 11.27 / 5.39. DIP-IMU
+  is below every AMASS-only model; TotalCapture is still above the AMASS-only 11.10 and falling about 0.3° per 2,000 steps.
