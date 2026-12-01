@@ -132,3 +132,26 @@ with all five metrics, otherwise the latest evaluation of a run still training.
 - The AMASS + Nymeria run at step 4,000 is behind the AMASS-only run at the same step (TotalCapture SIP 14.6 against 13.0):
   five in six of its windows are Nymeria, so at equal steps it has seen far less of AMASS. The comparison that counts is at
   the end of training, and with a longer schedule if the larger mixes are still improving at step 30,000.
+
+### Update 12:32 ET, 1 Dec — second base run finished; all four added sets converted and aligned
+
+- `s6_d384x6` (10.7 M, AMASS 48.8 h) done: val 6.83 / 3.18; DIP-IMU **23.76 / 9.34 / 6.07 / 7.00 / 8.3**; TotalCapture
+  **11.05 / 10.85 / 4.81 / 5.47 / 13.4** (SIP / angular ° / positional cm / mesh cm / jitter). Against the 4.8 M model
+  (24.14 / 9.31 / 5.97 / 6.91; 11.10 / 10.86 / 4.77 / 5.40): no gain from 2.2 times the parameters on AMASS alone.
+- Running: 0.8 M (step 12,000: DIP 24.7, TotalCapture 12.4), 25 M (step 26,000: 23.8 / 10.8), 57 M (step 12,000: 24.0 / 10.8),
+  1/64 of AMASS (step 24,000: 26.5 / 15.1).
+- **AMASS + Nymeria, 4.8 M, step 10,000 of 30,000:** DIP-IMU SIP 23.34 (already below the AMASS-only run's final 24.14),
+  TotalCapture 12.96 (AMASS-only final 11.10), still falling.
+- BONES-SEED converted: 140.8 h at 60 fps, 69,323 clips (1,809 skipped: other rig / too short). Embody: 497.3 h.
+- Label alignment fitted with the 25 M AMASS-only model (constants in °; sensor bones left untouched):
+
+| set | sequences used | error before → after removing constants | hips L / R | spine1 | neck | collars L / R | upper arms L / R |
+|---|---|---|---|---|---|---|---|
+| Nymeria | 368 | 9.69 → 9.06 | 1.6 / 2.1 | 1.8 | 7.9 | 6.2 / 8.1 | 9.4 / 8.3 |
+| Embody | 423 | 9.51 → 9.15 | 3.3 / 1.7 | 2.2 | 5.7 | 4.1 / 3.4 | 6.2 / 7.4 |
+| BONES-SEED | 513 | 8.67 → 8.31 | 5.3 / 4.2 | 2.4 | 3.6 | 4.0 / 5.8 | 6.3 / 2.9 |
+
+- Queued at 4.8 M, same 30,000 steps: AMASS + Nymeria + BONES-SEED (422 h; fig3 GPU 1 after the 0.8 M run) and
+  AMASS + Nymeria + BONES-SEED + Embody (919 h; GPU 5 after its chain); AMASS + Nymeria at 25 M (GPU 4 after the 25 M base run).
+  Windows are drawn uniformly over all frames, so each set's share of a batch is its share of the hours (AMASS is 5 % of the
+  largest mix).
