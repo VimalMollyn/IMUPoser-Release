@@ -19,7 +19,7 @@ case "$what" in
     done
     echo "SIX EMBODY DONE" >> "$L/convert.log" ;;
   bones)
-    SIX60_FIX="$FIX:bonessel" BONES_SEED_TAR="$J/raw/bones_seed/soma_uniform.tar.gz" SOMA_BASE_FIT="$J/raw/bones_seed/soma_shapes/soma_base_fit_mhr_params.npz" \
+    IMUPOSER_OUT_DIR="$J/six60/_bones_tmp" SIX60_FIX="$FIX:bonessel" BONES_SEED_TAR="$J/raw/bones_seed/soma_uniform.tar.gz" SOMA_BASE_FIT="$J/raw/bones_seed/soma_shapes/soma_base_fit_mhr_params.npz" \
       CUDA_VISIBLE_DEVICES="$gpu" uv run python bones_seed_convert.py --gpu 0 --workers 8 > "$L/bones.log" 2>&1
     echo "SIX BONES DONE" >> "$L/convert.log" ;;
   nymeria)
