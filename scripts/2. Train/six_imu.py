@@ -293,8 +293,10 @@ def train(a):
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
         run = lv if step == 0 else 0.98 * run + 0.02 * lv
     torch.save({"state_dict": model.state_dict(), "cfg": cfg, "step": a.steps}, out / "last.pt")
-    model.load_state_dict(torch.load(out / "best.pt", map_location="cpu")["state_dict"]); model.eval()
-    fin = dict(meta, best_step=best[1], val=ev.dataset(model, va, a.T, a.T // 4, mesh=True), sec=time.time() - t0)
+    if a.pick == "best":                                          # fine-tuning on real data reports the last step: the synthetic validation set cannot choose there
+        model.load_state_dict(torch.load(out / "best.pt", map_location="cpu")["state_dict"])
+    model.eval()
+    fin = dict(meta, best_step=best[1] if a.pick == "best" else a.steps, pick=a.pick, val=ev.dataset(model, va, a.T, a.T // 4, mesh=True), sec=time.time() - t0)
     for k, s in tests.items():
         fin[k] = ev.dataset(model, s, a.T, a.T // 4, mesh=True)
     (out / "final.json").write_text(json.dumps(fin)); print("FINAL " + json.dumps(fin), flush=True); print("SIX TRAIN DONE", flush=True)
@@ -316,7 +318,7 @@ if __name__ == "__main__":
     t.add_argument("--heads", type=int, default=0); t.add_argument("--ff", type=int, default=0); t.add_argument("--drop", type=float, default=0.1); t.add_argument("--bs", type=int, default=256)
     t.add_argument("--steps", type=int, default=40000); t.add_argument("--lr", type=float, default=3e-4); t.add_argument("--lr_min", type=float, default=0.02); t.add_argument("--warmup", type=int, default=1000)
     t.add_argument("--wd", type=float, default=0.01); t.add_argument("--noise", type=float, default=0.0); t.add_argument("--eval_every", type=int, default=2000); t.add_argument("--seed", type=int, default=1)
-    t.add_argument("--init", default="", help="checkpoint to start from (fine-tuning)"); t.add_argument("--accum", type=int, default=1, help="split each step's batch into this many parts")
+    t.add_argument("--init", default="", help="checkpoint to start from (fine-tuning)"); t.add_argument("--pick", default="best", choices=["best", "last"], help="checkpoint reported in final.json"); t.add_argument("--accum", type=int, default=1, help="split each step's batch into this many parts")
     c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
     e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0)
     a = ap.parse_args()

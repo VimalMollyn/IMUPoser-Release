@@ -242,3 +242,42 @@ Ladder at 4.8 M, in progress (SIP ° / angular ° / positional cm):
   14.78), AMASS + Nymeria at 25 M (step 8,000: 23.42 / 12.45), base without the TotalCapture set (step 4,000: 24.76 / 13.35).
 - Queued with three times the steps (90,000), to see where the mixes go when they are not cut short: AMASS + Nymeria (GPU 1
   after the BONES-SEED rung) and the full mix with Embody (GPU 5 after its 30,000-step run). About 11–12 h each.
+
+### Update 16:08 ET, 1 Dec — the equal-step ladder is complete; what zero-shot DIP-IMU SIP actually measures
+
+**Ladder, 4.8 M model, 30,000 steps, zero-shot** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| training data | hours | DIP-IMU | TotalCapture | AMASS val SIP / ang |
+|---|---|---|---|---|
+| AMASS | 48.8 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 7.34 / 3.49 |
+| + Nymeria | 280.9 | 23.18 / 9.13 / 5.87 / 6.76 / 8.2 | 11.83 / 11.14 / 5.17 / 5.82 / 12.7 | 8.38 / 4.11 |
+| + BONES-SEED | 421.3 | 22.20 / 9.04 / 5.93 / 6.81 / 7.9 | 13.29 / 11.48 / 5.23 / 5.89 / 12.5 | 8.63 / 4.17 |
+| + Embody | 918.6 | 22.58 / 9.41 / 6.02 / 6.97 / 8.5 | 13.89 / 11.71 / 5.34 / 6.00 / 13.5 | 10.10 / 4.83 |
+
+**Constant offsets between prediction and label on the two test sets** (`six_probe.py` on `dip_test.pt` and
+`totalcapture.pt`; mean error of the 15 predicted joints, root-relative; uses the test labels, a diagnostic):
+
+| model | DIP-IMU: error → constants removed | DIP upper arms L / R | DIP collars L / R | TotalCapture: error → constants removed | TC upper arms L / R | TC forearms L / R |
+|---|---|---|---|---|---|---|
+| AMASS | 13.17 → 10.61 | 24.5 / 29.8 | 6.9 / 12.7 | 10.69 → 9.89 | 4.7 / 4.1 | 11.4 / 7.2 |
+| + Nymeria | 12.77 → 10.51 | 23.6 / 27.1 | 8.4 / 11.2 | 11.14 → 10.21 | 4.5 / 5.3 | 11.3 / 7.2 |
+| + BONES-SEED | 12.64 → 10.57 | 19.4 / 23.2 | 9.3 / 11.0 | 11.67 → 10.53 | 7.4 / 7.9 | 11.4 / 7.3 |
+| + Embody | 13.17 → 10.57 | 21.8 / 24.6 | 13.4 / 14.3 | 12.05 → 10.79 | 7.7 / 8.6 | 11.3 / 7.2 |
+
+- **DIP-IMU's labels sit a constant 20–30° away from an AMASS-trained model at the upper arms** (collars 7–14°, hips 5–7°).
+  Zero-shot SIP on DIP-IMU (two of its four joints are the upper arms) is mostly that offset. This is the step the published
+  protocol removes by fine-tuning on DIP-IMU train.
+- **The equal-step "gain" of added data on DIP-IMU is that offset shrinking** (upper arms 24.5 / 29.8 → 19.4 / 23.2 with
+  BONES-SEED). With each joint's constant removed the DIP-IMU error is flat along the ladder: 10.61, 10.51, 10.57, 10.57.
+- **TotalCapture gets worse along the ladder with or without constants** (9.89 → 10.79), consistent with its motions being
+  part of AMASS and AMASS being a shrinking share of the windows. TotalCapture's own large constant is at the forearms
+  (11.4 / 7.2°, the same for every model: a sensor-to-label offset of that dataset).
+- So at equal steps the honest reading is: no demonstrated benefit of the added data yet on either test set; the DIP-IMU
+  SIP differences are a label-convention effect. The two things that can still show a benefit are running: the DIP
+  fine-tune of each ladder model (the published protocol; conventions equalised) and the 90,000-step versions.
+
+**DIP fine-tune, first numbers** (`ft_d256x6`: AMASS-only 4.8 M model, DIP-IMU train only, lr 1e-4): after 250 steps
+DIP-IMU test 24.14 / 9.31 / 5.97 → **13.48 / 6.69 / 4.64** (SIP / angular / positional); TotalCapture 11.10 → 25.71 and
+AMASS validation 7.34 → 21.75 — the model moves to DIP-IMU's convention, which is not TotalCapture's. Fine-tunes of all
+ladder and base models are running (1,500 steps each, last step reported: the synthetic validation set cannot pick a
+checkpoint here and the test set must not).
