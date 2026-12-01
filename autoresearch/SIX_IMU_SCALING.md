@@ -309,3 +309,20 @@ standard setting that test is partly a memory test. A model that has never seen 
 
 Still running: AMASS + Nymeria at 25 M (step 20,000: DIP 22.80, TotalCapture 11.26), the two 90,000-step runs (step
 10,000), the 57 M base (step 24,000), AMASS 1/4 (step 4,000), the remaining fine-tunes.
+
+### Update 17:32 ET, 1 Dec — fourth rung fine-tuned: the equal-step ladder is flat on DIP-IMU test
+
+| pretraining data (4.8 M, 30,000 steps) | hours | DIP-IMU test after DIP fine-tune: SIP ° / angular ° / positional cm / mesh cm / jitter |
+|---|---|---|
+| AMASS | 48.8 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| + Nymeria | 280.9 | 13.15 / 6.67 / 4.54 / 5.37 / 7.5 |
+| + BONES-SEED | 421.3 | 13.13 / 6.61 / 4.60 / 5.46 / 7.5 |
+| + Embody | 918.6 | 13.11 / 6.73 / 4.61 / 5.47 / 7.7 |
+
+- Nineteen times the pretraining data at equal steps and a 4.8 M model: SIP −0.17°, angular error +0.15°, positional and
+  mesh error +0.07 / +0.10 cm. No measurable benefit in this corner (small model, fixed 30,000 steps, one fine-tune run
+  each — single-run noise not yet measured).
+- Model size after fine-tuning looks worth a little: the 10.7 M AMASS model is at 12.90 / 6.50 / 4.47 after 500 fine-tune steps.
+- What has not been tested yet, and is where more data would be expected to pay: a larger model and a longer schedule.
+  Queued: the full mix at 25 M for 90,000 steps (GPU 4) against AMASS alone at 25 M for 90,000 steps (GPU 2); AMASS alone
+  at 4.8 M for 90,000 steps (GPU 3) to match the two 4.8 M 90,000-step mixes already running; a fine-tune of every one.
