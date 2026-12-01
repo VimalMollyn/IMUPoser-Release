@@ -88,3 +88,27 @@ already carry the corrections fitted on 28 November with a 3-IMU reference model
   training cache is built (`six_imu.py` `cache_of`). Sensor signals are not changed: a labelling convention describes the
   same physical pose. Without it the comparison "AMASS vs AMASS + X" would mix a data effect with a label-convention effect.
 - Converted so far: Embody 497.3 h (170 files); Nymeria and BONES-SEED in progress.
+
+### Base curves on AMASS (in progress; 10:32 ET, 1 Dec)
+
+Zero-shot on real sensors, no DIP fine-tuning; 30,000 steps of 256 two-second windows; "done" = best-validation checkpoint
+with all five metrics, otherwise the latest evaluation of a run still training.
+
+| model | params | AMASS hours | state | val SIP / ang ° | DIP-IMU SIP / ang ° / pos cm / mesh cm / jitter | TotalCapture SIP / ang ° / pos cm / mesh cm / jitter |
+|---|---|---|---|---|---|---|
+| d256 × 6 | 4.8 M | 0.8 (1/64) | step 4,000 | 13.12 / 6.16 | 26.89 / 11.47 / 8.02 / – / 8.2 | 15.49 / 12.50 / 6.43 / – / 13.1 |
+| d256 × 6 | 4.8 M | 3.1 (1/16) | **done** | 10.71 / 4.62 | **26.58 / 10.68 / 7.41 / 8.78 / 7.8** | **14.25 / 12.03 / 6.08 / 6.85 / 12.5** |
+| d256 × 6 | 4.8 M | 48.8 | step 18,000 | 7.56 / 3.72 | 24.14 / 9.45 / 6.03 / – / 8.7 | 11.36 / 10.89 / 4.87 / – / 13.7 |
+| d384 × 6 | 10.7 M | 48.8 | step 18,000 | 7.14 / 3.43 | 23.83 / 9.46 / 6.14 / – / 8.5 | 11.13 / 10.87 / 4.84 / – / 13.8 |
+| d512 × 8 | 25.3 M | 48.8 | step 16,000 | 6.89 / 3.34 | 24.22 / 9.72 / 6.35 / – / 8.2 | 10.80 / 10.77 / 4.70 / – / 13.3 |
+| d768 × 8 | 56.8 M | 48.8 | step 6,000 | 8.13 / 4.19 | 24.38 / 9.88 / 6.32 / – / 8.0 | 11.24 / 10.99 / 4.93 / – / 13.0 |
+
+- Sixteen times more AMASS (3.1 → 48.8 h) at the same model: TotalCapture SIP 14.3 → about 11.3, positional error 6.1 → 4.9 cm;
+  DIP-IMU SIP 26.6 → about 24.1. Data moves both test sets; DIP-IMU far less.
+- Model size at full AMASS has moved TotalCapture by about 0.5° so far (11.4 → 10.8 from 4.8 M to 25 M) and DIP-IMU not at all.
+- DIP-IMU sits near 24° SIP zero-shot for every model, while its angular and positional errors are close to published
+  fine-tuned numbers; the gap is expected to be the sim-to-real step that the published protocol closes by fine-tuning on
+  DIP-IMU train. That step is queued as the second number for each model.
+- Jitter (8 on DIP-IMU, 13 on TotalCapture, in 100 m/s³) is far above what TransPose / PIP report (about 0.2–1.5): this plain
+  regression has no smoothness term and the windows are only averaged. Noted as a known weakness of the baseline model, not
+  yet addressed.
