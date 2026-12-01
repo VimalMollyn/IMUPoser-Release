@@ -206,3 +206,25 @@ Ladder at 4.8 M (same 30,000 steps), in progress:
 | + Embody | 918.6 | started | | |
 
 AMASS + Nymeria at 25 M is at step 2,000.
+
+### Update 14:02 ET, 1 Dec — the two test sets react differently to added data; a caveat about TotalCapture
+
+Ladder at 4.8 M, in progress (SIP ° / angular ° / positional cm):
+
+| training data | hours | step | DIP-IMU | TotalCapture | synthetic val (AMASS) SIP / ang |
+|---|---|---|---|---|---|
+| AMASS | 48.8 | done | 24.14 / 9.31 / 5.97 | 11.10 / 10.86 / 4.77 | 7.34 / 3.49 |
+| + Nymeria | 280.9 | 28,000 | 23.16 / 9.14 / 5.87 | 11.82 / 11.19 / 5.19 | 8.40 / 4.13 |
+| + BONES-SEED | 421.3 | 10,000 | 22.08 / 9.67 / 6.16 | 14.70 / 12.13 / 5.74 | 10.61 / 5.35 |
+| + Embody | 918.6 | 6,000 | 24.02 / 10.63 / 6.98 | 14.94 / 12.19 / 6.03 | 12.69 / 6.41 |
+
+- **DIP-IMU improves with the added data** (23.2 with Nymeria near the end of training; 22.1 with BONES-SEED after a third
+  of it), **TotalCapture gets worse at equal steps**, and so does the AMASS validation error.
+- **Caveat.** In this setting (TransPose's, PIP's) the motion capture of TotalCapture is one of the 20 AMASS training sets:
+  the real-sensor test replays motions whose poses the model was trained on. The synthetic validation set is AMASS too. Both
+  therefore reward exposure to AMASS, and a mix in which AMASS is 5–17 % of the windows gets less of it in the same number
+  of steps. DIP-IMU's motions are not in the training data, so it is the cleaner test of "does more data help", with the
+  sim-to-real gap of its sensors on top.
+- Queued to separate the two effects: the 4.8 M base **without the TotalCapture set** in training (`s6_d256x6_noTC`, fig3
+  GPU 3 after the Nymeria run) — how much of the 11.10 is those motions — and, once the rungs finish, longer schedules for
+  the mixes so that each sees as much AMASS as the base run did.
