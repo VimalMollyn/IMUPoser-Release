@@ -281,3 +281,31 @@ DIP-IMU test 24.14 / 9.31 / 5.97 → **13.48 / 6.69 / 4.64** (SIP / angular / po
 AMASS validation 7.34 → 21.75 — the model moves to DIP-IMU's convention, which is not TotalCapture's. Fine-tunes of all
 ladder and base models are running (1,500 steps each, last step reported: the synthetic validation set cannot pick a
 checkpoint here and the test set must not).
+
+### Update 17:02 ET, 1 Dec — the ladder after the DIP fine-tune (the published protocol's number); the TotalCapture control
+
+**DIP-IMU test after fine-tuning on DIP-IMU train** (4.8 M model; 1,500 steps of 256 windows on DIP-IMU train only,
+lr 1e-4, last step reported; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| pretraining data (30,000 steps) | hours | DIP-IMU test, zero-shot | **DIP-IMU test, fine-tuned** | TotalCapture after the same fine-tune |
+|---|---|---|---|---|
+| AMASS | 48.8 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | **13.28 / 6.58 / 4.54 / 5.37 / 8.0** | 27.89 / 15.24 / 6.97 / 7.81 |
+| + Nymeria | 280.9 | 23.18 / 9.13 / 5.87 / 6.76 / 8.2 | **13.15 / 6.67 / 4.54 / 5.37 / 7.5** | 27.62 / 15.21 / 7.02 / 7.93 |
+| + BONES-SEED | 421.3 | 22.20 / 9.04 / 5.93 / 6.81 / 7.9 | **13.13 / 6.61 / 4.60 / 5.46 / 7.5** | 27.50 / 15.21 / 7.09 / 8.05 |
+| + Embody | 918.6 | 22.58 / 9.41 / 6.02 / 6.97 / 8.5 | (running) | |
+
+- **With DIP-IMU's label convention learned, the three pretraining mixes are level on DIP-IMU test**: SIP 13.28 / 13.15 /
+  13.13, angular 6.58 / 6.67 / 6.61, mesh 5.37 / 5.37 / 5.46. The 2° zero-shot spread was the convention offset.
+- For orientation only (from memory of the papers, not re-run here, and those are online models while this one sees 2 s of
+  future): TransPose reports about 16.7° SIP / 8.9° / 6.0 cm on DIP-IMU, PIP about 15.0° / 8.7° / 5.0 cm.
+- The fine-tuned models are unusable on TotalCapture (SIP about 27.5): DIP-IMU's upper-arm convention is 20–30° from
+  TotalCapture's. One model cannot serve both test sets' labels unless it is told which is which; TotalCapture is therefore
+  reported zero-shot.
+
+**TotalCapture control** (`s6_d256x6_noTC`: the 4.8 M base with the TotalCapture set removed from AMASS, 48.1 h): DIP-IMU
+24.36 / 9.47 / 6.26 / 7.23, **TotalCapture 12.28 / 11.41 / 5.37 / 6.08** against 11.10 / 10.86 / 4.77 / 5.40 with the set.
+Training on TotalCapture's own motion capture is worth 1.2° SIP and 0.7 cm of mesh error on the TotalCapture test: in the
+standard setting that test is partly a memory test. A model that has never seen those motions scores 12.3.
+
+Still running: AMASS + Nymeria at 25 M (step 20,000: DIP 22.80, TotalCapture 11.26), the two 90,000-step runs (step
+10,000), the 57 M base (step 24,000), AMASS 1/4 (step 4,000), the remaining fine-tunes.
