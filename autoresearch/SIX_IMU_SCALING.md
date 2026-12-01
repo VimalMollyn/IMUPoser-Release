@@ -178,3 +178,31 @@ AMASS 1/4 (queued).
   5.4 cm; DIP-IMU 26.5 → 26.6 → 24.1. The data axis is where the accuracy is on AMASS.
 - **AMASS + Nymeria (4.8 M), step 16,000 of 30,000:** DIP-IMU 23.13 / 9.34 / 5.87, TotalCapture 12.25 / 11.27 / 5.39. DIP-IMU
   is below every AMASS-only model; TotalCapture is still above the AMASS-only 11.10 and falling about 0.3° per 2,000 steps.
+
+### Update 13:32 ET, 1 Dec — small models finished; all three ladder rungs training
+
+Model-size curve on full AMASS, finished runs (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | params | DIP-IMU | TotalCapture | synthetic val SIP / ang |
+|---|---|---|---|---|
+| d64 × 2 | 0.11 M | 24.95 / 9.87 / 6.88 / 8.03 / 17.5 | 13.75 / 11.56 / 5.93 / 6.58 / 31.0 | 11.29 / 4.97 |
+| d128 × 4 | 0.81 M | 24.49 / 9.64 / 6.42 / 7.47 / 12.4 | 12.00 / 11.10 / 5.24 / 5.90 / 21.2 | 9.02 / 4.12 |
+| d256 × 6 | 4.8 M | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 7.34 / 3.49 |
+| d384 × 6 | 10.7 M | 23.76 / 9.34 / 6.07 / 7.00 / 8.3 | 11.05 / 10.85 / 4.81 / 5.47 / 13.4 | 6.83 / 3.18 |
+| d512 × 8 | 25.3 M | 23.95 / 9.47 / 6.22 / 7.24 / 7.7 | 10.81 / 10.78 / 4.68 / 5.31 / 12.6 | 6.58 / 3.04 |
+| d768 × 8 | 56.8 M | (step 14,000: 23.82 / 9.55 / 6.14) | (10.86 / 10.86 / 4.71) | (6.92 / 3.39) |
+
+- TotalCapture SIP per ten-fold step in parameters: 13.75 → 12.00 (0.11 → 0.81 M), → 11.10 (4.8 M), → about 10.8 (25 M):
+  1.75, 0.9, 0.3. The model axis saturates around 5–10 M parameters on 49 hours of data.
+- Jitter falls with size (31 → 21 → 14 → 13 on TotalCapture) and stays far above the labels' own 3.7.
+
+Ladder at 4.8 M (same 30,000 steps), in progress:
+
+| training data | hours | step | DIP-IMU SIP / ang / pos | TotalCapture SIP / ang / pos |
+|---|---|---|---|---|
+| AMASS | 48.8 | done | 24.14 / 9.31 / 5.97 | 11.10 / 10.86 / 4.77 |
+| + Nymeria | 280.9 | 22,000 | 23.03 / 9.18 / 5.94 | 11.99 / 11.22 / 5.22 |
+| + BONES-SEED | 421.3 | 4,000 | 23.47 / 10.65 / 7.19 | 15.63 / 12.46 / 6.26 |
+| + Embody | 918.6 | started | | |
+
+AMASS + Nymeria at 25 M is at step 2,000.
