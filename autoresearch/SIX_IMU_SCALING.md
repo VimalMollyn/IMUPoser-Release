@@ -326,3 +326,29 @@ Still running: AMASS + Nymeria at 25 M (step 20,000: DIP 22.80, TotalCapture 11.
 - What has not been tested yet, and is where more data would be expected to pay: a larger model and a longer schedule.
   Queued: the full mix at 25 M for 90,000 steps (GPU 4) against AMASS alone at 25 M for 90,000 steps (GPU 2); AMASS alone
   at 4.8 M for 90,000 steps (GPU 3) to match the two 4.8 M 90,000-step mixes already running; a fine-tune of every one.
+
+### Update 18:35 ET, 1 Dec — AMASS + Nymeria at 25 M finished; data inside AMASS still matters after fine-tuning
+
+**25 M model, 30,000 steps, zero-shot** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| training data | hours | DIP-IMU | TotalCapture | AMASS val SIP / ang |
+|---|---|---|---|---|
+| AMASS | 48.8 | 23.95 / 9.47 / 6.22 / 7.24 / 7.7 | 10.81 / 10.78 / 4.68 / 5.31 / 12.6 | 6.58 / 3.04 |
+| + Nymeria | 280.9 | 23.16 / 9.23 / 5.80 / 6.70 / 7.0 | 11.06 / 10.94 / 4.86 / 5.47 / 10.5 | 7.16 / 3.55 |
+
+At 25 M the Nymeria mix costs TotalCapture only 0.25° (4.8 M: 0.73°) and improves DIP-IMU zero-shot on every metric (mesh
+7.24 → 6.70 cm): the larger model has room for both. Fine-tunes of both are running.
+
+**DIP-IMU test after the DIP fine-tune, AMASS only** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | params | AMASS hours | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| d256 × 6 | 4.8 M | 3.1 (1/16) | 14.29 / 6.84 / 5.04 / 5.93 / 7.8 |
+| d128 × 4 | 0.81 M | 48.8 | 14.67 / 7.24 / 5.21 / 6.11 / 11.1 |
+| d256 × 6 | 4.8 M | 48.8 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| d384 × 6 | 10.7 M | 48.8 | 13.05 / 6.51 / 4.56 / 5.40 / 7.7 |
+
+- Inside AMASS, sixteen times the data is worth 1.0° SIP and 0.56 cm of mesh error after fine-tuning (14.29 → 13.28;
+  5.93 → 5.37) — data does carry through the fine-tune. From AMASS to the 919 h mix the same model gained 0.17°.
+- Model size after fine-tuning: 14.67 → 13.28 → 13.05 from 0.8 M to 4.8 M to 10.7 M.
+- The first 25 M fine-tune ran out of memory next to another run and was restarted with split batches (same samples per step).
