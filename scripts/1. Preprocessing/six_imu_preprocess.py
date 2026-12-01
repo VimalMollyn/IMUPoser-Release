@@ -91,7 +91,7 @@ def do_amass(a):
                 pose[:, 22:24] = 0
             tran = rot.matmul(torch.from_numpy(tran).unsqueeze(-1)).view(-1, 3)
             pose[:, 0] = M.rotation_matrix_to_axis_angle(rot.matmul(M.axis_angle_to_rotation_matrix(pose[:, 0])))
-            shape = torch.from_numpy(betas)
+            shape = torch.from_numpy(betas) if nj == 52 else torch.zeros(10)        # SMPL-X betas do not apply to the SMPL body: mean shape
             ori, vert = fk_sensors(body, pose, shape, tran, dev)
             D["acc"].append(syn_acc(vert)); D["ori"].append(ori); D["pose"].append(pose); D["tran"].append(tran); D["shape"].append(shape)
             D["names"].append(os.path.relpath(f, a.raw)); frames += len(pose)
