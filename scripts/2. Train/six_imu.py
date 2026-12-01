@@ -89,36 +89,82 @@ def load_files(paths):
     return seqs
 
 
-class Windows:
-    """All training sequences as two big tensors and a table of valid window starts; random windows on demand."""
-    def __init__(self, seqs, T, rot_aug=False):
-        xs, ys, starts, off = [], [], [], 0
-        for _, acc, ori, pose in seqs:
-            if len(acc) < T:
-                continue
-            xs.append(normalize_input(acc, ori).half()); ys.append(target_of(pose).half())
-            starts.append(torch.arange(off, off + len(acc) - T + 1)); off += len(acc)
-        self.x, self.y, self.starts, self.T = torch.cat(xs), torch.cat(ys), torch.cat(starts), T
-        self.hours = len(self.x) / 216000
+def cache_of(path):
+    """Normalised inputs and targets of one data file as float16 memory maps next to it (<file>.x.f16 (N,72), <file>.y.f16
+    (N,90), <file>.idx.json with sequence names and lengths), built on first use.  Runs share them through the page cache,
+    so several hundred hours of 60 fps data cost no private memory."""
+    p = Path(path); cx, cy, ci = (Path(str(p) + e) for e in (".x.f16", ".y.f16", ".idx.json"))
+    if not (ci.exists() and ci.stat().st_mtime >= p.stat().st_mtime):
+        d = torch.load(p); lens = [len(q) for q in d["pose"]]; N = sum(lens); tmp = f".tmp{os.getpid()}"
+        mx = np.memmap(str(cx) + tmp, dtype=np.float16, mode="w+", shape=(N, 72)); my = np.memmap(str(cy) + tmp, dtype=np.float16, mode="w+", shape=(N, 90)); o = 0
+        for i, n in enumerate(lens):
+            mx[o:o + n] = normalize_input(d["acc"][i].float(), d["ori"][i].float()).clamp(-6e4, 6e4).numpy().astype(np.float16)
+            my[o:o + n] = target_of(d["pose"][i].float()).numpy().astype(np.float16); o += n
+        mx.flush(); my.flush(); del mx, my
+        os.replace(str(cx) + tmp, cx); os.replace(str(cy) + tmp, cy)
+        Path(str(ci) + tmp).write_text(json.dumps({"names": [f"{p.stem}/{n}" for n in d["names"]], "lens": lens})); os.replace(str(ci) + tmp, ci)
+    idx = json.loads(ci.read_text()); N = sum(idx["lens"])
+    return np.memmap(cx, dtype=np.float16, mode="r", shape=(N, 72)), np.memmap(cy, dtype=np.float16, mode="r", shape=(N, 90)), idx["names"], idx["lens"]
 
-    def batch(self, B, gen):
-        s = self.starts[torch.randint(len(self.starts), (B,), generator=gen)]
-        idx = s[:, None] + torch.arange(self.T)[None]
-        return self.x[idx].float(), self.y[idx].float()
+
+def index_of(files):
+    """[(file number, sequence number, offset in the file, length, name)] in file order."""
+    out = []
+    for fi, f in enumerate(files):
+        _, _, names, lens = cache_of(f); o = 0
+        for si, (nm, n) in enumerate(zip(names, lens)):
+            out.append((fi, si, o, n, nm)); o += n
+    return out
 
 
-def split_train_val(seqs, frac, seed, val_frac=0.02):
-    """A fixed 2 % of the sequences (by a seed-0 permutation, never trained on at any --frac) is the synthetic validation
-    set; of the rest, sequences are added in a fixed order until --frac of the frames is reached (nested subsets)."""
-    g = torch.Generator().manual_seed(0); perm = torch.randperm(len(seqs), generator=g).tolist()
-    nval = max(1, int(round(val_frac * len(seqs)))); val = [seqs[i] for i in perm[:nval]]; rest = [seqs[i] for i in perm[nval:]]
-    g2 = torch.Generator().manual_seed(1000 + seed); order = torch.randperm(len(rest), generator=g2).tolist()
-    total = sum(len(s[1]) for s in rest); train, n = [], 0
+def val_sequences(data, val_glob, val_frac=0.02):
+    """The synthetic validation set: a fixed 2 % of the sequences of the --val_from files (seed-0 permutation), the same for
+    every run and never trained on.  Raw sequences for the evaluator, kept in <data>/val_<key>.pt after the first run."""
+    import hashlib
+    files = sorted(glob.glob(str(Path(data) / val_glob))); key = hashlib.md5(",".join(Path(f).name for f in files).encode()).hexdigest()[:8]
+    c = Path(data) / f"val_{key}.pt"
+    if c.exists():
+        return torch.load(c)
+    idx = index_of(files); g = torch.Generator().manual_seed(0); perm = torch.randperm(len(idx), generator=g).tolist()
+    nval = max(1, int(round(val_frac * len(idx)))); byfile = {}
+    for i in perm[:nval]:
+        byfile.setdefault(idx[i][0], []).append(idx[i])
+    seqs = []
+    for fi in sorted(byfile):
+        d = torch.load(files[fi])
+        for _, si, _, _, nm in byfile[fi]:
+            seqs.append((nm, d["acc"][si].float(), d["ori"][si].float(), d["pose"][si].float()))
+    tmp = str(c) + f".tmp{os.getpid()}"; torch.save(seqs, tmp); os.replace(tmp, c)
+    return seqs
+
+
+def train_entries(files, val_names, frac, seed):
+    """Training sequences: everything in the files that is not a validation sequence, taken in a fixed seeded order until
+    --frac of the frames is reached, so that smaller fractions are subsets of larger ones."""
+    idx = index_of(files); g = torch.Generator().manual_seed(0); perm = torch.randperm(len(idx), generator=g).tolist()
+    rest = [idx[i] for i in perm if idx[i][4] not in val_names]
+    g2 = torch.Generator().manual_seed(1000 + seed); order = torch.randperm(len(rest), generator=g2).tolist(); total = sum(e[3] for e in rest); tr, n = [], 0
     for i in order:
         if n >= frac * total:
             break
-        train.append(rest[i]); n += len(rest[i][1])
-    return train, val
+        tr.append(rest[i]); n += rest[i][3]
+    return tr
+
+
+class Windows:
+    """Random training windows read straight from the memory-mapped caches."""
+    def __init__(self, files, entries, T):
+        self.mm = [cache_of(f)[:2] for f in files]; self.T = T
+        self.ent = [(fi, o, n) for fi, _, o, n, _ in entries if n >= T]
+        self.cum = np.cumsum([n - T + 1 for _, _, n in self.ent]); self.hours = sum(n for _, _, n in self.ent) / 216000
+
+    def batch(self, B, rng):
+        T = self.T; r = rng.integers(0, int(self.cum[-1]), B); si = np.searchsorted(self.cum, r, side="right")
+        xs, ys = np.empty((B, T, 72), np.float16), np.empty((B, T, 90), np.float16)
+        for k in range(B):
+            fi, o, n = self.ent[si[k]]; st = o + int(r[k] - (self.cum[si[k] - 1] if si[k] else 0))
+            xs[k] = self.mm[fi][0][st:st + T]; ys[k] = self.mm[fi][1][st:st + T]
+        return torch.from_numpy(xs.astype(np.float32)), torch.from_numpy(ys.astype(np.float32))
 
 
 # ------------------------------------------------------------------ model
@@ -201,10 +247,8 @@ def train(a):
     torch.manual_seed(a.seed); dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     files = sorted(sum([glob.glob(str(Path(a.data) / pat)) for pat in a.train.split(",")], []))
-    seqs = load_files(files); tr, va = split_train_val(seqs, a.frac, a.seed)
-    if a.val_only_from:                                          # validation sequences always from these files (same set at every data mix)
-        base = load_files(sorted(glob.glob(str(Path(a.data) / a.val_only_from)))); _, va = split_train_val(base, 1.0, a.seed)
-    W = Windows(tr, a.T); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
+    va = val_sequences(a.data, a.val_from); tr = train_entries(files, {v[0] for v in va}, a.frac, a.seed)
+    W = Windows(files, tr, a.T); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
     cfg = dict(d=a.d, layers=a.layers, heads=a.heads or max(1, a.d // 64), ff=a.ff or 4 * a.d, drop=a.drop, T=a.T)
     model = build(cfg, a.T).to(dev)
     if a.init:
@@ -212,9 +256,9 @@ def train(a):
     nparam = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd, betas=(0.9, 0.98))
     sched = lambda s: min(1.0, (s + 1) / a.warmup) * (a.lr_min + (1 - a.lr_min) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
-    ev = Evaluator(dev); gen = torch.Generator().manual_seed(a.seed); best = (1e9, -1); t0 = time.time(); run = 0.0
+    ev = Evaluator(dev); gen = np.random.default_rng(a.seed); best = (1e9, -1); t0 = time.time(); run = 0.0
     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
-                seed=a.seed, init=a.init)
+                seed=a.seed, init=a.init, accum=a.accum)
     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
     log = open(out / "log.jsonl", "a")
     for step in range(a.steps + 1):
@@ -233,12 +277,14 @@ def train(a):
             break
         for g in opt.param_groups:
             g["lr"] = a.lr * sched(step)
-        x, y = W.batch(a.bs, gen); x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
-        if a.noise > 0:                                           # optional input noise (off by default: clean synthetic sensors as TransPose)
-            x = x + a.noise * torch.randn_like(x)
-        loss = nn.functional.mse_loss(model(x), y)
-        opt.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
-        run = loss.item() if step == 0 else 0.98 * run + 0.02 * loss.item()
+        opt.zero_grad(set_to_none=True); lv = 0.0
+        for _ in range(a.accum):                                  # --bs windows per step in --accum equal parts (memory of the large models)
+            x, y = W.batch(a.bs // a.accum, gen); x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
+            if a.noise > 0:                                       # optional input noise (off by default: clean synthetic sensors as TransPose)
+                x = x + a.noise * torch.randn_like(x)
+            loss = nn.functional.mse_loss(model(x), y) / a.accum; loss.backward(); lv += loss.item()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
+        run = lv if step == 0 else 0.98 * run + 0.02 * lv
     torch.save({"state_dict": model.state_dict(), "cfg": cfg, "step": a.steps}, out / "last.pt")
     model.load_state_dict(torch.load(out / "best.pt", map_location="cpu")["state_dict"]); model.eval()
     fin = dict(meta, best_step=best[1], val=ev.dataset(model, va, a.T, a.T // 4, mesh=True), sec=time.time() - t0)
@@ -258,12 +304,18 @@ def evaluate(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("train"); t.add_argument("--data", required=True); t.add_argument("--out", required=True); t.add_argument("--train", default="amass/*.pt")
-    t.add_argument("--val_only_from", default="", help="glob (relative to --data): take the validation sequences from these files whatever --train is")
+    t.add_argument("--val_from", default="amass/*.pt", help="glob (relative to --data): the files whose fixed 2 %% of sequences is the synthetic validation set of every run")
     t.add_argument("--frac", type=float, default=1.0); t.add_argument("--T", type=int, default=120); t.add_argument("--d", type=int, default=256); t.add_argument("--layers", type=int, default=6)
     t.add_argument("--heads", type=int, default=0); t.add_argument("--ff", type=int, default=0); t.add_argument("--drop", type=float, default=0.1); t.add_argument("--bs", type=int, default=256)
     t.add_argument("--steps", type=int, default=40000); t.add_argument("--lr", type=float, default=3e-4); t.add_argument("--lr_min", type=float, default=0.02); t.add_argument("--warmup", type=int, default=1000)
     t.add_argument("--wd", type=float, default=0.01); t.add_argument("--noise", type=float, default=0.0); t.add_argument("--eval_every", type=int, default=2000); t.add_argument("--seed", type=int, default=1)
-    t.add_argument("--init", default="", help="checkpoint to start from (fine-tuning)")
+    t.add_argument("--init", default="", help="checkpoint to start from (fine-tuning)"); t.add_argument("--accum", type=int, default=1, help="split each step's batch into this many parts")
+    c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
     e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0)
     a = ap.parse_args()
-    {"train": train, "eval": evaluate}[a.cmd](a)
+    if a.cmd == "cache":
+        for f in sorted(sum([glob.glob(str(Path(a.data) / pat)) for pat in a.train.split(",")], [])):
+            x, _, names, lens = cache_of(f); print(f"{Path(f).name}: {len(names)} sequences, {len(x) / 216000:.2f} h", flush=True)
+        print("SIX CACHE DONE", flush=True)
+    else:
+        {"train": train, "eval": evaluate}[a.cmd](a)

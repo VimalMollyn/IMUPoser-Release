@@ -5,6 +5,7 @@ sensor order and acceleration-bias removal for TotalCapture).
   amass   raw AMASS folders             -> <out>/amass/<set>.pt   synthetic IMUs from SMPL vertices
   dip     raw DIP_IMU (s_01 ... s_10)   -> <out>/dip_train.pt (s_01-s_08), <out>/dip_test.pt (s_09, s_10)   real Xsens
   tc      TotalCapture_60FPS_Original   -> <out>/totalcapture.pt   (the DIP authors' real-IMU version, 45 takes)
+  nymeria50  50 fps Nymeria copies      -> <out>/nymeria/Nymeria_*.pt   (spikes repaired, optional label-convention fix, 50 -> 60 fps)
 
 Every file is a dict of per-sequence lists: acc (T,6,3) m/s^2 in the global frame, ori (T,6,3,3) global sensor
 orientation, pose (T,24,3) axis-angle, tran (T,3), shape (10,), names.  fps = 60.
@@ -140,8 +141,62 @@ def do_tc(a):
     print("TC DONE", flush=True)
 
 
+def label_fix_of(path, key):
+    """Constants that bring a dataset's SMPL labels to the AMASS convention (LABEL_FIX json of convention_probe.py):
+    (C (24,3,3), C_parent^T (24,3,3), wrist-twist spec or None)."""
+    import json
+    v = json.load(open(path))[key]; C = torch.tensor(v["C"], dtype=torch.float32); par = [-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21]
+    CpT = torch.stack([torch.eye(3) if q < 0 else C[q].T for q in par]); wt = v.get("wrist_twist")
+    return C, CpT, ((float(wt["f"]), torch.tensor(wt["axis"], dtype=torch.float32)) if wt else None)
+
+
+def resample_rot(P, tran, src, dev, dst=60):
+    """(T,24,3,3) local rotations and (T,3) translation at src fps -> dst fps: neighbouring rotation matrices are blended
+    and projected back onto SO(3) (never the axis-angle vectors), translation is interpolated linearly."""
+    T = P.shape[0]; t = torch.arange(0, T - 1, src / dst, dtype=torch.float64); lo = t.floor().long().clamp(max=T - 2); w = (t - lo).float()
+    out = []
+    for s in range(0, len(lo), 20000):
+        l, ww = lo[s:s + 20000].to(dev), w[s:s + 20000].to(dev).view(-1, 1, 1, 1); Pd = P.to(dev) if s == 0 else Pd
+        U, _, Vh = torch.linalg.svd((Pd[l] * (1 - ww) + Pd[l + 1] * ww).double()); U = U.clone(); U[..., 2] = U[..., 2] * torch.det(U @ Vh).unsqueeze(-1)
+        out.append((U @ Vh).float().cpu())
+    wv = w.view(-1, 1)
+    return torch.cat(out), tran[lo] * (1 - wv) + tran[lo + 1] * wv
+
+
+def do_nymeria50(a):
+    """Nymeria from the 50 fps copies of the earlier pipeline (pose as rotation matrices, translation, betas; the 240 fps
+    originals are not on disk and their download links have expired).  One-frame spikes of those copies are repaired
+    (despike_pose), labels are brought to the AMASS convention when --label_fix is given, then everything is resampled to
+    60 fps and the six sensors are synthesised from the SMPL surface like AMASS."""
+    from imuposer.datasets.globalModelDataset import despike_pose
+    dev = torch.device(a.device); body = ParametricModel(str(SMPL), device=dev)
+    out = Path(a.out) / a.name; out.mkdir(parents=True, exist_ok=True); fix = label_fix_of(a.label_fix, a.fix_key) if a.label_fix else None; tot = 0.0
+    for f in sorted(glob.glob(os.path.join(a.raw, "Nymeria_*.pt"))):
+        o = out / Path(f).name
+        if o.exists():
+            continue
+        d = torch.load(f); D = dict(acc=[], ori=[], pose=[], tran=[], shape=[], names=[], fps=60); frames = 0; fixed = 0
+        for i in range(len(d["pose"])):
+            P = d["pose"][i].float().view(-1, 24, 3, 3); tran = d["tran"][i].float(); shape = d["shape"][i].float()
+            if len(P) < 30 or not torch.isfinite(P).all() or not torch.isfinite(tran).all():
+                continue
+            Q = despike_pose(P); fixed += int((Q != P).any(-1).any(-1).sum()); P = Q
+            if fix is not None:
+                P = fix[1] @ P @ fix[0]
+            P, tran = resample_rot(P, tran, 50, dev)
+            pose = M.rotation_matrix_to_axis_angle(P.reshape(-1, 3, 3)).view(-1, 24, 3)
+            ori, vert = fk_sensors(body, pose, shape, tran, dev)
+            D["acc"].append(syn_acc(vert)); D["ori"].append(ori); D["pose"].append(pose); D["tran"].append(tran); D["shape"].append(shape)
+            D["names"].append(f"{Path(f).stem}/{i}"); frames += len(pose)
+        torch.save(D, o); tot += frames / 216000
+        print(f"{Path(f).name}: {len(D['pose'])} sequences, {frames / 216000:.2f} h, {fixed} joint-frames repaired (total {tot:.1f} h)", flush=True)
+    print("NYMERIA DONE", flush=True)
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("what", choices=["amass", "dip", "tc"]); ap.add_argument("--raw", required=True); ap.add_argument("--out", required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("what", choices=["amass", "dip", "tc", "nymeria50"]); ap.add_argument("--raw", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--name", default="nymeria", help="sub-folder of --out for the converted set"); ap.add_argument("--label_fix", default="", help="LABEL_FIX json (AMASS-convention constants)")
+    ap.add_argument("--fix_key", default="nymeria")
     ap.add_argument("--sets", default=""); ap.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
     a = ap.parse_args()
-    {"amass": do_amass, "dip": do_dip, "tc": do_tc}[a.what](a)
+    {"amass": do_amass, "dip": do_dip, "tc": do_tc, "nymeria50": do_nymeria50}[a.what](a)

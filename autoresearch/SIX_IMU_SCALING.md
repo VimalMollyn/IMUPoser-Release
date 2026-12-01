@@ -45,6 +45,24 @@ Everything here runs on fig3 (`/mnt/mx500-2/vimal_imuposer`): data, training, ev
   training sequences; a fixed 2 % is the synthetic validation set at every fraction), `--steps`, `--init` (fine-tuning).
 - `scripts/2. Train/fig3/six_run.sh` — chain of runs on one GPU; `scripts/3. Evaluation/six_table.py` — results table.
 
+## Plan (user, 1 December: "start with amass as the base. then add nymeria. add the other bones seed, the new meta data I gave you and so on. I'm not convinced yet that more data doesn't help")
+
+The data axis is the main question. Ladder, every step at 60 fps in the same sensor layout, labels brought to the AMASS
+convention with the constants fitted on 28 November (`label_fix_v3_all.json`), each checked with the AMASS-only model as a
+probe before it is trained on:
+
+| step | training data | hours at 60 fps | source on fig3 | state (07:30 ET, 1 Dec) |
+|---|---|---|---|---|
+| 0 | AMASS, TransPose's 20 sets | 49.9 (TransPose's own filter keeps about 38: it drops the 100 fps sets KIT and EKUT) | `raw/amass` | converted, runs training |
+| 1 | + Nymeria | about 225 | `raw/nymeria50` (50 fps copies; the 240 fps originals need fresh download links, the stored ones expired on 4 October) | copying, converter written |
+| 2 | + BONES-SEED (all 144 h of originals, and the cleaned 59 h subset as a variant) | 144 | raw archive still on the local machine (45 GB) | to copy and convert |
+| 3 | + Embody 3D (Meta) | about 500 | `raw/embody3d` | converter to adapt |
+| 4 | + RoMo (video-estimated) and further sets | about 1,000 | `raw/romo_smpl` | converter to adapt |
+
+At every step: the same model sizes, the same number of optimizer steps and windows per step, the same fixed synthetic
+validation sequences (2 % of AMASS) and the two real test sets. Model-size scaling at step 0 and data-fraction scaling inside
+AMASS (1/64, 1/16, 1/4, 1) give the base curves.
+
 ## Results
 
-(first runs start when the AMASS conversion finishes; written at 07:04 ET on 2026-12-01)
+(first runs started 07:35 ET on 1 December; document written at 07:04 ET on 2026-12-01)
