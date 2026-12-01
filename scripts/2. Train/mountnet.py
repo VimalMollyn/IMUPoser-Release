@@ -275,7 +275,7 @@ def apply(a):
         m = MountNet(c["d"], c["heads"], c["layers"], c["ff"]).to(dev); m.load_state_dict(ck["state_dict"]); m.eval(); models.append(m)
     def estimate_all(ac, orr):
         es = [estimate(m, ac, orr, dev) for m in models]
-        return torch.cat([e[0] for e in es]), torch.cat([e[1] for e in es])
+        return torch.cat([e[0] for e in es]), a.w_pow * torch.cat([e[1] for e in es])       # w_pow < 1 flattens the 1 / sigma^2 weights
     d, acc, ori = load_pt(a.data)
     N = len(acc)
     parts = [n.split("/")[0] for n in d["names"]] if (a.pool == "part" and "names" in d) else [str(i) for i in range(N)]
@@ -359,6 +359,7 @@ if __name__ == "__main__":
     t.add_argument("--val", default="prism_virtual.pt"); t.add_argument("--val_every", type=int, default=2000); t.add_argument("--log_every", type=int, default=500)
     p = sub.add_parser("apply")
     p.add_argument("--ckpt", required=True); p.add_argument("--data", required=True); p.add_argument("--pool", default="part", choices=["rec", "part"])
+    p.add_argument("--w_pow", type=float, default=1.0, help="exponent on the inverse-variance window weights when pooling (1 = as trained, 0 = unweighted); an over-confident estimator pools better per recording with a value below 1")
     p.add_argument("--calib_first", type=int, default=0, help="per participant: estimate from the first K recordings (session order) only"); p.add_argument("--kappa", default="", help="hierarchical pooling weight(s), see apply()"); p.add_argument("--rounds", type=int, default=3); p.add_argument("--gain", type=float, default=1.0); p.add_argument("--out_name", default=""); p.add_argument("--mount_json", default="")
     a = ap.parse_args()
     train(a) if a.cmd == "train" else apply(a)
