@@ -18,6 +18,7 @@ IMU WITHOUT LBS: the 6 sensor vertices are attached rigidly to their bone (rest 
 frame, from the SMPL rest mesh): p_v(t) = p_j(t) + G_j(t) r_v. `validate_rigid_accel` checks this
 against the true skinned-mesh accel on an AMASS file (see the conversion scripts' logs).
 """
+import os
 import numpy as np
 import torch
 
@@ -159,7 +160,7 @@ class SOMAtoSMPL:
         return aa, transl, G2, P2
 
 
-BASE_FIT = "/home/vimal/Downloads/kimodo/BONES-SEED/soma_shapes/soma_base_fit_mhr_params.npz"
+BASE_FIT = os.environ.get("SOMA_BASE_FIT", "/home/vimal/Downloads/kimodo/BONES-SEED/soma_shapes/soma_base_fit_mhr_params.npz")
 
 
 @torch.no_grad()

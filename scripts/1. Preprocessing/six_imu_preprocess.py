@@ -44,14 +44,62 @@ def syn_acc(v, smooth_n=4):
     return acc
 
 
-def fk_sensors(body, pose_aa, shape, tran, dev, chunk=3000):
-    """Global orientation of the six sensor bones and positions of the six sensor vertices for one sequence."""
+def fk_sensors(body, pose_aa, shape, tran, dev, chunk=20000):
+    """Global orientation of the six sensor bones and positions of the six sensor vertices for one sequence.  Linear-blend
+    skinning of only those six vertices (the same numbers as the full mesh of ParametricModel.forward_kinematics, which
+    uses no pose blend shapes)."""
+    rots, verts = [], []; ji, vi = JI.to(dev), VI.to(dev)
+    j, v = body.get_zero_pose_joint_and_vertex(None if shape is None else shape.to(dev)); j, v = j.view(-1, 24, 3)[:1], v.view(-1, v.shape[-2], 3)[:1]
+    bone = body.joint_position_to_bone_vector(j); Wv = body._skinning_weights[vi]; v6 = M.append_one(v[:, vi], dim=-1).unsqueeze(-1)
+    for s in range(0, len(pose_aa), chunk):
+        p = M.axis_angle_to_rotation_matrix(pose_aa[s:s + chunk].reshape(-1, 3).to(dev)).view(-1, 24, 3, 3); n = p.shape[0]
+        Tg = body.forward_kinematics_T(M.transformation_matrix(p, bone.expand(n, -1, -1))); grot, _ = M.decode_transformation_matrix(Tg)
+        Tg[..., -1:] -= torch.matmul(Tg, M.append_zero(j.expand(n, -1, -1), dim=-1).unsqueeze(-1))
+        Tv = torch.tensordot(Tg, Wv, dims=([1], [1])).permute(0, 3, 1, 2); x = torch.matmul(Tv, v6.expand(n, -1, -1, -1)).squeeze(-1)[..., :3]
+        if tran is not None:
+            x = x + tran[s:s + chunk].to(dev).view(-1, 1, 3)
+        rots.append(grot[:, ji].cpu()); verts.append(x.cpu())
+    return torch.cat(rots), torch.cat(verts)
+
+
+def fk_sensors_mesh(body, pose_aa, shape, tran, dev, chunk=3000):
+    """Reference: the same through the full 6890-vertex mesh (used once to check fk_sensors)."""
     rots, verts = [], []
     for s in range(0, len(pose_aa), chunk):
         p = M.axis_angle_to_rotation_matrix(pose_aa[s:s + chunk].reshape(-1, 3).to(dev)).view(-1, 24, 3, 3)
         grot, _, vert = body.forward_kinematics(p, None if shape is None else shape.to(dev), None if tran is None else tran[s:s + chunk].to(dev), calc_mesh=True)
         rots.append(grot[:, JI.to(dev)].cpu()); verts.append(vert[:, VI.to(dev)].cpu())
     return torch.cat(rots), torch.cat(verts)
+
+
+_HOOK = {}
+
+
+def six60_hook(name, group, out, names):
+    """Called from the other datasets' converters (embody_convert.py, romo_convert.py, bones_seed_convert.py) when the
+    environment has SIX60_OUT=<six60 dir>: `out` is the 60 fps dict of synth_imu.synthesize_sequences (pose (T,24,3) axis-angle
+    and tran (T,3) in the y-up DIP frame, after the converter's own filters).  The six sensors of the TransPose layout are
+    synthesised from those poses and written to <SIX60_OUT>/<group>/<name>.pt.  SIX60_FIX=<LABEL_FIX json>:<key> first brings
+    the labels to the AMASS convention (per-joint constants, wrist-twist share)."""
+    dst = Path(os.environ["SIX60_OUT"]) / group; dst.mkdir(parents=True, exist_ok=True)
+    if "body" not in _HOOK:
+        dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu"); _HOOK["dev"] = dev; _HOOK["body"] = ParametricModel(str(SMPL), device=dev)
+        fx = os.environ.get("SIX60_FIX", ""); _HOOK["fix"] = label_fix_of(*fx.rsplit(":", 1)) if fx else None
+    dev, body, fix = _HOOK["dev"], _HOOK["body"], _HOOK["fix"]
+    D = dict(acc=[], ori=[], pose=[], tran=[], shape=[], names=[], fps=60); frames = 0
+    for i, pose in enumerate(out["pose"]):
+        pose = pose.float().view(-1, 24, 3); tran = out["tran"][i].float()
+        if fix is not None:
+            P = M.axis_angle_to_rotation_matrix(pose.reshape(-1, 3)).view(-1, 24, 3, 3)
+            if fix[2] is not None:
+                from imuposer.datasets.globalModelDataset import move_wrist_twist
+                P, _ = move_wrist_twist(P, torch.eye(3).repeat(len(P), 5, 1, 1), fix[2][1], fix[2][0])
+            pose = M.rotation_matrix_to_axis_angle((fix[1] @ P @ fix[0]).reshape(-1, 3, 3)).view(-1, 24, 3)
+        ori, vert = fk_sensors(body, pose, None, tran, dev)
+        D["acc"].append(syn_acc(vert)); D["ori"].append(ori); D["pose"].append(pose); D["tran"].append(tran); D["shape"].append(torch.zeros(10))
+        D["names"].append(str(names[i])); frames += len(pose)
+    tmp = dst / f"{name}.pt.tmp{os.getpid()}"; torch.save(D, tmp); os.replace(tmp, dst / f"{name}.pt")
+    return frames / 216000
 
 
 def to60(pose, tran, fr):

@@ -69,8 +69,9 @@ def main():
         split, idx = fp.stem.split("-")
         name = f"ROMO_{split}_{idx}"
         link, out_dir = SHARD_ROOT / name, STORE / name
-        if (link / "meta.json").exists():
-            print(f"skip {name} (shards exist)", flush=True); continue
+        six = os.environ.get("SIX60_OUT", "")
+        if ((Path(six) / "romo" / f"{name}.pt").exists() if six else (link / "meta.json").exists()):
+            print(f"skip {name} (exists)", flush=True); continue
         t0 = time.time(); buf, info, nbad = [], [], 0
         pf = pq.ParquetFile(fp)
         for g in range(pf.metadata.num_row_groups):
@@ -102,6 +103,11 @@ def main():
             info = [info[i] for i in keep]
         if not out["pose"]:
             print(f"EMPTY {name} after the spike guard", flush=True); continue
+        if six:                                                       # 6-IMU study: TransPose sensor layout at 60 fps instead of the 25 fps shards
+            import six_imu_preprocess as S6
+            h6 = S6.six60_hook(name, "romo", out, [str(r[0]) for r in info])
+            print(f"{name}: {len(info)} of {n_in} clips kept, {h6:.2f} h at 60 fps -> six60/romo ({time.time() - t0:.0f}s)", flush=True)
+            del out; continue
         fdata = amass_dir_to_25fps(out, device=dev)
         a25 = torch.cat([x[:, :5].norm(dim=-1).amax(1) for x in fdata["acc"]])
         tmp_pt = STORE / "_tmp" / f"{name}.pt"

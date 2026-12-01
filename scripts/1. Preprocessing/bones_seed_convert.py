@@ -180,11 +180,12 @@ def main():
     bm = ParametricModel(cfg.og_smpl_model_path, device=dev)
     skel = SMPLSkeleton(bm, dev)
     out25 = OUT / "processed_imuposer_25fps"; out25.mkdir(parents=True, exist_ok=True)
-    done = sorted(out25.glob(f"{a.tag}_*.pt"))
+    six = os.environ.get("SIX60_OUT", "")                          # 6-IMU study: TransPose sensor layout at 60 fps instead of the 25 fps files
+    done = sorted((Path(six) / "bones").glob(f"{a.tag}_*.pt")) if six else sorted(out25.glob(f"{a.tag}_*.pt"))
     if done and not a.limit:
         print(f"{len(done)} chunks already exist for {a.tag}; delete them to redo", flush=True); return
 
-    conv = None; hier0 = None
+    conv = None; hier0 = None; bnames = []
     buf = {k: [] for k in ("pose", "shape", "tran", "joint", "vrot", "vacc")}
     cid, hours, nclips, nskip, t0 = 0, 0.0, 0, 0, time.time()
     chunk_frames = a.chunk_hours * 3600 * 60
@@ -192,6 +193,11 @@ def main():
     def flush():
         nonlocal buf, cid, hours
         if not buf["pose"]: return
+        if six:
+            import six_imu_preprocess as S6
+            h = S6.six60_hook(f"{a.tag}_{cid:03d}", "bones", buf, bnames); hours += h
+            print(f"  wrote six60/bones/{a.tag}_{cid:03d}.pt: {len(buf['pose'])} clips, {h:.2f} h | total {hours:.1f} h, {nclips} clips, {(time.time()-t0)/60:.1f} min", flush=True)
+            buf = {k: [] for k in buf}; bnames.clear(); cid += 1; return
         fdata = amass_dir_to_25fps(buf, device=dev)
         p = out25 / f"{a.tag}_{cid:03d}.pt"
         torch.save(fdata, p.with_suffix(".pt.tmp")); os.replace(p.with_suffix(".pt.tmp"), p)
@@ -253,7 +259,7 @@ def main():
             V = skel.sensor_vertices(G2, P2)
             buf["pose"].append(aa.cpu()); buf["tran"].append(trn.cpu()); buf["shape"].append(torch.zeros(10))
             buf["joint"].append(P2.cpu()); buf["vrot"].append(G2[:, skel.ji].cpu()); buf["vacc"].append(syn_acc(V, 60.0).cpu())
-            nclips += 1
+            bnames.append(str(name)); nclips += 1
             if sum(x.shape[0] for x in buf["pose"]) >= chunk_frames:
                 flush()
         flush()

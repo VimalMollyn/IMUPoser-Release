@@ -110,8 +110,8 @@ def convert(a):
         print(f"{cat}: {len(keys)} (sequence, subject) pairs -> {len(shards)} shards; part {a.part}", flush=True)
         for si, ks in enumerate(shards):
             if si % pn != pi: continue
-            name = f"EMBODY_{cat}_{si:03d}"; out_dir = SHARD_ROOT / name
-            if (out_dir / "meta.json").exists(): print(f"skip {name} (exists)", flush=True); continue
+            name = f"EMBODY_{cat}_{si:03d}"; out_dir = SHARD_ROOT / name; six = os.environ.get("SIX60_OUT", "")
+            if ((Path(six) / "embody" / f"{name}.pt").exists() if six else (out_dir / "meta.json").exists()): print(f"skip {name} (exists)", flush=True); continue
             t0 = time.time(); buf, info, n_in, n_bad, f_in, f_good = [], [], 0, 0, 0, 0
             for k in ks:
                 m = idx[k]; go, bp, tr = (load(z, m[f]).astype(np.float64) for f in FEATS[:3]); T = len(go); n_in += 1; f_in += T
@@ -152,6 +152,11 @@ def convert(a):
                 out, info = new, ninfo
             if not out["pose"]: print(f"EMPTY {name} after the spike guard", flush=True); continue
             f60_out = sum(len(v) for v in out["vacc"])
+            if six:                                                   # 6-IMU study: TransPose sensor layout at 60 fps instead of the 25 fps shards
+                import six_imu_preprocess as S6
+                h6 = S6.six60_hook(name, "embody", out, ["/".join(str(x) for x in r) for r in info])
+                print(f"{name}: {len(info)} pieces from {n_in} sequences, {h6:.2f} h at 60 fps -> six60/embody ({n_cut} sequences had glitches cut, {time.time() - t0:.0f}s)", flush=True)
+                del out; continue
             fdata = amass_dir_to_25fps(out, device=dev); a25 = torch.cat([x[:, :5].norm(dim=-1).amax(1) for x in fdata["acc"]])
             tmp_pt = tmpd / f"{name}.pt"; torch.save(fdata, tmp_pt); pack_pt(tmp_pt, out_dir, verbose=False); tmp_pt.unlink()
             (out_dir / "embody_index.json").write_text(json.dumps({"columns": ["sequence", "subject", "first_frame_30fps", "frames_30fps"], "rows": info}))
