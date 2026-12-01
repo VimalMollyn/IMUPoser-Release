@@ -112,3 +112,23 @@ with all five metrics, otherwise the latest evaluation of a run still training.
 - Jitter (8 on DIP-IMU, 13 on TotalCapture, in 100 m/s³) is far above what TransPose / PIP report (about 0.2–1.5): this plain
   regression has no smoothness term and the windows are only averaged. Noted as a known weakness of the baseline model, not
   yet addressed.
+
+### Update 12:02 ET, 1 Dec — first full-AMASS run finished; Nymeria converted; rung 1 started
+
+| model | params | training data | state | val SIP / ang ° | DIP-IMU SIP / ang ° / pos cm / mesh cm / jitter | TotalCapture SIP / ang ° / pos cm / mesh cm / jitter |
+|---|---|---|---|---|---|---|
+| d256 × 6 | 4.8 M | AMASS 1/64, 0.8 h | step 18,000 | 12.85 / 5.49 | 26.52 / 10.51 / 7.42 / – / 7.9 | 15.03 / 12.27 / 6.44 / – / 13.4 |
+| d256 × 6 | 4.8 M | AMASS 1/16, 3.1 h | done | 10.71 / 4.62 | 26.58 / 10.68 / 7.41 / 8.78 / 7.8 | 14.25 / 12.03 / 6.08 / 6.85 / 12.5 |
+| d256 × 6 | 4.8 M | AMASS, 48.8 h | **done** | 7.34 / 3.49 | **24.14 / 9.31 / 5.97 / 6.91 / 8.6** | **11.10 / 10.86 / 4.77 / 5.40 / 13.6** |
+| d384 × 6 | 10.7 M | AMASS, 48.8 h | step 28,000 | 6.87 / 3.20 | 23.77 / 9.34 / 6.07 / – / 8.3 | 11.03 / 10.84 / 4.79 / – / 13.5 |
+| d512 × 8 | 25.3 M | AMASS, 48.8 h | step 24,000 | 6.63 / 3.10 | 23.90 / 9.47 / 6.19 / – / 7.8 | 10.77 / 10.78 / 4.67 / – / 12.7 |
+| d768 × 8 | 56.8 M | AMASS, 48.8 h | step 10,000 | 7.22 / 3.60 | 24.10 / 9.59 / 6.10 / – / 7.9 | 10.88 / 10.79 / 4.72 / – / 12.9 |
+| d256 × 6 | 4.8 M | AMASS + Nymeria, 280.9 h | step 4,000 | 12.07 / 6.17 | 24.97 / 11.13 / 7.48 / – / 7.5 | 14.61 / 12.01 / 6.34 / – / 11.6 |
+
+- Nymeria: 232.1 h at 60 fps (91 files, built from the 50 fps copies; 200–550 one-frame spikes repaired per 2.5 h file).
+  Label alignment fitted with the 25 M AMASS-only model on 368 sequences: neck 7.9°, collars 6.2° / 8.1°, upper arms 9.4° /
+  8.3°, everything else under 2.1° (AMASS's own sets: at most 0.6°). Removing the constants takes that model's error on
+  Nymeria from 9.69° to 9.06° (AMASS training sets 2.5–3.0°): Nymeria is mostly new motion for it, not just another convention.
+- The AMASS + Nymeria run at step 4,000 is behind the AMASS-only run at the same step (TotalCapture SIP 14.6 against 13.0):
+  five in six of its windows are Nymeria, so at equal steps it has seen far less of AMASS. The comparison that counts is at
+  the end of training, and with a longer schedule if the larger mixes are still improving at step 30,000.
