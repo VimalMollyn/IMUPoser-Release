@@ -228,3 +228,17 @@ Ladder at 4.8 M, in progress (SIP ° / angular ° / positional cm):
 - Queued to separate the two effects: the 4.8 M base **without the TotalCapture set** in training (`s6_d256x6_noTC`, fig3
   GPU 3 after the Nymeria run) — how much of the 11.10 is those motions — and, once the rungs finish, longer schedules for
   the mixes so that each sees as much AMASS as the base run did.
+
+### Update 14:32 ET, 1 Dec — rung 1 finished: AMASS + Nymeria
+
+| 4.8 M model, 30,000 steps | hours | DIP-IMU SIP / ang / pos cm / mesh cm / jitter | TotalCapture SIP / ang / pos cm / mesh cm / jitter | AMASS val SIP / ang |
+|---|---|---|---|---|
+| AMASS | 48.8 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 7.34 / 3.49 |
+| **AMASS + Nymeria** | 280.9 | **23.18 / 9.13 / 5.87 / 6.76 / 8.2** | **11.83 / 11.14 / 5.17 / 5.82 / 12.7** | 8.38 / 4.11 |
+
+- 5.8 times the data at the same number of steps: DIP-IMU better on every metric (SIP −0.96°, mesh −0.15 cm), TotalCapture
+  worse on every metric (SIP +0.73°, mesh +0.42 cm), AMASS validation worse (angular 3.49 → 4.11).
+- In progress at the same steps: + BONES-SEED (step 16,000: DIP 22.84, TotalCapture 13.76), + Embody (step 12,000: 22.87 /
+  14.78), AMASS + Nymeria at 25 M (step 8,000: 23.42 / 12.45), base without the TotalCapture set (step 4,000: 24.76 / 13.35).
+- Queued with three times the steps (90,000), to see where the mixes go when they are not cut short: AMASS + Nymeria (GPU 1
+  after the BONES-SEED rung) and the full mix with Embody (GPU 5 after its 30,000-step run). About 11–12 h each.
