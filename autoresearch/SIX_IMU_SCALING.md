@@ -911,3 +911,51 @@ TotalCapture 11.96 / 11.36 / 5.30; fine-tuned (last step) 14.14 / 7.92 / 5.01, j
   13.94 (−0.20°). Transformer 0.81 M → 4.78 M: 14.67 → 13.28 (−1.39°), and on to 12.74 at 25 M and 12.47 at 57 M.
   At under 1 M parameters the LSTM is the better model (14.14 vs 14.67; TotalCapture 11.96 vs 12.00); it gains almost
   nothing from being six times larger, while the transformer does. This is the model-type result that matters for scaling.
+
+### Update 04:35 ET, 2 Dec — model-type study closed except noise; a longer schedule helps the mix far more than AMASS; larger models resumed
+
+**Remaining model-type finals** (AMASS, 30,000 steps; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | validation ang / SIP | DIP-IMU zero-shot | TotalCapture zero-shot | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| direct transformer (reference) | 3.49 / 7.34 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| + positions, joint velocities, foot contacts as targets (`a6_tf_auxposvel`) | 3.54 / 7.23 | 24.36 / 9.54 / 6.16 / 7.14 / 9.1 | 10.97 / 10.86 / 4.76 / 5.43 / 14.6 | 13.30 / 6.62 / 4.59 / 5.42 / 7.6 |
+| causal, online (`a6_tf_causal`) | 3.77 / 8.31 | 25.76 / 10.09 / 6.97 / 8.12 / 13.5 | 12.09 / 11.15 / 5.28 / 5.97 / 22.6 | 14.26 / 7.00 / 5.03 / 5.94 / 10.6 |
+| direct LSTM 0.85 M (`a6_lstm_h142`, best step 26,000) | 5.17 / 8.92 | 24.27 / 10.52 / 6.58 / 7.70 / 7.4 | 12.06 / 11.36 / 5.33 / 5.99 / 7.9 | 14.14 / 7.92 / 5.01 / 5.92 / 6.4 |
+
+- **Velocities and contacts as training targets do nothing for pose**: TotalCapture 10.97 vs 11.10 SIP with equal angular,
+  positional and mesh error; fine-tuned 13.30 vs 13.28. (They would still be needed to output global translation.)
+- **Online costs about 1° SIP after fine-tuning too** (14.26 vs 13.28; mesh +0.57 cm).
+- The small LSTM's two final evaluations were recomputed from its checkpoints (`six_finalize.py`, numbers of the logged
+  step reproduced).
+- **Summary of the model-type study** (user's question of 1 December): TransPose's intermediates — joint positions as
+  stages, inside the network, or as extra outputs, and PIP's velocities / contacts — do not improve pose accuracy for a
+  transformer; separately trained stages and LSTMs are less accurate at equal size; an LSTM gains almost nothing from
+  six times the parameters where the transformer gains 1.4°; look-ahead is worth 1°. The direct bidirectional
+  transformer stays the design. Its one weakness, jitter on real sensors, is being addressed with input noise (interim
+  positive; finals pending) and Hann window weights at inference (measured, free).
+
+**Longer schedule, 4.8 M, plain mixes with TotalCapture in training** (the first ladder's setting):
+
+| data | steps | AMASS validation ang | DIP-IMU zero-shot | TotalCapture zero-shot |
+|---|---|---|---|---|
+| AMASS 48.8 h | 30,000 | 3.49 | 24.14 / 9.31 / 5.97 / 6.91 | 11.10 / 10.86 / 4.77 / 5.40 |
+| AMASS 48.8 h | 90,000 (at step 50,000) | 3.17 | 23.80 / 9.27 / 5.96 / — | 11.15 / 10.97 / 4.79 / — |
+| 919 h mix | 30,000 | 4.83 | 22.58 / 9.41 / 6.02 / 6.97 | 13.89 / 11.71 / 5.34 / 6.00 |
+| 919 h mix | 90,000 (final) | 3.84 | 22.26 / 8.93 / 5.67 / 6.49 | 12.66 / 11.35 / 4.98 / 5.61 |
+
+- Three times the steps moves the 919 h mix by −1.23° SIP and −0.39 cm mesh on TotalCapture, −0.48° angular and −0.48 cm
+  mesh on DIP-IMU, and −1.0° on validation; AMASS alone has barely moved by step 50,000 (TotalCapture 11.15 vs 11.10).
+  **At 30,000 steps the mixes were under-trained; the equal-step ladder understated what the added data gives.** This
+  mix is still without tokens (it carries the labelling penalty on TotalCapture) and with TotalCapture's motions inside.
+  Its fine-tune is running.
+
+**No-TotalCapture ladder, DIP-IMU test after fine-tune, complete at 30,000 steps:** AMASS 13.30 / 6.60 / 4.65 / 5.50;
++ Nymeria 13.14 / 6.71 / 4.58 / 5.44; 918 h plain 13.09 / 6.69 / 4.58 / 5.44; 918 h tokens 13.35 / 6.73 / 4.67 / 5.50.
+
+**Started** (the model-type question being answered, with what was learned: tokens, TotalCapture held out, long schedule):
+- GPU 2: `s6_d512x8_noTC_ANBE_tok_90k` — 25 M, 918 h mix with tokens, 90,000 steps (batch in two parts);
+  `s6_d256x6_noTC_ANBE_tok_90k` — the same data and schedule at 4.8 M. Each followed by its fine-tune.
+- GPU 4, after the first noise run: `s6_d512x8_noTC_90k` — the AMASS-only arm of the 25 M pair, same settings.
+- GPU 5: fine-tune of the 90,000-step plain mix, then `s6_d256x6_noTC_ANBE_tok_s2` (second seed of the 918 h token mix).
+- Fine-tunes of the two 90,000-step runs still training are chained on their cards.
