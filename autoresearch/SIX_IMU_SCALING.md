@@ -1439,3 +1439,31 @@ finished**; single mid-schedule checkpoints of token-mix runs are not comparable
 **Queued to complete the ladder under the working protocol** (tokens from the start, TotalCapture held out, 30,000 steps,
 then joint training): AMASS + Nymeria with tokens (GPU 3, running), AMASS + Nymeria + BONES-SEED with tokens (GPU 5, after
 the AMASS seed-2 joint run). Joint training of the two 25 M runs is chained behind their fine-tunes.
+
+### Update 13:32 ET, 2 Dec — joint training with two seeds on each side; third reference seed
+
+**Joint training with DIP-IMU train from 30,000-step models, 4.8 M, two pretraining seeds each**
+(DIP-IMU test with the DIP vector; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| started from | seed 1 | seed 2 | mean SIP / positional / mesh |
+|---|---|---|---|
+| AMASS, 48 h (plain; tokens added) | 13.33 / 6.40 / 4.48 / 5.30 / 7.6 | 12.95 / 6.41 / 4.38 / 5.20 / 7.6 | 13.14 / 4.43 / 5.25 |
+| 918 h, trained with tokens | 12.79 / 6.45 / 4.32 / 5.14 / 7.3 | 12.89 / 6.46 / 4.26 / 5.05 / 7.6 | 12.84 / 4.29 / 5.10 |
+
+(AMASS seed 1 is the no-TotalCapture model, seed 2 the model with TotalCapture's motions; that changes DIP-IMU by 0.02°
+under the fine-tune.)
+
+- With two seeds a side the 918 h models are ahead by **0.30° SIP, 0.14 cm in position, 0.15 cm in mesh error**; angular
+  error is equal (6.41 vs 6.46). The AMASS seeds differ by 0.38° in SIP between themselves and by 0.10 cm, so the SIP
+  gap is about one spread and the positional gap somewhat more. Smaller than the first pair suggested (0.54°), same
+  direction, and still subject to the token-mechanism confound that the from-scratch runs address.
+- From-scratch joint runs at the same step (16,000 of 30,000; interim): AMASS + DIP-IMU 13.61 / 6.78 / 4.78, TotalCapture
+  12.57; 918 h + DIP-IMU 13.24 / 6.83 / 4.57, TotalCapture 13.03.
+
+**Third pretraining seed of the reference transformer** (`s6_d256x6_s3`): validation 3.48 / 7.34; DIP-IMU 23.95 / 9.37 /
+6.13 / 7.03; TotalCapture 11.17 / 10.88 / 4.83 / 5.44. Three seeds zero-shot: DIP-IMU SIP 24.14 / 24.33 / 23.95, mesh 6.91 /
+7.00 / 7.03; TotalCapture SIP 11.10 / 11.20 / 11.17, mesh 5.40 / 5.49 / 5.44; validation 3.49 / 3.46 / 3.48. Its fine-tune
+is at step 1,250 of 1,500 with 13.05 / 6.55 / 4.55 (seeds 1 and 2: 13.28, 13.05).
+
+Running: token ladder rungs AMASS + Nymeria (step 4,000) and AMASS + Nymeria + BONES-SEED (2,000) of 30,000; 25 M pair at
+40,000 (token mix; validation 3.91) and 35,000 (AMASS; 3.11) of 90,000; 4.8 M long token run at 45,000.
