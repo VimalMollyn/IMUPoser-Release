@@ -1467,3 +1467,26 @@ is at step 1,250 of 1,500 with 13.05 / 6.55 / 4.55 (seeds 1 and 2: 13.28, 13.05)
 
 Running: token ladder rungs AMASS + Nymeria (step 4,000) and AMASS + Nymeria + BONES-SEED (2,000) of 30,000; 25 M pair at
 40,000 (token mix; validation 3.91) and 35,000 (AMASS; 3.11) of 90,000; 4.8 M long token run at 45,000.
+
+### Update 14:03 ET, 2 Dec — three pretraining seeds of the reference: fine-tuned SIP 13.28 / 13.05 / 13.06
+
+| reference transformer, 4.8 M, AMASS, 30,000 steps | seed 1 | seed 2 | seed 3 | mean | range |
+|---|---|---|---|---|---|
+| DIP-IMU test, fine-tuned: SIP ° | 13.28 | 13.05 | 13.06 | 13.13 | 0.23 |
+| angular ° | 6.58 | 6.54 | 6.56 | 6.56 | 0.04 |
+| positional cm | 4.54 | 4.52 | 4.55 | 4.54 | 0.03 |
+| mesh cm | 5.37 | 5.33 | 5.40 | 5.37 | 0.07 |
+| DIP-IMU zero-shot SIP ° | 24.14 | 24.33 | 23.95 | 24.14 | 0.38 |
+| TotalCapture zero-shot SIP ° / mesh cm | 11.10 / 5.40 | 11.20 / 5.49 | 11.17 / 5.44 | 11.16 / 5.44 | 0.10 / 0.09 |
+| AMASS validation angular ° | 3.49 | 3.46 | 3.48 | 3.48 | 0.03 |
+
+- The reference's fine-tuned SIP is 13.13 with a range of 0.23° over three seeds (seed 1 was the high one); angular,
+  positional and mesh error vary by 0.03–0.07. Rule for the rest of this document: a single-run SIP difference under
+  about 0.25° is not a finding; 0.1° in angular error or 0.1 cm in position or mesh is.
+- Re-read against the mean (13.13 / 6.56 / 4.54 / 5.37): positions predicted part-way 13.09 / 6.68 / 4.51 / 5.41 — no
+  different; positions as a second output 13.39 / 6.77 / 4.73 / 5.58 — slightly worse (angular +0.2°, mesh +0.2 cm);
+  velocities and contacts 13.30 / 6.62 / 4.59 / 5.42 — no different; noise 0.03 13.28 / 6.66 / 4.63 / 5.49 — 0.1° /
+  0.1 cm worse; cascade 13.70 / 6.69 / 4.93 / 5.87 and the LSTMs — clearly worse. The model-type conclusions stand.
+
+Started on GPU 5: joint training from the third reference seed, then a third seed of the 918 h token model and its joint
+training, to have three seeds on each side of the joint-training comparison.
