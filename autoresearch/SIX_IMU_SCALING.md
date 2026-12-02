@@ -841,3 +841,34 @@ All 4.8 M, 30,000 steps, TotalCapture's own motions removed from AMASS, so Total
 Other runs: fifth rung with RoMo started (1,876 h); 90,000-step runs at 75,000 (AMASS + Nymeria), 80,000 (full mix, plain),
 35,000 (AMASS). Model types still training: velocities / contacts (step 14,000, validation 4.00° vs 3.93° for the reference
 at that step), causal (16,000: 4.12° vs 3.80°), input noise (6,000), LSTM at lr 3e-4 (24,000: 4.72°), small LSTM (12,000).
+
+### Update 03:33 ET, 2 Dec — LSTM at the transformer's learning rate; input noise looks useful (interim)
+
+**LSTM against transformer at equal size** (AMASS, 30,000 steps; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | validation ang / SIP | DIP-IMU zero-shot | TotalCapture zero-shot | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| direct transformer, 4.78 M, lr 3e-4 | 3.49 / 7.34 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| direct LSTM, 4.83 M, lr 1e-3 (best step 6,000) | 5.21 / 8.84 | 24.84 / 10.78 / 6.77 / 7.85 / 6.8 | 11.82 / 11.02 / 5.17 / 5.88 / 7.6 | 13.94 / 7.80 / 4.99 / 5.92 / 6.2 |
+| direct LSTM, 4.83 M, lr 3e-4 (best step 30,000) | 4.66 / 8.34 | 24.15 / 10.22 / 6.48 / 7.59 / 6.5 | 11.52 / 10.94 / 5.02 / 5.69 / 6.6 | 14.50 / 7.76 / 5.09 / 6.01 / 5.6 |
+
+- At the transformer's learning rate the LSTM trains to the end without stalling and is better zero-shot than at 1e-3
+  (TotalCapture 11.52 vs 11.82), but still behind the transformer on every accuracy metric (validation +1.2°,
+  TotalCapture SIP +0.42°, mesh +0.29 cm). After the DIP fine-tune it is behind by 1.2° SIP — and behind the other LSTM,
+  so the fine-tune recipe (tuned on nothing, shared by all) suits LSTMs less well; either way neither LSTM reaches the
+  transformer (13.94 and 14.50 vs 13.28; angular 7.8 vs 6.6).
+- The LSTM's one advantage stands: jitter 5.6–7.6 against 8–13.6.
+
+**Input noise on the transformer, at equal steps (interim; `a6_tf_noise0.03` at step 14,000 of 30,000)** —
+validation angular | DIP-IMU SIP, jitter | TotalCapture SIP / positional cm, jitter:
+
+| run | step 10,000 | step 14,000 |
+|---|---|---|
+| reference (clean inputs) | 4.24 | 24.67, 9.2 | 11.68 / 5.04, 14.1 | 3.93 | 24.46, 8.9 | 11.20 / 4.87, 13.9 |
+| noise 0.03 on the inputs | 4.34 | 24.65, 7.8 | 11.54 / 5.03, 11.6 | 4.06 | 24.45, 7.3 | 11.17 / 4.89, 11.2 |
+
+- With noise the model is as accurate on both real test sets at the same step and 2.5–2.7 jitter units smoother on
+  TotalCapture (1.4–1.6 on DIP-IMU); it gives up 0.1° on the clean synthetic validation set, as expected. Combined with
+  Hann window weights (−1.1 to −1.7, measured on the reference) this would bring the transformer near the LSTMs'
+  smoothness without their accuracy loss. Final and fine-tune pending; a second level started on GPU 4 in the slot the
+  LSTM freed: `a6_tf_noise0.1`.
