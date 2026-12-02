@@ -1116,3 +1116,29 @@ token mix has the RTX 2080 Ti to itself.
 Pace of the 25 M pair: the token mix took 6,425 s for its first 5,000 steps while it shared GPU 2 (validation 5.87,
 DIP-IMU 24.29, TotalCapture 13.29); alone since 06:05 ET. The AMASS arm shares GPU 4 with the noise 0.1 run until that
 ends (step 26,000 of 30,000). RoMo rung at step 26,000 of 30,000: TotalCapture 12.84 (four-set token run, final: 12.31).
+
+### Update 07:02 ET, 2 Dec — input noise, both levels: smoothness is bought with accuracy beyond a small amount
+
+Direct transformer d256 × 6, AMASS, 30,000 steps (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| noise on the inputs | AMASS validation ang | DIP-IMU zero-shot | TotalCapture zero-shot | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| none (reference) | 3.49 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| 0.03 | 3.66 | 24.36 / 9.54 / 6.24 / 7.23 / 6.9 | 11.09 / 10.88 / 4.82 / 5.47 / 10.7 | 13.28 / 6.66 / 4.63 / 5.49 / 6.9 |
+| 0.1 | 4.06 | 24.58 / 9.89 / 6.53 / 7.63 / 5.1 | 11.45 / 10.96 / 4.97 / 5.67 / 6.8 | (step 1,250 of 1,500: 13.61 / 6.85 / 4.87 / — / 5.1) |
+| for reference: direct LSTM, lr 3e-4 | 4.66 | 24.15 / 10.22 / 6.48 / 7.59 / 6.5 | 11.52 / 10.94 / 5.02 / 5.69 / 6.6 | 14.50 / 7.76 / 5.09 / 6.01 / 5.6 |
+
+- Noise 0.03: SIP unchanged everywhere, jitter −14 to −21 %, mesh +0.07 to +0.32 cm. Noise 0.1: jitter halved on
+  TotalCapture (13.6 → 6.8, the LSTM's level) for +0.35° SIP and +0.27 cm mesh there, +0.72 cm mesh on DIP-IMU zero-shot
+  and about +0.3° SIP after fine-tuning.
+- At noise 0.1 the transformer is as smooth as the LSTM and still more accurate than it on TotalCapture and after
+  fine-tuning (13.6 vs 14.5), so the LSTM keeps no advantage. But the smoothness is not free: it trades against
+  accuracy roughly linearly here. A light setting (0.03, plus Hann window weights at inference) is the reasonable
+  default; a smoother output, if wanted, is cheaper to get by filtering predictions than by blurring the inputs.
+
+Light adaptation, input bias only (256 parameters): AMASS 19.61 / 9.57 / 6.01 / 6.91; + Nymeria 19.05 / 9.07 / 5.37 / 6.18;
+918 h plain at step 1,000: 17.93. Too weak a handle to adapt with; the output layer is what does the work.
+
+Running: 25 M token mix (alone on GPU 2, past step 5,000), 25 M AMASS arm (GPU 4, sharing until the noise fine-tune ends),
+RoMo rung at 28,000 of 30,000 (TotalCapture 12.65), seed repeats at 26,000 (reference; validation 3.50 vs 3.51 for seed 1
+at that step) and 12,000 (918 h token mix), AMASS 90,000-step run at 70,000, 4.8 M token mix 90,000-step run at 5,000.
