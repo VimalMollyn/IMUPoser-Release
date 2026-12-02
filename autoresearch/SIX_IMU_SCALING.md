@@ -658,3 +658,25 @@ transformer 3.80 / 7.76, in-network intermediates 3.91 / 7.86, transformer casca
 LSTM cascade 6.22 / 13.68 and still rising (6.78 at 20,000). No-TotalCapture full mix with dataset tokens at step 14,000 of
 30,000: DIP 23.14, TotalCapture 12.49 (no-TotalCapture AMASS base, final: 24.36 / 12.28); its plain twin started on GPU 3.
 RoMo conversion 296 of 399 files.
+
+### Update 00:02 ET, 2 Dec — first model-type final: TransPose's LSTM cascade
+
+**Zero-shot, AMASS 48.8 h, 30,000 steps, best validation checkpoint** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | parameters | DIP-IMU | TotalCapture | validation angular / SIP |
+|---|---|---|---|---|
+| TransPose LSTM cascade (`a6_tp_lstm`, best step 8,000) | 3.54 M | 25.12 / 10.52 / 6.86 / 8.05 / 5.6 | 12.88 / 11.51 / 5.53 / 6.24 / 5.2 | 5.19 / 10.24 |
+| direct transformer d256 × 6 | 4.78 M | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 3.49 / 7.34 |
+| direct transformer d128 × 4 | 0.81 M | 24.49 / 9.64 / 6.42 / 7.47 | 12.00 / 11.10 / 5.24 / 5.90 | 4.12 / 9.02 |
+
+- The published three-stage LSTM design, trained in this pipeline, is behind the direct transformer of similar size on
+  every accuracy metric (TotalCapture SIP +1.8°, mesh +0.84 cm; DIP-IMU mesh +1.1 cm) and behind the transformer a quarter
+  of its size on most. Its best checkpoint came early (step 8,000 of 30,000) because of the degradation described at 22:32.
+- **Where it is better: smoothness.** Jitter 5.2–5.6 against 8.6–13.6 for the transformer. The LSTM runs are the only ones
+  so far with jitter near the labels'; the transformer has no smoothness term and predicts each window independently.
+  This is a real weakness of the present transformer and worth fixing in the chosen design (a velocity / smoothness
+  loss), separately from the accuracy question.
+- Its DIP fine-tune is at step 1,000 of 1,500: 14.65 / 7.55 / 5.11 (direct transformer d256 × 6: 13.28 / 6.58 / 4.54).
+
+Interim, step 26,000 of 30,000 — validation angular / SIP: in-network intermediates 3.53 / 7.27 (reference at the same
+step 3.51 / 7.38), transformer cascade 3.69 / 8.86; direct LSTM at 28,000: 5.63 / 8.17. RoMo conversion 367 of 399 files.
