@@ -1092,7 +1092,7 @@ Started by itself: `s6_d512x8_noTC_90k`, the AMASS-only arm of the 25 M pair (GP
 | 918 h, plain | 14.13 / 7.12 / 5.08 / 5.82 | running | 13.09 / 6.69 / 4.58 / 5.44 |
 | 918 h, tokens | 14.01 / 7.13 / 5.09 / 5.89 | queued | 13.35 / 6.73 / 4.67 / 5.50 |
 
-- All three models with added data adapt to within 0.7–0.9° of their full fine-tune with 0.5 % of the parameters; the
+- All three models with added data adapt to within 0.7–1.0° of their full fine-tune with 0.5 % of the parameters; the
   AMASS-only model stays 2° away. The added sets, Nymeria first, make the features more usable on real sensors.
 
 Housekeeping: `s6_d256x6_noTC_ANBE_tok_90k` was moved from GPU 2 to GPU 1 (restarted, 1.5 h lost) so that the 25 M
