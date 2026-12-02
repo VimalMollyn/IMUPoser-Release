@@ -1378,3 +1378,31 @@ old behaviour until they end.
 
 Other: 4.8 M token mix long run at step 30,000 of 90,000 (TotalCapture 12.08 / 11.25 / 5.23); 25 M pair at 25,000 (mix:
 12.07 / 11.40 / 5.12; AMASS: 12.37 / 11.51 / 5.34); AMASS + DIP-IMU from scratch at step 2,000 (DIP-IMU 15.75).
+
+### Update 12:02 ET, 2 Dec — the 918 h joint-training result repeats; 25 M pair at equal steps (interim)
+
+**Joint training with DIP-IMU train from the 918 h token model, two pretraining seeds** (4.8 M;
+SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| | DIP-IMU test (DIP vector) | TotalCapture (AMASS vector) |
+|---|---|---|
+| seed 1 | 12.79 / 6.45 / 4.32 / 5.14 / 7.3 | 12.35 / 11.31 / 5.33 / 5.98 |
+| seed 2 | 12.89 / 6.46 / 4.26 / 5.05 / 7.6 | 12.47 / 11.31 / 5.35 / 5.99 |
+| AMASS-only model, seed 1, same procedure | 13.33 / 6.40 / 4.48 / 5.30 / 7.6 | 12.32 / 11.43 / 5.34 / 6.06 |
+
+- Both seeds of the 918 h model land at 12.8–12.9 SIP, 4.26–4.32 cm and 5.05–5.14 cm; the AMASS-only model's single
+  run is at 13.33, 4.48 cm, 5.30 cm. The second AMASS seed is running the same procedure. Whether the gap is data or the
+  token mechanism remains for the from-scratch runs (step 8,000 and 6,000 of 30,000).
+- Joint training from the plain 919 h, 90,000-step model, step 4,500 of 7,500: 12.86 / 6.40 / 4.20 on DIP-IMU, TotalCapture
+  12.22 / 11.19 / 4.92 — it started slower than the token models (13.29 at step 1,500) and is catching up.
+
+**25 M pair at step 30,000 of 90,000 (TotalCapture held out; interim, mid-schedule)**:
+
+| 25 M, step 30,000 | AMASS validation ang | DIP-IMU zero-shot | TotalCapture zero-shot |
+|---|---|---|---|
+| AMASS, 48 h | 3.15 | 24.47 / 9.74 / 6.26 | 12.48 / 11.61 / 5.42 |
+| 918 h, tokens | 4.06 | 22.43 / 8.90 / 5.51 | 11.86 / 11.23 / 5.21 |
+
+- At 25 M the token mix is ahead of AMASS alone on TotalCapture at the same step — 0.62° SIP, 0.38° angular, 0.21 cm —
+  where the two were equal at 4.8 M (12.31 vs 12.28, finals). If it holds to the end it is the data-with-capacity
+  effect the study was looking for; the schedules are a third done and both are still improving.
