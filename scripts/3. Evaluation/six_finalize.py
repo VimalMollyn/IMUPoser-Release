@@ -13,10 +13,11 @@ assert rows[-1]["step"] == meta["steps"], f"training did not reach its last step
 dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu"); ck = torch.load(run / f"{a.pick}.pt", map_location="cpu"); cfg = ck["cfg"]; T = cfg["T"]
 model = six.build(cfg).to(dev); model.load_state_dict(ck["state_dict"]); model.eval(); ev = six.Evaluator(dev)
 eg = six.GROUPS.index(meta["eval_token"]) if meta.get("tok") else None
+etok = {"dip": six.GROUPS.index(meta["dip_token"])} if (meta.get("tok") and meta.get("dip_token")) else {}
 fin = dict(meta, best_step=ck["step"], pick=a.pick, val=ev.dataset(model, six.val_sequences(a.data, "amass/*.pt"), T, T // 4, mesh=True, g=eg), sec=rows[-1]["sec"], finalized_later=True)
 for k, f in six.TEST_SETS.items():
     if (Path(a.data) / f).exists():
-        fin[k] = ev.dataset(model, six.load_files([str(Path(a.data) / f)]), T, T // 4, mesh=True, g=eg)
+        fin[k] = ev.dataset(model, six.load_files([str(Path(a.data) / f)]), T, T // 4, mesh=True, g=etok.get(k, eg))
 # the checkpoint must be the one the log describes: its numbers at that step are reproduced (meshes aside)
 ref = next(r for r in rows if r["step"] == ck["step"]); d = max(abs(fin[k]["sip"] - ref[k]["sip"]) for k in ("val", "dip", "tc") if k in fin)
 assert d < 0.02, f"checkpoint does not reproduce the logged evaluation of step {ck['step']} (SIP differs by {d:.3f})"

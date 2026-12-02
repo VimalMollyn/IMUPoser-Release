@@ -211,14 +211,28 @@ def train_entries(files, val_names, frac, seed):
 
 class Windows:
     """Random training windows read straight from the memory-mapped caches."""
-    def __init__(self, files, entries, T, groups=None, need_z=False):
+    def __init__(self, files, entries, T, groups=None, need_z=False, share=None):
         self.mm = [cache_of(f)[:2] for f in files]; self.T = T; self.grp = groups if groups is not None else [0] * len(files)
         self.mz = [cache_z(f) for f in files] if need_z else None             # velocity / contact targets, only when trained on
         self.ent = [(fi, o, n) for fi, _, o, n, _ in entries if n >= T]
         self.cum = np.cumsum([n - T + 1 for _, _, n in self.ent]); self.hours = sum(n for _, _, n in self.ent) / 216000
+        # share {group id: fraction of every batch}: those groups are drawn at that rate, the others split the rest by their
+        # number of windows.  Done by re-weighting the entries, so batch() itself is unchanged.
+        self.p = None
+        if share:
+            w = np.array([n - T + 1 for _, _, n in self.ent], np.float64); g = np.array([self.grp[fi] for fi, _, _ in self.ent])
+            assert all((g == k).any() for k in share), "--share names a dataset group that is not in the training files"
+            rest = ~np.isin(g, list(share)); p = np.zeros_like(w); p[rest] = w[rest] / w[rest].sum() * (1.0 - sum(share.values()))
+            for k, f in share.items():
+                p[g == k] = w[g == k] / w[g == k].sum() * f
+            self.p = p / p.sum(); self.w = w.astype(np.int64)
 
     def batch(self, B, rng):
-        T = self.T; r = rng.integers(0, int(self.cum[-1]), B); si = np.searchsorted(self.cum, r, side="right")
+        T = self.T
+        if self.p is None:
+            r = rng.integers(0, int(self.cum[-1]), B); si = np.searchsorted(self.cum, r, side="right")
+        else:                                                     # --share: sequence by its re-weighted probability, then a window in it
+            si = rng.choice(len(self.ent), size=B, p=self.p); r = (self.cum[si] - self.w[si]) + rng.integers(0, self.w[si])
         xs, ys, gs = np.empty((B, T, 72), np.float16), np.empty((B, T, 90), np.float16), np.empty(B, np.int64)
         for k in range(B):
             fi, o, n = self.ent[si[k]]; st = o + int(r[k] - (self.cum[si[k] - 1] if si[k] else 0))
@@ -453,7 +467,10 @@ def train(a):
         groups = [GROUPS.index(a.token_as)] * len(files) if a.token_as else [group_of(f, a.data) for f in files]
     eg = GROUPS.index(a.eval_token) if a.tok else None            # the group asked for on validation and test data
     need_z = a.aux == "posvel" or (bool(a.init) and torch.load(a.init, map_location="cpu")["cfg"].get("aux") == "posvel")
-    W = Windows(files, tr, a.T, groups, need_z); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
+    share = {GROUPS.index(k): float(v) for k, v in (kv.split(":") for kv in a.share.split(","))} if a.share else None
+    assert not share or a.tok, "--share needs --tok 1 (the shares are per dataset group)"
+    etok = {"dip": GROUPS.index(a.dip_token)} if (a.tok and a.dip_token) else {}    # test sets asked with their own group instead of --eval_token
+    W = Windows(files, tr, a.T, groups, need_z, share); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
     cfg = dict(d=a.d, layers=a.layers, heads=a.heads or max(1, a.d // 64), ff=a.ff or 4 * a.d, drop=a.drop, T=a.T)
     if a.arch != "tf":
         cfg["arch"] = a.arch
@@ -469,9 +486,12 @@ def train(a):
         cfg["tok"] = len(GROUPS)
     if a.init:                                                    # a fine-tune keeps the model of its checkpoint, whatever the model arguments say
         ck = torch.load(a.init, map_location="cpu"); cfg = dict(ck["cfg"], T=a.T)
+        if a.tok and not cfg.get("tok"):                          # ... except that dataset tokens can be added to a model trained without them
+            cfg["tok"] = len(GROUPS)
     model = build(cfg, a.T).to(dev)
     if a.init:
-        model.load_state_dict(ck["state_dict"])
+        miss = model.load_state_dict(ck["state_dict"], strict=False)
+        assert not miss.unexpected_keys and all(k.endswith("tok.weight") for k in miss.missing_keys), f"checkpoint does not fit the model: {miss}"
     nparam = sum(p.numel() for p in model.parameters())
     if a.train_only:                                              # adapt only the named parameters (name prefixes), everything else frozen
         pre = tuple(a.train_only.split(","))
@@ -483,7 +503,7 @@ def train(a):
     ev = Evaluator(dev); gen = np.random.default_rng(a.seed); best = (1e9, -1); t0 = time.time(); run = 0.0
     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
                 seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "",
-                train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad))
+                train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
     log = open(out / "log.jsonl", "a")
     for step in range(a.steps + 1):
@@ -491,7 +511,7 @@ def train(a):
             model.eval()
             r = {"step": step, "train_loss": run, "sec": time.time() - t0, "val": ev.dataset(model, va, a.T, a.T // 4, g=eg)}
             for k, s in tests.items():
-                r[k] = ev.dataset(model, s, a.T, a.T // 4, g=eg)
+                r[k] = ev.dataset(model, s, a.T, a.T // 4, g=etok.get(k, eg))
             log.write(json.dumps(r) + "\n"); log.flush()
             print(f"step {step}/{a.steps} loss {run:.5f} | val sip {r['val']['sip']:.2f} ang {r['val']['ang']:.2f} | " + " | ".join(
                 f"{k} sip {r[k]['sip']:.2f} ang {r[k]['ang']:.2f} pos {r[k]['pos_cm']:.2f}" for k in tests) + f" ({time.time() - t0:.0f}s)", flush=True)
@@ -519,7 +539,7 @@ def train(a):
     model.eval()
     fin = dict(meta, best_step=best[1] if a.pick == "best" else a.steps, pick=a.pick, val=ev.dataset(model, va, a.T, a.T // 4, mesh=True, g=eg), sec=time.time() - t0)
     for k, s in tests.items():
-        fin[k] = ev.dataset(model, s, a.T, a.T // 4, mesh=True, g=eg)
+        fin[k] = ev.dataset(model, s, a.T, a.T // 4, mesh=True, g=etok.get(k, eg))
     (out / "final.json").write_text(json.dumps(fin)); print("FINAL " + json.dumps(fin), flush=True); print("SIX TRAIN DONE", flush=True)
 
 
@@ -550,6 +570,8 @@ if __name__ == "__main__":
     t.add_argument("--vel_w", type=float, default=0.2, help="--aux posvel: weight of the velocity loss"); t.add_argument("--con_w", type=float, default=0.01, help="--aux posvel: weight of the contact loss")
     t.add_argument("--causal", type=int, default=0, help="1: direct transformer without look-ahead, evaluated as it would run online")
     t.add_argument("--train_only", default="", help="comma-separated parameter-name prefixes to train (e.g. inp.bias,out.); all other parameters stay fixed")
+    t.add_argument("--share", default="", help="--tok: fraction of every batch per dataset group, e.g. dip:0.2 (the other groups split the rest by size)")
+    t.add_argument("--dip_token", default="", help="--tok: group asked for on the DIP-IMU test set (e.g. dip when DIP-IMU train is one of the training sets); default --eval_token")
     c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
     e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0); e.add_argument("--token", default="amass", help="group asked of a --tok model")
     a = ap.parse_args()

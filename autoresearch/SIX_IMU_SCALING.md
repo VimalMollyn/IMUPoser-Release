@@ -1172,3 +1172,26 @@ about 0.2° SIP on DIP-IMU, 0.1° on TotalCapture, 0.1 cm in position. Its fine-
 
 **25 M pair, first evaluations:** token mix at step 10,000 — validation 5.32, DIP-IMU 23.92, TotalCapture 12.50; AMASS arm
 at step 5,000 — validation 4.46, DIP-IMU 24.29, TotalCapture 13.14. Each now has its RTX 2080 Ti to itself.
+
+### Update 07:37 ET, 2 Dec — started: joint training with DIP-IMU train as its own dataset (instead of the fine-tune)
+
+Why: the DIP fine-tune rewrites all weights on 1.1 h of data. Afterwards the model's error on AMASS validation is 9–10°
+(3.5° before) and it is useless on TotalCapture (27°), because it has moved wholesale to DIP-IMU's labelling. With
+dataset tokens that is unnecessary: DIP-IMU train can be one more labelled set, with its own vector, trained together
+with the synthetic data — which is also what PIP does (it trains on AMASS and DIP-IMU train together; TransPose
+fine-tunes). The model then keeps what it learned, and one model serves both test sets: DIP-IMU test is asked with the
+DIP vector, TotalCapture and validation with the AMASS vector.
+
+New trainer options: `--share dip:0.2` (fraction of every batch per dataset; the rest split by size), `--dip_token dip`
+(the group asked for on the DIP-IMU test), and tokens can be added to a checkpoint trained without them (their vectors
+start at zero, so the model is unchanged at the start). Checked: default behaviour identical to the installed trainer
+with and without tokens; measured shares 0.496 and 0.101 for requested 0.5 and 0.1; only the vectors of datasets present
+are trained.
+
+Runs (4.8 M, continuing the 30,000-step no-TotalCapture models for 7,500 steps at lr 1e-4 with DIP-IMU train at 20 % of
+every batch — the same number of DIP-IMU windows as the standard fine-tune sees):
+- `jt_d256x6_noTC_ANBE_tok` (GPU 3): from the 918 h token model, on the 918 h mix + DIP-IMU train.
+- `jt_d256x6_noTC` (GPU 1): from the AMASS-only model (tokens added), on AMASS + DIP-IMU train.
+
+To read: DIP-IMU test of each against its standard fine-tune (13.35 and 13.30); the difference between the two (data
+under joint training); and whether TotalCapture stays near 12.3 instead of 27.
