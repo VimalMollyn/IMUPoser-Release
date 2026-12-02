@@ -556,3 +556,43 @@ model is as additional training targets of a shared network. That is what is tes
 **First evaluation (step 2,000 of 30,000; not a result, only a sign of life)** — DIP-IMU SIP / TotalCapture SIP:
 transformer cascade 24.66 / 16.09; in-network intermediates 24.89 / 14.30; TransPose LSTM cascade 24.47 / 13.46; direct
 LSTM 24.95 / 13.10. 57 M AMASS fine-tune at step 1,000 of 1,500: 12.44 / 6.30 / 4.34.
+
+### Update 22:02 ET, 1 Dec — 57 M fine-tune finished: model size keeps paying after fine-tuning; model-type runs a third of the way
+
+**DIP-IMU test after the DIP fine-tune, AMASS-only pretraining, by model size** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | parameters | DIP-IMU test, fine-tuned |
+|---|---|---|
+| d128 × 4 | 0.81 M | 14.67 / 7.24 / 5.21 / 6.11 / 11.1 |
+| d256 × 6 | 4.8 M | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| d384 × 6 | 10.7 M | 13.05 / 6.51 / 4.56 / 5.40 / 7.7 |
+| d512 × 8 | 25.3 M | 12.74 / 6.39 / 4.48 / 5.29 / 7.2 |
+| d768 × 8 | 56.8 M | **12.47 / 6.29 / 4.35 / 5.18 / 6.8** |
+
+- Every step up in size still lowers every metric after fine-tuning (4.8 M → 57 M: SIP −0.81°, mesh −0.19 cm, jitter
+  8.0 → 6.8), on 49 h of AMASS and 30,000 steps. Zero-shot DIP-IMU SIP had looked flat from 4.8 M (24.14 → 23.88); the
+  convention offset hid it. This is the direct transformer; the model-type study below decides whether that stays the design.
+
+**No-TotalCapture base, fine-tuned** (`ft_d256x6_noTC`): 13.30 / 6.60 / 4.65 / 5.50 against 13.28 / 6.58 / 4.54 / 5.37 with
+TotalCapture's motions in pretraining. Leaving them out does not change DIP-IMU angles (0.02°); position and mesh error
+rise 0.11 / 0.13 cm. It is the reference for the no-TotalCapture mixes now training.
+
+**Model types at equal steps, interim** (AMASS, 4.8 M class; validation angular ° | DIP-IMU SIP ° | TotalCapture SIP °;
+runs end at 30,000 steps, so this is a progress view, not a result):
+
+| model | step 6,000 | step 8,000 | step 10,000 |
+|---|---|---|---|
+| direct transformer (reference `s6_d256x6`) | 4.67 / 24.88 / 11.64 | 4.44 / 24.03 / 11.77 | 4.24 / 24.67 / 11.68 |
+| + joint positions as second output | 4.75 / 25.15 / 11.82 | | |
+| in-network intermediates | 4.98 / 24.60 / 12.34 | 4.66 / 23.31 / 12.27 | |
+| three-stage transformer cascade | 4.77 / 24.19 / 13.56 | 4.52 / 25.22 / 13.35 | |
+| TransPose LSTM cascade (3.5 M) | 5.48 / 24.51 / 12.34 | 5.19 / 25.12 / 12.88 | 5.44 / 25.65 / 13.91 |
+| direct LSTM | 5.21 / 24.84 / 11.82 | 5.25 / 24.74 / 11.75 | 5.25 / 24.88 / 11.79 |
+
+- So far no variant is ahead of the direct transformer on the synthetic validation set at the same step, and the two LSTM
+  runs trail it by about 1° there (their learning rate is still high at this point of the schedule). DIP-IMU zero-shot
+  moves by ±1° from one evaluation to the next within a run, so it cannot rank anything yet; the fine-tuned number will.
+
+Running otherwise: 4.8 M 90,000-step runs at steps 45,000 (AMASS + Nymeria), 55,000 (full mix), 10,000 (AMASS);
+no-TotalCapture AMASS + Nymeria at 6,000 and the token run at 8,000 of 30,000; fine-tune of the 12.2 h AMASS model; RoMo
+conversion 220 of 399 files.
