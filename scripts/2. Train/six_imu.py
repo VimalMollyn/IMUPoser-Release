@@ -33,6 +33,8 @@ REDUCED = [1, 2, 3, 4, 5, 6, 9, 12, 13, 14, 15, 16, 17, 18, 19]
 IGNORED = [0, 7, 8, 10, 11, 20, 21, 22, 23]
 SIP_J = [1, 2, 16, 17]
 ACC_SCALE = 30.0
+VEL_SCALE = 3.0                                                  # TransPose / PIP: velocities are learned in units of 3 m/s
+FEET = [10, 11]; CONTACT_M = 0.008                               # a foot joint moving less than this per frame (60 fps) counts as in contact
 TEST_SETS = {"dip": "dip_test.pt", "tc": "totalcapture.pt"}
 # --tok: one learned vector per dataset group, added to the input of every frame, so that the sets' different labelling habits
 # (which no constant removes) need not be averaged.  Fixed order: checkpoints of different data mixes agree on the numbering.
@@ -126,6 +128,43 @@ def cache_of(path):
     return np.memmap(cx, dtype=np.float16, mode="r", shape=(N, 72)), np.memmap(cy, dtype=np.float16, mode="r", shape=(N, 90)), idx["names"], idx["lens"]
 
 
+_BODY = None
+
+
+def motion_targets(pose_aa, tran):
+    """(T,24,3) axis-angle, (T,3) root translation -> (T,74): PIP's velocity and contact quantities.  Velocities of the 24
+    joints between consecutive frames (global, m/s; mean body shape) expressed in the root's frame and divided by VEL_SCALE
+    (72 numbers; joint 0 is the root velocity TransPose regresses), then the contact flags of the two feet (2)."""
+    global _BODY
+    if _BODY is None:
+        _BODY = ParametricModel(str(SMPL))
+    Rl = M.axis_angle_to_rotation_matrix(pose_aa.reshape(-1, 3)).view(-1, 24, 3, 3); T = len(Rl); J = []
+    for s in range(0, T, 4000):
+        J.append(_BODY.forward_kinematics(Rl[s:s + 4000], tran=tran[s:s + 4000])[1])
+    J = torch.cat(J); v = torch.zeros_like(J); c = torch.zeros(T, 2)
+    if T > 1:
+        v[1:] = (J[1:] - J[:-1]) * 60.0; v[0] = v[1]
+        c[1:] = ((J[1:, FEET] - J[:-1, FEET]).norm(dim=-1) < CONTACT_M).float(); c[0] = c[1]
+    return torch.cat([((v @ Rl[:, 0]) / VEL_SCALE).clamp(-20, 20).flatten(1), c], 1)       # row vectors: v R = R^T v
+
+
+def cache_z(path):
+    """Velocity / contact targets of one data file as a float16 memory map next to it (<file>.z.f16 (N,74), <file>.z.json),
+    built on first use, only for runs that train on them (--aux posvel).  Files without root translation (DIP-IMU,
+    TotalCapture) get has_tran false, and their windows are left out of those two losses."""
+    p = Path(path); cz, cj = Path(str(p) + ".z.f16"), Path(str(p) + ".z.json")
+    if not (cj.exists() and cj.stat().st_mtime >= p.stat().st_mtime):
+        d = torch.load(p); lens = [len(q) for q in d["pose"]]; N = sum(lens); tmp = f".tmp{os.getpid()}"; o = 0; rng = 0.0
+        mz = np.memmap(str(cz) + tmp, dtype=np.float16, mode="w+", shape=(N, 74))
+        for i, n in enumerate(lens):
+            tr = d["tran"][i].float(); rng = max(rng, float((tr.max(0).values - tr.min(0).values).max())) if n else rng
+            mz[o:o + n] = motion_targets(d["pose"][i].float(), tr).numpy().astype(np.float16); o += n
+        mz.flush(); del mz; os.replace(str(cz) + tmp, cz)
+        Path(str(cj) + tmp).write_text(json.dumps({"frames": N, "has_tran": rng > 1e-3})); os.replace(str(cj) + tmp, cj)
+    info = json.loads(cj.read_text())
+    return np.memmap(cz, dtype=np.float16, mode="r", shape=(info["frames"], 74)), bool(info["has_tran"])
+
+
 def index_of(files):
     """[(file number, sequence number, offset in the file, length, name)] in file order."""
     out = []
@@ -172,8 +211,9 @@ def train_entries(files, val_names, frac, seed):
 
 class Windows:
     """Random training windows read straight from the memory-mapped caches."""
-    def __init__(self, files, entries, T, groups=None):
+    def __init__(self, files, entries, T, groups=None, need_z=False):
         self.mm = [cache_of(f)[:2] for f in files]; self.T = T; self.grp = groups if groups is not None else [0] * len(files)
+        self.mz = [cache_z(f) for f in files] if need_z else None             # velocity / contact targets, only when trained on
         self.ent = [(fi, o, n) for fi, _, o, n, _ in entries if n >= T]
         self.cum = np.cumsum([n - T + 1 for _, _, n in self.ent]); self.hours = sum(n for _, _, n in self.ent) / 216000
 
@@ -184,6 +224,17 @@ class Windows:
             fi, o, n = self.ent[si[k]]; st = o + int(r[k] - (self.cum[si[k] - 1] if si[k] else 0))
             xs[k] = self.mm[fi][0][st:st + T]; ys[k] = self.mm[fi][1][st:st + T]; gs[k] = self.grp[fi]
         return torch.from_numpy(xs.astype(np.float32)), torch.from_numpy(ys.astype(np.float32)), torch.from_numpy(gs)
+
+    def batch_z(self, B, rng):
+        """As batch(), plus z (B,T,75): the 74 velocity / contact targets and a last channel that is 1 where they exist."""
+        T = self.T; r = rng.integers(0, int(self.cum[-1]), B); si = np.searchsorted(self.cum, r, side="right")
+        xs, ys, gs, zs = np.empty((B, T, 72), np.float16), np.empty((B, T, 90), np.float16), np.empty(B, np.int64), np.zeros((B, T, 75), np.float32)
+        for k in range(B):
+            fi, o, n = self.ent[si[k]]; st = o + int(r[k] - (self.cum[si[k] - 1] if si[k] else 0))
+            xs[k] = self.mm[fi][0][st:st + T]; ys[k] = self.mm[fi][1][st:st + T]; gs[k] = self.grp[fi]
+            if self.mz[fi][1]:
+                zs[k, :, :74] = self.mz[fi][0][st:st + T]; zs[k, :, 74] = 1.0
+        return torch.from_numpy(xs.astype(np.float32)), torch.from_numpy(ys.astype(np.float32)), torch.from_numpy(gs), torch.from_numpy(zs)
 
 
 # ------------------------------------------------------------------ model
@@ -218,8 +269,8 @@ class Kin(nn.Module):
 class Seq(nn.Module):
     """One sequence model (B,T,n_in) -> (B,T,n_out).  kind 'tf': linear, sinusoidal positions, pre-norm transformer encoder,
     norm, linear.  kind 'lstm': TransPose's RNN block (input dropout, linear, ReLU, bidirectional LSTM, linear); d = hidden size."""
-    def __init__(self, kind, n_in, n_out, d, layers, heads, ff, drop, tok=0):
-        super().__init__(); self.kind = kind
+    def __init__(self, kind, n_in, n_out, d, layers, heads, ff, drop, tok=0, causal=False):
+        super().__init__(); self.kind = kind; self.causal = bool(causal)       # causal (tf only): a frame attends to itself and the past
         self.inp = nn.Linear(n_in, d); self.tok = nn.Embedding(tok, d) if tok else None
         if tok:
             nn.init.zeros_(self.tok.weight)                       # dataset tokens start as no-ops
@@ -236,24 +287,34 @@ class Seq(nn.Module):
         h = self.inp(x) + self.pe[:x.shape[1]] if self.kind == "tf" else self.inp(self.drop(x))
         if self.tok is not None:                                  # g: (B,) dataset group of each window; none given = group 0 (AMASS)
             h = h + self.tok(torch.zeros(len(x), dtype=torch.long, device=x.device) if g is None else g)[:, None]
-        return self.norm(self.enc(h)) if self.kind == "tf" else self.rnn(torch.relu(h))[0]
+        if self.kind != "tf":
+            return self.rnn(torch.relu(h))[0]
+        if self.causal:
+            n = x.shape[1]; return self.norm(self.enc(h, mask=torch.triu(torch.ones(n, n, dtype=torch.bool, device=x.device), 1)))
+        return self.norm(self.enc(h))
 
     def forward(self, x, g=None): return self.out(self.feat(x, g))
 
 
 class Net(Seq):
     """Direct model, IMU -> pose (arch 'tf' or 'lstm').  aux 'pos': an extra linear head on the last features predicts the 23
-    joint positions as a second task (training only)."""
+    joint positions as a second task (training only).  aux 'posvel': also PIP's joint velocities (72) and foot contacts (2),
+    on the windows that have them (z's last channel).  causal: no look-ahead (transformer only)."""
     def __init__(self, cfg):
-        super().__init__(cfg.get("arch", "tf"), 72, 90, cfg["d"], cfg["layers"], cfg["heads"], cfg["ff"], cfg["drop"], cfg.get("tok", 0))
-        self.aux = cfg.get("aux", ""); self.aux_w = cfg.get("aux_w", 1.0)
+        super().__init__(cfg.get("arch", "tf"), 72, 90, cfg["d"], cfg["layers"], cfg["heads"], cfg["ff"], cfg["drop"], cfg.get("tok", 0), cfg.get("causal", 0))
+        self.aux = cfg.get("aux", ""); self.aux_w = cfg.get("aux_w", 1.0); self.vel_w = cfg.get("vel_w", 0.2); self.con_w = cfg.get("con_w", 0.01)
         if self.aux:
             self.auxh = nn.Linear(self.fdim, 69); self.kin = Kin()
+        if self.aux == "posvel":
+            self.velh = nn.Linear(self.fdim, 72); self.conh = nn.Linear(self.fdim, 2)
 
-    def loss(self, x, y, g=None):
+    def loss(self, x, y, g=None, z=None):
         f = self.feat(x, g); l = nn.functional.mse_loss(self.out(f), y)
         if self.aux:
             l = l + self.aux_w * nn.functional.mse_loss(self.auxh(f), self.kin(y)[..., 1:, :].flatten(-2))
+        if self.aux == "posvel" and z is not None and bool((z[:, 0, 74] > 0).any()):
+            k = z[:, 0, 74] > 0                                   # windows whose data file has root translation
+            l = l + self.vel_w * nn.functional.mse_loss(self.velh(f[k]), z[k][..., :72]) + self.con_w * nn.functional.binary_cross_entropy_with_logits(self.conh(f[k]), z[k][..., 72:74])
         return l
 
     def clip_groups(self): return [list(self.parameters())]
@@ -272,7 +333,7 @@ class Cascade(nn.Module):
         leaf = self.s1(x, g); full = self.s2(torch.cat([leaf, x], -1), g)
         return self.s3(torch.cat([full, x], -1), g)
 
-    def loss(self, x, y, g=None):
+    def loss(self, x, y, g=None, z=None):
         P = self.kin(y); leaf, full = P[..., LEAF, :].flatten(-2), P[..., 1:, :].flatten(-2); mse = nn.functional.mse_loss
         return (mse(self.s1(x, g), leaf) + mse(self.s2(torch.cat([leaf + self.sig[0] * torch.randn_like(leaf), x], -1), g), full)
                 + mse(self.s3(torch.cat([full + self.sig[1] * torch.randn_like(full), x], -1), g), y))
@@ -306,7 +367,7 @@ class E2E(nn.Module):
 
     def forward(self, x, g=None): return self.run(x, g)[2]
 
-    def loss(self, x, y, g=None):
+    def loss(self, x, y, g=None, z=None):
         P = self.kin(y); leaf, full, pose = self.run(x, g); mse = nn.functional.mse_loss
         return mse(pose, y) + self.aux_w * (mse(leaf, P[..., LEAF, :].flatten(-2)) + mse(full, P[..., 1:, :].flatten(-2)))
 
@@ -329,12 +390,15 @@ def predict(model, x, T, stride, dev, bs=256, g=None):
     st = list(range(0, len(x) - T + 1, stride))
     if st[-1] != len(x) - T:
         st.append(len(x) - T)
-    acc = torch.zeros(len(x), 90, device=dev); cnt = torch.zeros(len(x), 1, device=dev)
+    acc = torch.zeros(len(x), 90, device=dev); cnt = torch.zeros(len(x), 1, device=dev); causal = getattr(model, "causal", False); done = 0
     for b in range(0, len(st), bs):
         w = torch.stack([x[s:s + T] for s in st[b:b + bs]]).to(dev)
         p = model(w) if g is None else model(w, torch.full((len(w),), g, dtype=torch.long, device=dev))
         for k, s in enumerate(st[b:b + bs]):
-            acc[s:s + T] += p[k]; cnt[s:s + T] += 1
+            if causal:                                            # online use: each frame once, from the window in which it lies furthest to the end
+                acc[done:s + T] = p[k][done - s:]; cnt[done:s + T] = 1; done = s + T     # (at least T - stride frames of past, none of future)
+            else:
+                acc[s:s + T] += p[k]; cnt[s:s + T] += 1
     return (acc / cnt)[:n]
 
 
@@ -388,7 +452,8 @@ def train(a):
     if a.tok:                                                     # --token_as: every training window carries that group (fine-tuning a --tok model on DIP-IMU train as "amass")
         groups = [GROUPS.index(a.token_as)] * len(files) if a.token_as else [group_of(f, a.data) for f in files]
     eg = GROUPS.index(a.eval_token) if a.tok else None            # the group asked for on validation and test data
-    W = Windows(files, tr, a.T, groups); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
+    need_z = a.aux == "posvel" or (bool(a.init) and torch.load(a.init, map_location="cpu")["cfg"].get("aux") == "posvel")
+    W = Windows(files, tr, a.T, groups, need_z); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
     cfg = dict(d=a.d, layers=a.layers, heads=a.heads or max(1, a.d // 64), ff=a.ff or 4 * a.d, drop=a.drop, T=a.T)
     if a.arch != "tf":
         cfg["arch"] = a.arch
@@ -396,6 +461,10 @@ def train(a):
         cfg.update(stage=a.stage, sd=[int(v) for v in a.sd.split(",")], sl=a.sl, sig=[float(v) for v in a.sig.split(",")])
     if a.aux or a.arch == "e2e":
         cfg.update(aux=a.aux, aux_w=a.aux_w)
+    if a.aux == "posvel":
+        cfg.update(vel_w=a.vel_w, con_w=a.con_w)
+    if a.causal:
+        cfg["causal"] = 1
     if a.tok:
         cfg["tok"] = len(GROUPS)
     if a.init:                                                    # a fine-tune keeps the model of its checkpoint, whatever the model arguments say
@@ -429,10 +498,11 @@ def train(a):
             g["lr"] = a.lr * sched(step)
         opt.zero_grad(set_to_none=True); lv = 0.0
         for _ in range(a.accum):                                  # --bs windows per step in --accum equal parts (memory of the large models)
-            x, y, g = W.batch(a.bs // a.accum, gen); x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
+            x, y, g, z = W.batch_z(a.bs // a.accum, gen) if need_z else W.batch(a.bs // a.accum, gen) + (None,)
+            x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
             if a.noise > 0:                                       # optional input noise (off by default: clean synthetic sensors as TransPose)
                 x = x + a.noise * torch.randn_like(x)
-            loss = model.loss(x, y, g.to(dev) if a.tok else None) / a.accum; loss.backward(); lv += loss.item()
+            loss = model.loss(x, y, g.to(dev) if a.tok else None, z.to(dev) if need_z else None) / a.accum; loss.backward(); lv += loss.item()
         for ps in model.clip_groups():                            # the stages of a cascade are clipped separately: they are separate models
             torch.nn.utils.clip_grad_norm_(ps, 1.0)
         opt.step()
@@ -470,7 +540,9 @@ if __name__ == "__main__":
     t.add_argument("--arch", default="tf", choices=["tf", "lstm", "cascade", "e2e"], help="model type, see build(); for lstm --d is the hidden size")
     t.add_argument("--stage", default="lstm", choices=["tf", "lstm"], help="cascade: the type of its three stage models"); t.add_argument("--sd", default="256,64,128", help="cascade: width / hidden size of the three stages (default: TransPose's)")
     t.add_argument("--sl", type=int, default=2, help="cascade: layers per stage"); t.add_argument("--sig", default="0.04,0.025", help="cascade: noise (m) on the true leaf / all joint positions fed to stages 2 / 3 in training")
-    t.add_argument("--aux", default="", choices=["", "pos"], help="direct models: auxiliary joint-position head"); t.add_argument("--aux_w", type=float, default=1.0, help="weight of the position losses (--aux pos, --arch e2e)")
+    t.add_argument("--aux", default="", choices=["", "pos", "posvel"], help="direct models: auxiliary heads, joint positions / + joint velocities and foot contacts"); t.add_argument("--aux_w", type=float, default=1.0, help="weight of the position losses (--aux, --arch e2e)")
+    t.add_argument("--vel_w", type=float, default=0.2, help="--aux posvel: weight of the velocity loss"); t.add_argument("--con_w", type=float, default=0.01, help="--aux posvel: weight of the contact loss")
+    t.add_argument("--causal", type=int, default=0, help="1: direct transformer without look-ahead, evaluated as it would run online")
     c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
     e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0); e.add_argument("--token", default="amass", help="group asked of a --tok model")
     a = ap.parse_args()

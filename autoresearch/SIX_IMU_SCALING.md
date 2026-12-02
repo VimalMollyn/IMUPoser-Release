@@ -527,3 +527,32 @@ Also since the last update: the third fine-tune seeds finished — AMASS 13.27 /
 13.24, 13.27), full mix 13.13 / 6.73 / 4.60 / 5.45 (13.11, 13.09, 13.13). The fine-tune's spread is 0.04° SIP, so the mix's
 0.15° SIP advantage and 0.15° angular disadvantage at 4.8 M are both outside it. `s6_d256x6_noTC_AN` started on GPU 1; the
 57 M fine-tune is at step 1,000 of 1,500 (12.44 / 6.30 / 4.34).
+
+### Update 21:12 ET, 1 Dec — model-type study: velocities / contacts and an online transformer added; first lines of the six runs
+
+**What velocities and contacts are for in the published models.** In TransPose and PIP they come from separate networks
+fed by the estimated joint positions; nothing flows from them back into the pose networks. They exist for global
+translation (TransPose) and for the physics step (PIP). So for pose accuracy the only way they can matter in a learned
+model is as additional training targets of a shared network. That is what is tested:
+
+| run (queued behind the first wave on GPU 2) | what it adds to the direct transformer d256 × 6 |
+|---|---|
+| `a6_tf_auxposvel` | training targets: joint positions (69), PIP's joint velocities (24 × 3, root frame, in units of 3 m/s) and foot contacts (2) |
+| `a6_tf_causal` | no look-ahead: each frame attends only to the past; evaluated as it would run online (each frame predicted once, with 90–119 past frames and no future ones) |
+
+- Velocity / contact targets (`motion_targets`, cached as `<file>.z.f16`): joint velocities from consecutive frames of the
+  forward kinematics with root translation, turned into the root frame; a foot (joints 10, 11) is in contact when it moves
+  less than 8 mm in a frame. The 8 mm threshold is the value I know from re-implementations of TransPose, not from its
+  released code. Checked on AMASS ACCAD: the root velocity equals the translation difference to 3e-8 m/s; feet in contact
+  84 % of frames. Weights of the two extra losses: 0.2 and 0.01 (my choice, to put them at the scale of the pose loss).
+- DIP-IMU and TotalCapture carry no root translation in the files used here, so these two losses are skipped in the DIP
+  fine-tune (checked: the two heads do not move), and **translation accuracy cannot be scored on the real test sets yet** —
+  only pose. Scoring translation as TransPose does would need TotalCapture's own position files.
+- The causal run answers a different question from the others: every model so far sees up to 2 s of future, while
+  TransPose and PIP run online (TransPose with 5 future frames). It measures how much of the accuracy here is look-ahead.
+- Checks: an old checkpoint and a 30-step run from the same seed are identical under old and new code; the causal model's
+  outputs before frame 80 do not change at all when frames 80+ are altered.
+
+**First evaluation (step 2,000 of 30,000; not a result, only a sign of life)** — DIP-IMU SIP / TotalCapture SIP:
+transformer cascade 24.66 / 16.09; in-network intermediates 24.89 / 14.30; TransPose LSTM cascade 24.47 / 13.46; direct
+LSTM 24.95 / 13.10. 57 M AMASS fine-tune at step 1,000 of 1,500: 12.44 / 6.30 / 4.34.
