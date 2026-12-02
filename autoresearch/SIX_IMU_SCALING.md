@@ -974,3 +974,38 @@ for each of the four no-TotalCapture models (AMASS; + Nymeria; 918 h plain; 918 
 otherwise the fine-tune's settings. Twelve short runs `la_<bo|o|b>_<model>` on GPU 3. If the models with more data come
 out ahead under a light adaptation, the level fine-tuned numbers are an artefact of the heavy fine-tune and not evidence
 that the data adds nothing.
+
+### Update 05:03 ET, 2 Dec — with a long schedule the 919 h mix fine-tunes to 12.54 (AMASS at 30,000 steps: 13.28); control pending
+
+**4.8 M transformer, plain mixes, TotalCapture's motions in AMASS** (the first ladder's setting; SIP ° / angular ° / positional cm / mesh cm):
+
+| pretraining data | steps | AMASS validation ang | DIP-IMU zero-shot | TotalCapture zero-shot | **DIP-IMU test, fine-tuned** |
+|---|---|---|---|---|---|
+| AMASS, 48.8 h | 30,000 | 3.49 | 24.14 / 9.31 / 5.97 / 6.91 | 11.10 / 10.86 / 4.77 / 5.40 | **13.28 / 6.58 / 4.54 / 5.37** |
+| AMASS, 48.8 h | 90,000 (now at 55,000) | 3.12 | 23.75 / 9.26 / 5.92 / — | 11.03 / 10.91 / 4.75 / — | control: fine-tune of the step-55,000 checkpoint queued; of the final one chained |
+| + Nymeria, 281 h | 30,000 | 4.11 | 23.18 / 9.13 / 5.87 / 6.76 | 11.83 / 11.14 / 5.17 / 5.82 | 13.15 / 6.67 / 4.54 / 5.37 |
+| + Nymeria, 281 h | 90,000 | 3.40 | 23.15 / 9.02 / 5.75 / 6.57 | 11.34 / 10.95 / 4.90 / 5.49 | running |
+| + Nymeria + BONES-SEED + Embody, 919 h | 30,000 | 4.83 | 22.58 / 9.41 / 6.02 / 6.97 | 13.89 / 11.71 / 5.34 / 6.00 | 13.11 / 6.73 / 4.61 / 5.47 |
+| + Nymeria + BONES-SEED + Embody, 919 h | 90,000 | 3.84 | 22.26 / 8.93 / 5.67 / 6.49 | 12.66 / 11.35 / 4.98 / 5.61 | **12.54 / 6.36 / 4.33 / 5.16** |
+
+- **The 919 h mix at 90,000 steps is 0.74° SIP, 0.22° angular, 0.21 cm positional and 0.21 cm mesh better after the DIP
+  fine-tune than AMASS at 30,000 steps**, and 0.57° better than the same mix at 30,000 steps. The fine-tune sits at
+  12.50–12.64 from its step 250 to its end, so this is not one lucky evaluation; the fine-tune's own seed spread is 0.04°.
+  12.54 is what AMASS alone needed a 25 M model to reach (12.74) — here with 4.8 M parameters.
+- **What is still missing before calling it a data effect:** the AMASS-only run at the same 90,000 steps. Zero-shot it has
+  hardly moved between 30,000 and 55,000 steps (DIP-IMU 23.73 → 23.75, TotalCapture 10.95 → 11.03, validation 3.48 →
+  3.12), which makes a 0.7° gain from steps alone unlikely, but its fine-tuned number is the control. Queued on GPU 1: a
+  fine-tune of a snapshot of its step-55,000 checkpoint (`ft_d256x6_90k_snap`); the final one follows when the run ends.
+- The earlier reading "after the DIP fine-tune every mix is level" was a reading at 30,000 steps, where the mixes were
+  under-trained (validation 4.83 against 3.49). It does not hold at 90,000.
+- On TotalCapture this plain mix is still behind AMASS (12.66 vs 11.10) for the two known reasons: no dataset tokens,
+  and AMASS-alone remembers TotalCapture's motions. The token runs without TotalCapture at 90,000 steps (4.8 M and 25 M,
+  GPU 2) are the clean version of this comparison.
+
+**Light adaptation, first run** (`la_bo_noTC`: AMASS-only model, only output layer + input bias adapted to DIP-IMU):
+15.28 / 7.23 / 5.56 / 6.33 (full fine-tune 13.30; zero-shot 24.36). The same for the + Nymeria model is at step 750 of
+1,500 with 14.05 / 7.06 / 5.09. Ten more runs follow.
+
+Other runs: noise 0.03 at step 28,000 (DIP-IMU 24.38, TotalCapture 11.06, jitter 6.9 / 10.7), noise 0.1 at 12,000 (jitter
+5.5 / 7.4); RoMo rung at 14,000 of 30,000 (TotalCapture 13.53; the four-set token run had 12.49 at that step); seed repeat
+of the reference at 14,000 (validation 3.91 vs 3.93).
