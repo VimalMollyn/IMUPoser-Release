@@ -1406,3 +1406,36 @@ SIP ° / angular ° / positional cm / mesh cm / jitter):
 - At 25 M the token mix is ahead of AMASS alone on TotalCapture at the same step — 0.62° SIP, 0.38° angular, 0.21 cm —
   where the two were equal at 4.8 M (12.31 vs 12.28, finals). If it holds to the end it is the data-with-capacity
   effect the study was looking for; the schedules are a third done and both are still improving.
+
+### Update 12:34 ET, 2 Dec — long-schedule pair under joint training; correction to the 25 M interim reading
+
+**Correction.** The last update read the 25 M token mix as 0.62° ahead of the 25 M AMASS run on TotalCapture at step
+30,000. Its next evaluation is 13.23. TotalCapture SIP of that run by 5,000 steps: 13.29, 12.50, 13.18, 12.29, 12.07,
+11.86, 13.23 — it swings by more than 1° from one checkpoint to the next while the validation error falls smoothly
+(5.87 → 4.08). The AMASS arm is steadier (13.14, 12.85, 12.37, 12.30, 12.37, 12.48). The step-30,000 comparison was one
+favourable checkpoint. **No reading of the 25 M pair on TotalCapture until the learning rate has decayed and the two are
+finished**; single mid-schedule checkpoints of token-mix runs are not comparable to within 1°.
+
+**4.8 M models of 90,000 steps (plain, TotalCapture's motions inside), adapted to DIP-IMU two ways**
+(SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| pretraining data | standard fine-tune | joint training (tokens added, 7,500 steps) | TotalCapture after joint training |
+|---|---|---|---|
+| AMASS, 48.8 h | 12.82 / 6.26 / 4.34 / 5.14 / 8.2 | 13.14 / 6.32 / 4.42 / 5.28 / 8.2 | 11.04 / 10.93 / 4.76 / 5.40 |
+| 919 h mix | 12.54 / 6.36 / 4.33 / 5.16 / 7.6 | **12.83 / 6.33 / 4.17 / 5.01 / 7.3** | 12.14 / 11.13 / 4.91 / 5.54 |
+
+- Both models here are plain (neither had dataset vectors in pretraining), so the token-mechanism confound does not
+  separate them. Under joint training the 919 h model is ahead by 0.31° SIP, **0.25 cm in position and 0.27 cm in mesh
+  error** (angular equal); under the standard fine-tune by 0.28° SIP and nothing in position or mesh. The positional
+  gap is several times the seed spread measured at 30,000 steps (0.02–0.04 cm); the SIP gap is about one spread in
+  both protocols. Same direction and size as at 30,000 steps (−0.16 cm). So: **with more data the model keeps a
+  positional advantage on DIP-IMU when it is adapted without being overwritten.**
+- 4.17 cm / 5.01 cm is the lowest positional / mesh error on DIP-IMU test of any 4.8 M model so far (the 57 M AMASS
+  model, fine-tuned: 4.35 / 5.18).
+- Joint training is not uniformly better than the fine-tune in SIP (13.14 vs 12.82 for AMASS, 12.83 vs 12.54 for the
+  mix): for these plain models it trades about 0.3° SIP for keeping TotalCapture and AMASS usable. For token-pretrained
+  models it was better in SIP as well (12.79 / 12.89 vs 13.35 / 13.30).
+
+**Queued to complete the ladder under the working protocol** (tokens from the start, TotalCapture held out, 30,000 steps,
+then joint training): AMASS + Nymeria with tokens (GPU 3, running), AMASS + Nymeria + BONES-SEED with tokens (GPU 5, after
+the AMASS seed-2 joint run). Joint training of the two 25 M runs is chained behind their fine-tunes.
