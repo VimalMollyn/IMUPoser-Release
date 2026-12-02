@@ -1288,3 +1288,30 @@ joint training is the next reading on data.
 Interim: joint training from the AMASS + Nymeria model at step 1,500 of 7,500: DIP-IMU 13.41 / 6.75 / 4.47, TotalCapture
 12.69. 25 M pair at steps 20,000 (token mix: validation 4.61, DIP-IMU 23.02, TotalCapture 12.29) and 15,000 (AMASS:
 3.55, 24.35, 12.37) of 90,000. Second seed of the 918 h token mix at step 26,000 of 30,000 (TotalCapture 12.43).
+
+### Update 10:02 ET, 2 Dec — long-schedule ladder under the standard fine-tune: complete; no established data gain
+
+**4.8 M, 90,000 steps, plain mixes (TotalCapture's motions in AMASS), DIP-IMU test after the standard fine-tune**
+(SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| pretraining data | hours | AMASS validation ang | DIP-IMU zero-shot | TotalCapture zero-shot | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|---|
+| AMASS | 48.8 | 2.95 | 23.88 / 9.28 / 6.02 / 7.01 | 11.03 / 10.93 / 4.79 / 5.43 | **12.82 / 6.26 / 4.34 / 5.14 / 8.2** |
+| + Nymeria | 280.9 | 3.40 | 23.15 / 9.02 / 5.75 / 6.57 | 11.34 / 10.95 / 4.90 / 5.49 | **12.89 / 6.35 / 4.39 / 5.18 / 7.5** |
+| + Nymeria + BONES-SEED + Embody | 918.6 | 3.84 | 22.26 / 8.93 / 5.67 / 6.49 | 12.66 / 11.35 / 4.98 / 5.61 | **12.54 / 6.36 / 4.33 / 5.16 / 7.6** |
+
+- With the control at the full 90,000 steps (12.82; the step-55,000 snapshot gave 12.83, so the AMASS model had
+  stopped improving on this metric), the 919 h mix is 0.28° better in SIP, 0.10° worse in angular error and equal in
+  position and mesh. One pretraining seed-spread in SIP (0.23°), nothing elsewhere: **under the standard fine-tune, at
+  4.8 M and a long schedule, nineteen times the data gives no established gain on DIP-IMU test.** Zero-shot it does help
+  DIP-IMU (mesh 7.01 → 6.49 cm, angular 9.28 → 8.93°).
+- Both protocols side by side for the data question so far (4.8 M): standard fine-tune — level at 30,000 steps, level at
+  90,000 steps within the seed spread; joint training with a DIP vector — 918 h ahead by 0.54° SIP and 0.16 cm at
+  30,000 steps (one run each; repeats queued). The joint versions of the 90,000-step models are running on GPU 3.
+
+Interim: joint training from the AMASS 90,000-step model at step 1,500 of 7,500: DIP-IMU 13.39 / 6.45 / 4.47 — so far
+*behind* that model's standard fine-tune (12.82); from the AMASS + Nymeria model at step 4,500: 13.21 / 6.62 / 4.44,
+TotalCapture 12.64; from the RoMo-rung model at 1,500: 13.24 / 6.83 / 4.53, TotalCapture 13.04. Second seed of the 918 h
+token mix at its last step: validation 4.45, DIP-IMU 22.74 / 9.02 / 5.68, TotalCapture 12.28 / 11.28 / 5.32 (seed 1: 4.42;
+23.13 / 9.09 / 5.69; 12.31 / 11.31 / 5.30). Queued on GPU 5: joint training from that second seed and from the second
+seed of the AMASS reference.
