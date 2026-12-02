@@ -959,3 +959,18 @@ TotalCapture 11.96 / 11.36 / 5.30; fine-tuned (last step) 14.14 / 7.92 / 5.01, j
 - GPU 4, after the first noise run: `s6_d512x8_noTC_90k` — the AMASS-only arm of the 25 M pair, same settings.
 - GPU 5: fine-tune of the 90,000-step plain mix, then `s6_d256x6_noTC_ANBE_tok_s2` (second seed of the 918 h token mix).
 - Fine-tunes of the two 90,000-step runs still training are chained on their cards.
+
+### Update 04:38 ET, 2 Dec — started: does the full DIP fine-tune erase what pretraining learned?
+
+Every pretraining mix has ended level after the DIP fine-tune (13.09–13.35 across 48 h to 918 h) although the mixes differ
+zero-shot. The fine-tune updates all 4.8 M parameters on 1.1 h of data; it may simply overwrite the differences. Test
+(`--train_only`, new trainer option: only parameters whose names start with the given prefixes are trained): adapt to
+DIP-IMU train only
+- the output layer and the input bias (`inp.bias,out.`: 23,386 numbers),
+- the output layer alone, or
+- the input bias alone (256 numbers; for a token model this is the same as learning a new dataset vector),
+
+for each of the four no-TotalCapture models (AMASS; + Nymeria; 918 h plain; 918 h with tokens), 1,500 steps at lr 1e-3,
+otherwise the fine-tune's settings. Twelve short runs `la_<bo|o|b>_<model>` on GPU 3. If the models with more data come
+out ahead under a light adaptation, the level fine-tuned numbers are an artefact of the heavy fine-tune and not evidence
+that the data adds nothing.

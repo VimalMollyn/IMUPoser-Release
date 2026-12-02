@@ -473,11 +473,17 @@ def train(a):
     if a.init:
         model.load_state_dict(ck["state_dict"])
     nparam = sum(p.numel() for p in model.parameters())
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd, betas=(0.9, 0.98))
+    if a.train_only:                                              # adapt only the named parameters (name prefixes), everything else frozen
+        pre = tuple(a.train_only.split(","))
+        for n, p in model.named_parameters():
+            p.requires_grad_(n.startswith(pre))
+        assert any(p.requires_grad for p in model.parameters()), f"--train_only {a.train_only}: no parameter name starts with it"
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=a.lr, weight_decay=a.wd, betas=(0.9, 0.98))
     sched = lambda s: min(1.0, (s + 1) / a.warmup) * (a.lr_min + (1 - a.lr_min) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
     ev = Evaluator(dev); gen = np.random.default_rng(a.seed); best = (1e9, -1); t0 = time.time(); run = 0.0
     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
-                seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "")
+                seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "",
+                train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad))
     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
     log = open(out / "log.jsonl", "a")
     for step in range(a.steps + 1):
@@ -543,6 +549,7 @@ if __name__ == "__main__":
     t.add_argument("--aux", default="", choices=["", "pos", "posvel"], help="direct models: auxiliary heads, joint positions / + joint velocities and foot contacts"); t.add_argument("--aux_w", type=float, default=1.0, help="weight of the position losses (--aux, --arch e2e)")
     t.add_argument("--vel_w", type=float, default=0.2, help="--aux posvel: weight of the velocity loss"); t.add_argument("--con_w", type=float, default=0.01, help="--aux posvel: weight of the contact loss")
     t.add_argument("--causal", type=int, default=0, help="1: direct transformer without look-ahead, evaluated as it would run online")
+    t.add_argument("--train_only", default="", help="comma-separated parameter-name prefixes to train (e.g. inp.bias,out.); all other parameters stay fixed")
     c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
     e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0); e.add_argument("--token", default="amass", help="group asked of a --tok model")
     a = ap.parse_args()
