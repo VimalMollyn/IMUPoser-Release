@@ -1195,3 +1195,44 @@ every batch — the same number of DIP-IMU windows as the standard fine-tune see
 
 To read: DIP-IMU test of each against its standard fine-tune (13.35 and 13.30); the difference between the two (data
 under joint training); and whether TotalCapture stays near 12.3 instead of 27.
+
+### Update 08:03 ET, 2 Dec — pretraining seed spread is about 0.2° SIP after fine-tuning; joint training keeps TotalCapture and matches the fine-tune on DIP-IMU
+
+**Second pretraining seed of the reference transformer** (4.8 M, AMASS, 30,000 steps, same fine-tune recipe;
+SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| | AMASS validation ang / SIP | DIP-IMU zero-shot | TotalCapture zero-shot | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| seed 1 (`s6_d256x6`) | 3.49 / 7.34 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| seed 2 (`s6_d256x6_s2`) | 3.46 / 7.26 | 24.33 / 9.41 / 6.09 / 7.00 / 8.7 | 11.20 / 10.88 / 4.85 / 5.49 / 13.6 | 13.05 / 6.54 / 4.52 / 5.33 / 7.9 |
+
+- **Two pretraining seeds differ by 0.23° in fine-tuned SIP** (0.04° angular, 0.02 cm positional, 0.04 cm mesh), by 0.19°
+  in zero-shot DIP-IMU SIP and by 0.10° / 0.09 cm on TotalCapture. The fine-tune's own seed adds 0.04°.
+- **What this does to earlier readings.** Every single-run SIP difference of up to about 0.3° is inside this spread:
+  the three ways of adding joint positions (13.09 / 13.30 / 13.39 against 13.05–13.28), the 30,000-step mixes
+  (13.09–13.35), and the 0.29° ascribed to nineteen times the data at long schedules (12.54 vs 12.83) — that last one is
+  one seed-spread, not an established gain. What stands well outside it: the LSTMs (+0.7 to +1.2°), the separately
+  trained cascade (+0.4 to +0.65°, and worse on mesh by 0.5 cm), the causal model (+1.0°), model size (−0.8° to 57 M),
+  the longer schedule (−0.45°), the amount of AMASS (−1.4° over 64×), and the 2° effect of dataset tokens on
+  TotalCapture. Angular, positional and mesh error are much steadier across seeds than SIP and are the better numbers
+  for small comparisons.
+- A third seed started on GPU 5 (`s6_d256x6_s3`), to turn "about 0.2°" into a usable spread.
+
+**RoMo rung, fine-tuned (final):** 13.32 / 6.79 / 4.65 / 5.48 / 9.0.
+
+**Joint training with DIP-IMU train as a dataset, after 1,500 of 7,500 steps** (4.8 M; DIP-IMU test asked with the DIP
+vector, TotalCapture and validation with the AMASS vector; SIP ° / angular ° / positional cm):
+
+| started from | DIP-IMU test | TotalCapture | AMASS validation ang |
+|---|---|---|---|
+| 918 h token model: before | 23.25 / 9.67 / 6.11 | 12.31 / 11.31 | 4.42 |
+| 918 h token model: joint, step 1,500 | **13.06 / 6.68 / 4.44** | **12.74 / 11.37** | 4.83 |
+| its standard fine-tune (1,500 steps) | 13.35 / 6.73 / 4.67 | 27.4 / 15.3 | 9.7 |
+| AMASS-only model: before | 24.36 / 9.47 / 6.26 | 12.28 / 11.41 | 3.47 |
+| AMASS-only model: joint, step 1,500 | **13.74 / 6.59 / 4.55** | **12.38 / 11.33** | 3.67 |
+| its standard fine-tune (1,500 steps) | 13.30 / 6.60 / 4.65 | 28.3 / 15.3 | 9.1 |
+
+- A fifth of the way in, both joint models already match their fine-tuned counterparts on DIP-IMU within the seed spread,
+  **and remain usable on TotalCapture (12.4–12.7 instead of 27–28) and on AMASS validation**. One model, two labelling
+  conventions, selected by the dataset vector. Finals in about an hour; the comparison between the two rows (0.7° SIP in
+  favour of the 918 h model at this step) is the one to watch.
