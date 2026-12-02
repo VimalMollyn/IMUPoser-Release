@@ -860,12 +860,14 @@ at that step), causal (16,000: 4.12° vs 3.80°), input noise (6,000), LSTM at l
 - The LSTM's one advantage stands: jitter 5.6–7.6 against 8–13.6.
 
 **Input noise on the transformer, at equal steps (interim; `a6_tf_noise0.03` at step 14,000 of 30,000)** —
-validation angular | DIP-IMU SIP, jitter | TotalCapture SIP / positional cm, jitter:
 
-| run | step 10,000 | step 14,000 |
-|---|---|---|
-| reference (clean inputs) | 4.24 | 24.67, 9.2 | 11.68 / 5.04, 14.1 | 3.93 | 24.46, 8.9 | 11.20 / 4.87, 13.9 |
-| noise 0.03 on the inputs | 4.34 | 24.65, 7.8 | 11.54 / 5.03, 11.6 | 4.06 | 24.45, 7.3 | 11.17 / 4.89, 11.2 |
+
+| run | step | validation angular ° | DIP-IMU SIP ° | DIP-IMU jitter | TotalCapture SIP ° | TotalCapture positional cm | TotalCapture jitter |
+|---|---|---|---|---|---|---|---|
+| reference (clean inputs) | 10,000 | 4.24 | 24.67 | 9.2 | 11.68 | 5.04 | 14.1 |
+| noise 0.03 on the inputs | 10,000 | 4.34 | 24.65 | 7.8 | 11.54 | 5.03 | 11.6 |
+| reference (clean inputs) | 14,000 | 3.93 | 24.46 | 8.9 | 11.20 | 4.87 | 13.9 |
+| noise 0.03 on the inputs | 14,000 | 4.06 | 24.45 | 7.3 | 11.17 | 4.89 | 11.2 |
 
 - With noise the model is as accurate on both real test sets at the same step and 2.5–2.7 jitter units smoother on
   TotalCapture (1.4–1.6 on DIP-IMU); it gives up 0.1° on the clean synthetic validation set, as expected. Combined with
