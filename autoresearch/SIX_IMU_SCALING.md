@@ -1142,3 +1142,33 @@ Light adaptation, input bias only (256 parameters): AMASS 19.61 / 9.57 / 6.01 / 
 Running: 25 M token mix (alone on GPU 2, past step 5,000), 25 M AMASS arm (GPU 4, sharing until the noise fine-tune ends),
 RoMo rung at 28,000 of 30,000 (TotalCapture 12.65), seed repeats at 26,000 (reference; validation 3.50 vs 3.51 for seed 1
 at that step) and 12,000 (918 h token mix), AMASS 90,000-step run at 70,000, 4.8 M token mix 90,000-step run at 5,000.
+
+### Update 07:33 ET, 2 Dec — fifth rung (RoMo, 1,876 h): no gain at 4.8 M and 30,000 steps, and less smooth
+
+**No-TotalCapture ladder with dataset tokens, 4.8 M, 30,000 steps** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| pretraining data | hours | AMASS validation ang | DIP-IMU zero-shot | TotalCapture zero-shot | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|---|
+| AMASS (plain) | 48.1 | 3.47 | 24.36 / 9.47 / 6.26 / 7.23 / 8.6 | 12.28 / 11.41 / 5.37 / 6.08 / 13.8 | 13.30 / 6.60 / 4.65 / 5.50 |
+| + Nymeria + BONES-SEED + Embody, tokens | 917.9 | 4.42 | 23.13 / 9.09 / 5.69 / 6.59 / 8.3 | 12.31 / 11.31 / 5.30 / 5.94 / 13.2 | 13.35 / 6.73 / 4.67 / 5.50 |
+| + RoMo, tokens (`s6_d256x6_noTC_ANBER_tok`) | 1,875.7 | 4.69 | 23.46 / 9.63 / 6.18 / 7.31 / 11.3 | 12.75 / 11.45 / 5.57 / 6.21 / 17.1 | 13.32 / 6.79 / 4.65 / — (last fine-tune step) |
+
+- Adding RoMo's 958 h of video-estimated motion makes the model worse zero-shot on both test sets (TotalCapture +0.44° SIP,
+  +0.27 cm mesh; DIP-IMU +0.72 cm mesh) and clearly less smooth (jitter 13.2 → 17.1 on TotalCapture, 8.3 → 11.3 on
+  DIP-IMU) even though AMASS's labelling is asked for; after the DIP fine-tune it is level (13.32 vs 13.35). Two things
+  are mixed in this: the same 4.8 M parameters and 30,000 steps now cover twice the motion again (validation 4.42 →
+  4.69), and RoMo's motion itself is jittery (video estimates). At this size and schedule RoMo does not help; whether it
+  does with capacity and steps is a question for after the 25 M pair.
+
+**Noise 0.1, fine-tuned:** 13.62 / 6.85 / 4.87 / 5.73 / 5.2 (clean 13.28 / 6.58 / 4.54 / 5.37 / 8.0; noise 0.03 13.28 / 6.66 /
+4.63 / 5.49 / 6.9).
+
+**Light adaptation, input bias only — complete:** AMASS 19.61; + Nymeria 19.05; 918 h plain 17.91; 918 h tokens 17.28
+(DIP-IMU SIP). Weak everywhere, though again better with more data.
+
+**Seed repeat of the reference** (`s6_d256x6_s2`, last step): validation 3.46 / 7.26; DIP-IMU 24.33 / 9.41 / 6.09;
+TotalCapture 11.20 / 10.88 / 4.85 — seed 1: 3.49 / 7.34; 24.14 / 9.31 / 5.97; 11.10 / 10.86 / 4.77. Zero-shot seed spread:
+about 0.2° SIP on DIP-IMU, 0.1° on TotalCapture, 0.1 cm in position. Its fine-tune follows.
+
+**25 M pair, first evaluations:** token mix at step 10,000 — validation 5.32, DIP-IMU 23.92, TotalCapture 12.50; AMASS arm
+at step 5,000 — validation 4.46, DIP-IMU 24.29, TotalCapture 13.14. Each now has its RTX 2080 Ti to itself.
