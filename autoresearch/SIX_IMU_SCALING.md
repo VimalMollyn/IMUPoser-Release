@@ -431,9 +431,10 @@ GPU 5 beside a 4.8 M run; `six_convert.sh romo` needed `uv run --with pyarrow` o
 1. *A clean TotalCapture number for the mixes.* TotalCapture has optical labels in AMASS's own convention, so it is the
    better test of motion estimation, but its motions are in AMASS. The base has a no-TotalCapture control (12.28); the
    mixes did not. Started: `s6_d256x6_noTC_AN` (GPU 1) and `s6_d256x6_noTC_ANBE` (GPU 3), each followed by its DIP fine-tune.
-2. *The sets label the same motion differently, beyond a constant.* The probe showed that removing constants leaves the
-   added sets' models worse on TotalCapture (9.89 → 10.79 with constants removed), so the per-joint constants in
-   `target_fix.json` do not make the labels interchangeable; a plain model has to average the habits of all sets.
+2. *Do the sets label the same motion differently, beyond a constant?* (a hypothesis, not yet shown.) The probe found the
+   mixes' models worse on TotalCapture even with constants removed (9.89 → 10.79). That could be labelling habits the
+   per-joint constants in `target_fix.json` cannot remove, which a plain model has to average; it could also be capacity
+   spread over more motion, or less memory of TotalCapture's own sequences. A dataset token separates the first from the rest.
    New trainer option `--tok 1`: one learned vector per dataset (AMASS, Nymeria, BONES-SEED, Embody, RoMo, DIP), zero at
    the start, added to every input frame; validation and both test sets are run with the AMASS vector; the DIP
    fine-tune of such a model labels every DIP window as AMASS (`--token_as amass`), so the fine-tune recipe is unchanged.
