@@ -1097,3 +1097,22 @@ Started by itself: `s6_d512x8_noTC_90k`, the AMASS-only arm of the 25 M pair (GP
 
 Housekeeping: `s6_d256x6_noTC_ANBE_tok_90k` was moved from GPU 2 to GPU 1 (restarted, 1.5 h lost) so that the 25 M
 token mix has the RTX 2080 Ti to itself.
+
+### Update 06:32 ET, 2 Dec — light adaptation, output layer only: complete
+
+| pretraining data (no TotalCapture, 4.8 M, 30,000 steps) | output layer + input bias | output layer only | full fine-tune |
+|---|---|---|---|
+| AMASS, 48 h | 15.28 / 7.23 / 5.56 / 6.33 | 15.44 / 7.24 / 5.66 / 6.40 | 13.30 / 6.60 / 4.65 / 5.50 |
+| + Nymeria, 280 h | 13.98 / 7.00 / 4.99 / 5.74 | 14.34 / 7.03 / 5.14 / 5.85 | 13.14 / 6.71 / 4.58 / 5.44 |
+| 918 h, plain | 14.13 / 7.12 / 5.08 / 5.82 | 14.73 / 7.25 / 5.36 / 6.06 | 13.09 / 6.69 / 4.58 / 5.44 |
+| 918 h, tokens | 14.01 / 7.13 / 5.09 / 5.89 | 14.27 / 7.15 / 5.28 / 6.03 | 13.35 / 6.73 / 4.67 / 5.50 |
+
+(DIP-IMU test, SIP ° / angular ° / positional cm / mesh cm.)
+
+- Same picture with the output layer alone: the three models with added data are 0.7–1.2° ahead of the AMASS-only model
+  (14.27–14.73 against 15.44). The input bias on its own does little (AMASS-only model at step 1,250 of 1,500: 19.63 from
+  24.36 zero-shot); three more bias-only runs follow.
+
+Pace of the 25 M pair: the token mix took 6,425 s for its first 5,000 steps while it shared GPU 2 (validation 5.87,
+DIP-IMU 24.29, TotalCapture 13.29); alone since 06:05 ET. The AMASS arm shares GPU 4 with the noise 0.1 run until that
+ends (step 26,000 of 30,000). RoMo rung at step 26,000 of 30,000: TotalCapture 12.84 (four-set token run, final: 12.31).
