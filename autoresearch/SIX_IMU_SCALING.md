@@ -741,3 +741,49 @@ scored with different ways of combining its overlapping 120-frame windows (SIP �
 
 **RoMo converted:** 399 files, 994.9 h at 60 fps, 657,266 of 811,856 clips kept (81 %; the rest fail the acceleration
 filter or are too short), 119 GB. Label alignment with the 25 M AMASS-only model is running on the CPU; caches follow.
+
+### Update 01:03 ET, 2 Dec — fine-tunes of the two transformer variants; dataset tokens remove the mix's harm on TotalCapture (interim); RoMo aligned
+
+**Model types, DIP-IMU test after the DIP fine-tune** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | parameters | DIP-IMU test, fine-tuned |
+|---|---|---|
+| direct transformer (reference; fine-tune seeds 13.28, 13.24, 13.27) | 4.78 M | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| in-network intermediates | 4.83 M | 13.09 / 6.68 / 4.51 / 5.41 / 8.5 |
+| three-stage transformer cascade | 4.86 M | 13.70 / 6.69 / 4.93 / 5.87 / 8.6 |
+| direct LSTM | 4.83 M | 13.94 / 7.80 / 4.99 / 5.92 / 6.2 |
+| TransPose LSTM cascade | 3.54 M | 14.72 / 7.58 / 5.12 / 6.05 / 5.1 |
+
+- In-network intermediates against the direct transformer: SIP −0.19°, angular +0.10°, positional −0.03 cm, mesh +0.04 cm.
+  One metric each way and nothing on mesh error; one pretraining run each. Not a reason to carry the extra heads.
+- The separately trained cascade is worse after fine-tuning too (+0.42° SIP, +0.50 cm mesh).
+- Still open in this study: positions as a second output (step 28,000, level with the reference: 3.48° validation),
+  velocities / contacts as targets and the causal model (both started on GPU 2, step 2,000), the LSTM at the
+  transformer's learning rate (step 8,000), input noise and the small LSTM (queued on GPU 4).
+
+**Dataset tokens on the 919 h mix without TotalCapture, at equal steps (interim; finals in about 1.5 h)** —
+validation angular ° | DIP-IMU SIP / angular | TotalCapture SIP / angular / positional cm:
+
+| run | step 8,000 | step 14,000 | step 24,000 | step 30,000 |
+|---|---|---|---|---|
+| AMASS (no TotalCapture), 48.1 h | 4.38 / 24.82 / 9.95 / 12.84 / 11.42 / 5.51 | 3.95 / 24.49 / 9.83 / 12.42 / 11.51 / 5.50 | 3.53 / 24.15 / 9.41 / 12.35 / 11.44 / 5.37 | 3.47 / 24.36 / 9.47 / 12.28 / 11.41 / 5.37 |
+| + Nymeria, 280 h | 5.51 / 23.95 / 10.25 / 13.65 / 11.90 / 6.07 | 4.78 / 23.63 / 9.48 / 13.04 / 11.61 / 5.66 | (20,000: 4.34 / 23.55 / 9.30 / 12.59 / 11.45 / 5.53) | |
+| + Nymeria + BONES-SEED + Embody, 918 h, plain | 6.00 / 23.17 / 10.12 / 15.21 / 12.12 / 5.94 | 5.55 / 22.44 / 9.61 / 14.58 / 12.08 / 5.65 | | |
+| the same 918 h **with dataset tokens** | 5.72 / 23.74 / 10.05 / 13.57 / 11.56 / 5.74 | 5.08 / 23.14 / 9.41 / 12.49 / 11.42 / 5.45 | 4.50 / 23.21 / 9.19 / 12.34 / 11.36 / 5.37 | |
+
+- With one learned vector per dataset, the 918 h mix is 2.1° better on TotalCapture at step 14,000 than the same mix without
+  it (12.49 vs 14.58) and 0.5° better on AMASS validation: a large part of what the added sets cost on TotalCapture was
+  their different labelling of the same motion, which the model no longer has to average. The per-joint constants did not
+  remove this.
+- At step 24,000 the token run equals the AMASS-only run on TotalCapture (12.34 vs 12.35 SIP, 11.36 vs 11.44 angular,
+  5.37 vs 5.37 cm) and is ahead on DIP-IMU zero-shot (23.21 / 9.19 vs 24.15 / 9.41). So nineteen times the data no longer
+  hurts — but at 4.8 M parameters and 30,000 steps it does not yet help on TotalCapture either. Finals and fine-tunes next.
+- Zero-shot DIP-IMU SIP is 0.7° *higher* with tokens than without (23.14 vs 22.44 at step 14,000): asked for AMASS's
+  labelling, the model gives back AMASS's upper-arm convention, which is 25–30° from DIP-IMU's; the plain mix had drifted
+  part of the way toward it. The fine-tuned number is the one to compare.
+
+**RoMo label alignment** (25 M AMASS-only model, 1,000 clips): error 10.52° → 9.50° with constants removed; constants:
+collars 11.4 / 12.3°, upper arms 9.9 / 8.9°, neck 8.3°, hips 3.4 / 5.7°, spine 3.6–4.7°; sensor bones 0.3–0.5°. Saved as
+`six60/romo/target_fix.json`; caches building (127 of 399 files).
+Queued (GPU 1, after the AMASS + Nymeria run's fine-tune): `s6_d256x6_noTC_ANBER_tok`, the fifth rung — all five sets
+without TotalCapture, about 1,910 h, with dataset tokens — and its fine-tune.
