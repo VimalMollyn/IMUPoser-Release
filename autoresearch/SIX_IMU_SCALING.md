@@ -1513,3 +1513,43 @@ training, to have three seeds on each side of the joint-training comparison.
   either side; the SIP gap is about one range.
 - From-scratch joint controls at step 28,000 of 30,000: AMASS + DIP-IMU 13.68 / 6.68 / 4.80, TotalCapture 12.33;
   918 h + DIP-IMU 13.31 / 6.67 / 4.62, TotalCapture 12.40.
+
+### Update 16:04 ET, 2 Dec — from-scratch joint controls: the data gap is not the token mechanism
+
+**Trained from scratch with dataset tokens and DIP-IMU train in the mix from the first step** (4.8 M, 30,000 steps,
+DIP-IMU train 10 % of every batch; DIP-IMU test with the DIP vector, TotalCapture with the AMASS vector;
+SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| training data | AMASS validation ang | DIP-IMU test | TotalCapture |
+|---|---|---|---|
+| AMASS (no TotalCapture) + DIP-IMU train (`sj_d256x6_noTC`) | 3.47 | 13.67 / 6.68 / 4.80 / 5.66 / 7.7 | 12.30 / 11.44 / 5.39 / 6.08 / 13.3 |
+| 918 h mix + DIP-IMU train (`sj_d256x6_noTC_ANBE`) | 4.46 | 13.30 / 6.66 / 4.61 / 5.45 / 7.4 | 12.43 / 11.32 / 5.38 / 6.02 / 12.8 |
+
+- Both sides had dataset vectors from step 0, so neither has a head start in using them. The 918 h mix is ahead on
+  DIP-IMU by **0.37° SIP, 0.19 cm in position, 0.21 cm in mesh error** (angular equal), with TotalCapture level. The last
+  five evaluations of each run agree (AMASS 13.56–13.69 / 4.76–4.80; mix 13.16–13.31 / 4.54–4.62). Same size and
+  direction as pretrain-then-joint (0.29° / 0.13 cm / 0.14 cm, seed means). **The data gap under joint training is a
+  data effect, not an artefact of pretrained tokens.**
+- The from-scratch numbers themselves are worse than pretraining first and then training jointly at a low learning rate
+  (AMASS 13.67 / 4.80 vs 13.13 / 4.42; mix 13.30 / 4.61 vs 12.84 / 4.29). Pretrain, then join, is the better recipe.
+
+**Where the data question stands (4.8 M):**
+
+| protocol | 918 h against AMASS alone on DIP-IMU test |
+|---|---|
+| zero-shot (tokens) | better: mesh −0.64 cm, angular −0.38° (convention offset still inside) |
+| standard fine-tune, 30,000 steps (seed means) | no gain: SIP +0.20°, angular +0.17°, positional +0.08 cm |
+| standard fine-tune, 90,000 steps | SIP −0.28° (one seed range), positional equal |
+| joint training after 30,000 steps (seed means) | SIP −0.29°, positional −0.13 cm, mesh −0.14 cm |
+| joint training after 90,000 steps | SIP −0.31°, positional −0.25 cm, mesh −0.27 cm |
+| joint training from scratch, 30,000 steps | SIP −0.37°, positional −0.19 cm, mesh −0.21 cm |
+| light adaptation (output layer + input bias) | SIP −1.2°, mesh −0.5 cm |
+
+On TotalCapture (never seen): equal at 30,000 steps with tokens (12.31 vs 12.28); the long-schedule comparison is running.
+Whenever the adaptation does not overwrite the model, nineteen times the data is worth about 0.3° SIP and 0.15–0.25 cm
+on DIP-IMU at this model size — real, repeatable, and small.
+
+**Started:** `s6_d256x6_noTC_90k` (GPU 1) — AMASS without TotalCapture at 90,000 steps, the clean long-schedule control for
+the 4.8 M token mix (now at step 60,000: TotalCapture 11.90 / 11.11 / 5.06). A 0.8 M pair on GPU 3 — AMASS and the 918 h
+token mix, 90,000 steps — to read the data effect against model size together with the 4.8 M and 25 M pairs. Each is
+followed by its fine-tune and its joint training.
