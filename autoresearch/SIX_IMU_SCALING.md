@@ -452,3 +452,27 @@ acceleration filter; no errors.
 90,000-step runs (not comparable until their schedules end): 4.8 M AMASS + Nymeria at step 35,000 (DIP 22.77, TotalCapture
 11.61), the 919 h mix at step 45,000 (22.20, 13.15), AMASS alone just started; 25 M full mix at step 5,000, 25 M AMASS
 alone before its first evaluation.
+
+### Update 20:33 ET, 1 Dec — fine-tune seed repeats; all five cards double-booked
+
+**Run-to-run noise of the DIP fine-tune** (4.8 M; same pretrained model, different fine-tune seed; DIP-IMU test
+SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| pretraining | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| AMASS | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 | 13.24 / 6.57 / 4.53 / 5.36 / 8.0 | 13.28 / 6.58 / 4.53 at step 1,250 |
+| AMASS + Nymeria + BONES-SEED + Embody | 13.11 / 6.73 / 4.61 / 5.47 / 7.7 | 13.09 / 6.73 / 4.60 / 5.45 / 7.7 | queued |
+
+- The fine-tune itself is repeatable to 0.02–0.04° SIP and 0.01° angular error. So at 4.8 M and 30,000 steps the 919 h mix
+  really is 0.15–0.19° better in SIP and 0.15° worse in angular error than AMASS alone, as far as the fine-tune goes;
+  what one pretraining seed is worth is still unmeasured.
+- 57 M AMASS-only fine-tune at step 500 of 1,500: 12.49 / 6.30 / 4.31 (25 M final: 12.74 / 6.39 / 4.48).
+
+State of the cards (1, 3, 5 are GTX 1080 Ti; 2, 4 are RTX 2080 Ti; all at 97–100 %): GPU 1 AMASS + Nymeria 90,000 steps
+(step 40,000: DIP 22.93, TotalCapture 11.55) and the seed repeats; GPU 2 25 M AMASS alone 90,000 steps (step 5,000);
+GPU 3 4.8 M AMASS alone 90,000 steps and the 57 M fine-tune; GPU 4 25 M full mix 90,000 steps (step 5,000); GPU 5 the
+919 h mix 90,000 steps (step 45,000), the token run (before its first evaluation) and the RoMo conversion (105 of 399
+files). The 25 M runs take about 0.7 s a step, so about 17 more hours.
+
+Prepared: `six_romo_post.sh` runs by itself when the RoMo conversion ends — label alignment fitted with the same 25 M
+AMASS-only model as the other sets, then the training caches, both on the CPU.
