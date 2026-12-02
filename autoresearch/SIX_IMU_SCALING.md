@@ -523,5 +523,7 @@ quantities; needs translation targets added to the caches); the winning type at 
 advantage holds as the model grows; one causal (no look-ahead) transformer, because the published models run online
 while every model here sees up to 2 s of future.
 
-Also since the last update: fine-tune seed 3 of the AMASS model and of the full mix finished (see the table when
-regenerated); `s6_d256x6_noTC_AN` started on GPU 1.
+Also since the last update: the third fine-tune seeds finished — AMASS 13.27 / 6.58 / 4.52 / 5.35 (seeds 1–3: 13.28,
+13.24, 13.27), full mix 13.13 / 6.73 / 4.60 / 5.45 (13.11, 13.09, 13.13). The fine-tune's spread is 0.04° SIP, so the mix's
+0.15° SIP advantage and 0.15° angular disadvantage at 4.8 M are both outside it. `s6_d256x6_noTC_AN` started on GPU 1; the
+57 M fine-tune is at step 1,000 of 1,500 (12.44 / 6.30 / 4.34).
