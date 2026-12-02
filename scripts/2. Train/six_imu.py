@@ -8,6 +8,9 @@ hands) set to identity, and the five metrics of its evaluator on DIP-IMU test (s
 sensors: SIP error (deg), angular error (deg), positional error (cm), mesh error (cm), jitter (100 m/s^3).
 What is varied: the model (a bidirectional transformer over a window, width / depth / heads set on the command line), the
 amount of training data (--frac of the sequences, --train files) and the number of optimizer steps.
+Model types (--arch): tf = that transformer, IMU -> pose directly; lstm = a bidirectional LSTM, directly; cascade = TransPose's
+three stages (leaf joint positions -> all joint positions -> pose) with LSTM or transformer stages; e2e = one transformer that
+predicts the two position sets part-way and feeds them forward; --aux pos = joint positions as a second task of a direct model.
 
   train:  python six_imu.py train --data <dir> --out <run dir> --d 512 --layers 8 [--frac 1.0] [--steps 40000] ...
   eval:   python six_imu.py eval  --data <dir> --ckpt <run dir>/best.pt [--mesh 1]
@@ -184,25 +187,137 @@ class Windows:
 
 
 # ------------------------------------------------------------------ model
-class Net(nn.Module):
-    def __init__(self, d, layers, heads, ff, drop, T, tok=0):
-        super().__init__()
-        self.inp = nn.Linear(72, d); self.tok = nn.Embedding(tok, d) if tok else None
+LEAF = [7, 8, 12, 20, 21]                                        # TransPose's leaf joints (ankles, neck, wrists)
+_REST = None
+
+
+def rest_offsets():
+    """Offset of every SMPL joint from its parent in the rest pose of the mean shape, (24,3)."""
+    global _REST
+    if _REST is None:
+        J = ParametricModel(str(SMPL)).forward_kinematics(torch.eye(3).repeat(1, 24, 1, 1))[1][0]
+        _REST = torch.stack([J[j] - J[PAR[j]] if j else torch.zeros(3) for j in range(24)]).float()
+    return _REST
+
+
+class Kin(nn.Module):
+    """Joint positions relative to the root, in the root's frame, from the 15 predicted rotations: (..., 90) -> (..., 24, 3).
+    These are TransPose's intermediate targets (mean shape; feet and hands follow their parents, as in its evaluator)."""
+    def __init__(self):
+        super().__init__(); self.register_buffer("off", rest_offsets().clone(), persistent=False)
+
+    def forward(self, y):
+        lead = y.shape[:-1]; R = r6d_to_mat(y.reshape(*lead, 15, 6).float())
+        G = [torch.eye(3, device=y.device).expand(*lead, 3, 3)] + [None] * 23; P = [torch.zeros(*lead, 3, device=y.device)] + [None] * 23
+        for j in range(1, 24):
+            P[j] = P[PAR[j]] + G[PAR[j]] @ self.off[j]
+            G[j] = R[..., REDUCED.index(j), :, :] if j in REDUCED else G[PAR[j]]
+        return torch.stack(P, -2)
+
+
+class Seq(nn.Module):
+    """One sequence model (B,T,n_in) -> (B,T,n_out).  kind 'tf': linear, sinusoidal positions, pre-norm transformer encoder,
+    norm, linear.  kind 'lstm': TransPose's RNN block (input dropout, linear, ReLU, bidirectional LSTM, linear); d = hidden size."""
+    def __init__(self, kind, n_in, n_out, d, layers, heads, ff, drop, tok=0):
+        super().__init__(); self.kind = kind
+        self.inp = nn.Linear(n_in, d); self.tok = nn.Embedding(tok, d) if tok else None
         if tok:
             nn.init.zeros_(self.tok.weight)                       # dataset tokens start as no-ops
-        pe = torch.zeros(4096, d); pos = torch.arange(4096).unsqueeze(1); div = torch.exp(torch.arange(0, d, 2) * (-math.log(10000.0) / d))
-        pe[:, 0::2] = torch.sin(pos * div); pe[:, 1::2] = torch.cos(pos * div); self.register_buffer("pe", pe, persistent=False)
-        layer = nn.TransformerEncoderLayer(d, heads, ff, drop, activation="gelu", batch_first=True, norm_first=True)
-        self.enc = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False); self.norm = nn.LayerNorm(d); self.out = nn.Linear(d, 90)
+        if kind == "tf":
+            pe = torch.zeros(4096, d); pos = torch.arange(4096).unsqueeze(1); div = torch.exp(torch.arange(0, d, 2) * (-math.log(10000.0) / d))
+            pe[:, 0::2] = torch.sin(pos * div); pe[:, 1::2] = torch.cos(pos * div); self.register_buffer("pe", pe, persistent=False)
+            layer = nn.TransformerEncoderLayer(d, heads, ff, drop, activation="gelu", batch_first=True, norm_first=True)
+            self.enc = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False); self.norm = nn.LayerNorm(d); self.fdim = d
+        else:
+            self.drop = nn.Dropout(drop); self.rnn = nn.LSTM(d, d, layers, bidirectional=True, batch_first=True); self.fdim = 2 * d
+        self.out = nn.Linear(self.fdim, n_out)
 
-    def forward(self, x, g=None):
-        h = self.inp(x) + self.pe[:x.shape[1]]
+    def feat(self, x, g=None):
+        h = self.inp(x) + self.pe[:x.shape[1]] if self.kind == "tf" else self.inp(self.drop(x))
         if self.tok is not None:                                  # g: (B,) dataset group of each window; none given = group 0 (AMASS)
             h = h + self.tok(torch.zeros(len(x), dtype=torch.long, device=x.device) if g is None else g)[:, None]
-        return self.out(self.norm(self.enc(h)))
+        return self.norm(self.enc(h)) if self.kind == "tf" else self.rnn(torch.relu(h))[0]
+
+    def forward(self, x, g=None): return self.out(self.feat(x, g))
 
 
-def build(cfg, T): return Net(cfg["d"], cfg["layers"], cfg["heads"], cfg["ff"], cfg["drop"], T, cfg.get("tok", 0))
+class Net(Seq):
+    """Direct model, IMU -> pose (arch 'tf' or 'lstm').  aux 'pos': an extra linear head on the last features predicts the 23
+    joint positions as a second task (training only)."""
+    def __init__(self, cfg):
+        super().__init__(cfg.get("arch", "tf"), 72, 90, cfg["d"], cfg["layers"], cfg["heads"], cfg["ff"], cfg["drop"], cfg.get("tok", 0))
+        self.aux = cfg.get("aux", ""); self.aux_w = cfg.get("aux_w", 1.0)
+        if self.aux:
+            self.auxh = nn.Linear(self.fdim, 69); self.kin = Kin()
+
+    def loss(self, x, y, g=None):
+        f = self.feat(x, g); l = nn.functional.mse_loss(self.out(f), y)
+        if self.aux:
+            l = l + self.aux_w * nn.functional.mse_loss(self.auxh(f), self.kin(y)[..., 1:, :].flatten(-2))
+        return l
+
+    def clip_groups(self): return [list(self.parameters())]
+
+
+class Cascade(nn.Module):
+    """TransPose's three stages as three separate models: IMU -> leaf joint positions (15) -> all joint positions (69) -> pose
+    (90), each later stage also given the IMU input.  Trained as TransPose trains them: every stage on its own loss, the later
+    stages fed the true positions plus Gaussian noise (cfg sig, metres); at test time the stages are chained."""
+    def __init__(self, cfg):
+        super().__init__(); t = cfg.get("tok", 0)
+        mk = lambda n_in, n_out, d: Seq(cfg["stage"], n_in, n_out, d, cfg["sl"], max(1, d // 64), 4 * d, cfg["drop"], t)
+        self.s1, self.s2, self.s3 = mk(72, 15, cfg["sd"][0]), mk(87, 69, cfg["sd"][1]), mk(141, 90, cfg["sd"][2]); self.kin = Kin(); self.sig = cfg["sig"]
+
+    def forward(self, x, g=None):
+        leaf = self.s1(x, g); full = self.s2(torch.cat([leaf, x], -1), g)
+        return self.s3(torch.cat([full, x], -1), g)
+
+    def loss(self, x, y, g=None):
+        P = self.kin(y); leaf, full = P[..., LEAF, :].flatten(-2), P[..., 1:, :].flatten(-2); mse = nn.functional.mse_loss
+        return (mse(self.s1(x, g), leaf) + mse(self.s2(torch.cat([leaf + self.sig[0] * torch.randn_like(leaf), x], -1), g), full)
+                + mse(self.s3(torch.cat([full + self.sig[1] * torch.randn_like(full), x], -1), g), y))
+
+    def clip_groups(self): return [list(m.parameters()) for m in (self.s1, self.s2, self.s3)]
+
+
+class E2E(nn.Module):
+    """One transformer with TransPose's intermediate quantities inside it: after a third of the layers a head predicts the leaf
+    joint positions, after two thirds all joint positions; each prediction is embedded and added back to the stream, so the
+    later layers see it.  Trained end to end: pose loss + aux_w * (the two position losses)."""
+    def __init__(self, cfg):
+        super().__init__(); d, L, t = cfg["d"], cfg["layers"], cfg.get("tok", 0); assert L % 3 == 0, "--arch e2e needs --layers divisible by 3"
+        self.inp = nn.Linear(72, d); self.tok = nn.Embedding(t, d) if t else None
+        if t:
+            nn.init.zeros_(self.tok.weight)
+        pe = torch.zeros(4096, d); pos = torch.arange(4096).unsqueeze(1); div = torch.exp(torch.arange(0, d, 2) * (-math.log(10000.0) / d))
+        pe[:, 0::2] = torch.sin(pos * div); pe[:, 1::2] = torch.cos(pos * div); self.register_buffer("pe", pe, persistent=False)
+        blk = lambda: nn.TransformerEncoder(nn.TransformerEncoderLayer(d, cfg["heads"], cfg["ff"], cfg["drop"], activation="gelu", batch_first=True, norm_first=True),
+                                            L // 3, enable_nested_tensor=False)
+        self.b1, self.b2, self.b3 = blk(), blk(), blk(); self.n1, self.n2, self.norm = nn.LayerNorm(d), nn.LayerNorm(d), nn.LayerNorm(d)
+        self.h1, self.h2, self.out = nn.Linear(d, 15), nn.Linear(d, 69), nn.Linear(d, 90); self.e1, self.e2 = nn.Linear(15, d), nn.Linear(69, d)
+        self.kin = Kin(); self.aux_w = cfg.get("aux_w", 1.0)
+
+    def run(self, x, g=None):
+        h = self.inp(x) + self.pe[:x.shape[1]]
+        if self.tok is not None:
+            h = h + self.tok(torch.zeros(len(x), dtype=torch.long, device=x.device) if g is None else g)[:, None]
+        h = self.b1(h); leaf = self.h1(self.n1(h)); h = self.b2(h + self.e1(leaf)); full = self.h2(self.n2(h))
+        return leaf, full, self.out(self.norm(self.b3(h + self.e2(full))))
+
+    def forward(self, x, g=None): return self.run(x, g)[2]
+
+    def loss(self, x, y, g=None):
+        P = self.kin(y); leaf, full, pose = self.run(x, g); mse = nn.functional.mse_loss
+        return mse(pose, y) + self.aux_w * (mse(leaf, P[..., LEAF, :].flatten(-2)) + mse(full, P[..., 1:, :].flatten(-2)))
+
+    def clip_groups(self): return [list(self.parameters())]
+
+
+def build(cfg, T=None):
+    """cfg['arch']: 'tf' (default; the direct transformer of the scaling runs), 'lstm' (direct bidirectional LSTM), 'cascade'
+    (TransPose's three stages), 'e2e' (intermediate positions inside one transformer)."""
+    arch = cfg.get("arch", "tf")
+    return Cascade(cfg) if arch == "cascade" else E2E(cfg) if arch == "e2e" else Net(cfg)
 
 
 @torch.no_grad()
@@ -275,11 +390,19 @@ def train(a):
     eg = GROUPS.index(a.eval_token) if a.tok else None            # the group asked for on validation and test data
     W = Windows(files, tr, a.T, groups); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
     cfg = dict(d=a.d, layers=a.layers, heads=a.heads or max(1, a.d // 64), ff=a.ff or 4 * a.d, drop=a.drop, T=a.T)
+    if a.arch != "tf":
+        cfg["arch"] = a.arch
+    if a.arch == "cascade":
+        cfg.update(stage=a.stage, sd=[int(v) for v in a.sd.split(",")], sl=a.sl, sig=[float(v) for v in a.sig.split(",")])
+    if a.aux or a.arch == "e2e":
+        cfg.update(aux=a.aux, aux_w=a.aux_w)
     if a.tok:
         cfg["tok"] = len(GROUPS)
+    if a.init:                                                    # a fine-tune keeps the model of its checkpoint, whatever the model arguments say
+        ck = torch.load(a.init, map_location="cpu"); cfg = dict(ck["cfg"], T=a.T)
     model = build(cfg, a.T).to(dev)
     if a.init:
-        model.load_state_dict(torch.load(a.init, map_location="cpu")["state_dict"])
+        model.load_state_dict(ck["state_dict"])
     nparam = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd, betas=(0.9, 0.98))
     sched = lambda s: min(1.0, (s + 1) / a.warmup) * (a.lr_min + (1 - a.lr_min) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
@@ -309,8 +432,10 @@ def train(a):
             x, y, g = W.batch(a.bs // a.accum, gen); x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
             if a.noise > 0:                                       # optional input noise (off by default: clean synthetic sensors as TransPose)
                 x = x + a.noise * torch.randn_like(x)
-            loss = nn.functional.mse_loss(model(x, g.to(dev) if a.tok else None), y) / a.accum; loss.backward(); lv += loss.item()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
+            loss = model.loss(x, y, g.to(dev) if a.tok else None) / a.accum; loss.backward(); lv += loss.item()
+        for ps in model.clip_groups():                            # the stages of a cascade are clipped separately: they are separate models
+            torch.nn.utils.clip_grad_norm_(ps, 1.0)
+        opt.step()
         run = lv if step == 0 else 0.98 * run + 0.02 * lv
     torch.save({"state_dict": model.state_dict(), "cfg": cfg, "step": a.steps}, out / "last.pt")
     if a.pick == "best":                                          # fine-tuning on real data reports the last step: the synthetic validation set cannot choose there
@@ -342,6 +467,10 @@ if __name__ == "__main__":
     t.add_argument("--init", default="", help="checkpoint to start from (fine-tuning)"); t.add_argument("--pick", default="best", choices=["best", "last"], help="checkpoint reported in final.json"); t.add_argument("--accum", type=int, default=1, help="split each step's batch into this many parts")
     t.add_argument("--tok", type=int, default=0, help="1: dataset tokens (one learned input vector per dataset group, see GROUPS)"); t.add_argument("--eval_token", default="amass", help="group asked for on validation / test data (--tok)")
     t.add_argument("--token_as", default="", help="--tok: give every training window this group instead of its own (fine-tuning)")
+    t.add_argument("--arch", default="tf", choices=["tf", "lstm", "cascade", "e2e"], help="model type, see build(); for lstm --d is the hidden size")
+    t.add_argument("--stage", default="lstm", choices=["tf", "lstm"], help="cascade: the type of its three stage models"); t.add_argument("--sd", default="256,64,128", help="cascade: width / hidden size of the three stages (default: TransPose's)")
+    t.add_argument("--sl", type=int, default=2, help="cascade: layers per stage"); t.add_argument("--sig", default="0.04,0.025", help="cascade: noise (m) on the true leaf / all joint positions fed to stages 2 / 3 in training")
+    t.add_argument("--aux", default="", choices=["", "pos"], help="direct models: auxiliary joint-position head"); t.add_argument("--aux_w", type=float, default=1.0, help="weight of the position losses (--aux pos, --arch e2e)")
     c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
     e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0); e.add_argument("--token", default="amass", help="group asked of a --tok model")
     a = ap.parse_args()

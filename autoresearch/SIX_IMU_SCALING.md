@@ -476,3 +476,52 @@ files). The 25 M runs take about 0.7 s a step, so about 17 more hours.
 
 Prepared: `six_romo_post.sh` runs by itself when the RoMo conversion ends — label alignment fitted with the same 25 M
 AMASS-only model as the other sets, then the training caches, both on the CPU.
+
+### Update 20:58 ET, 1 Dec — model-type study started (user: "before you train larger ones … re-evaluate all the model types")
+
+User, 1 December: *"before you train larger ones. can you also re-evaluate all the model types? like do you need to train
+those intermediate body positions, velocities etc? like transpose? also remember we want to scale, so transformer might be
+the best"*. So before any larger model: does the pose model need TransPose's intermediate targets, and how does an LSTM
+compare with the transformer at equal size. The transformer stays the candidate for scaling.
+
+**Stopped to make room:** the two 25 M 90,000-step runs (GPUs 2 and 4, about 8 % done, 17 hours to go). They will be redone
+with whichever design wins. State when stopped: AMASS alone at step 5,000 (DIP 24.46, TotalCapture 11.42); full mix at step
+10,000 (DIP 22.83, TotalCapture 14.52). Logs kept as `logs/six/s6_d512x8_*90k.stopped.*`. The 4.8 M data-ladder runs continue.
+
+**What the published models do** (read from the TransPose and PIP repositories' `net.py` / `config.py` on 1 December):
+- TransPose: three bidirectional 2-layer LSTM blocks (input dropout 0.2 → linear → ReLU → LSTM → linear) chained as
+  IMU (72) → 5 leaf-joint positions (15; joints 7, 8, 12, 20, 21) → 23 joint positions (69) → 6D rotations of the 15
+  reduced joints (90), hidden sizes 256 / 64 / 128; each later stage also gets the IMU input. Two more blocks for
+  translation only: foot contact (2) and root velocity (3).
+- PIP: the same chain with hidden size 256 everywhere and dropout 0.4, plus joint velocities (24 × 3) and contact (2) from
+  the joint positions, which feed its physics optimiser.
+
+**Runs** (all: full AMASS 48.8 h, 30,000 steps of 256 windows of 120 frames, same offline evaluation, then the same DIP
+fine-tune; transformers lr 3e-4 and dropout 0.1 as in the scaling runs, LSTMs lr 1e-3 and input dropout 0.2 as published):
+
+| run | model type | parameters |
+|---|---|---|
+| `s6_d256x6` (done) | transformer d256 × 6, IMU → pose directly | 4.78 M |
+| `a6_tf_auxpos` | the same + the 23 joint positions as a second output of the last layer (training only) | 4.80 M |
+| `a6_tf_e2e` | one transformer d256 × 6: leaf positions predicted after layer 2, all positions after layer 4, each fed back into the stream; trained end to end | 4.83 M |
+| `a6_tf_casc` | TransPose's three stages as three separate transformers (d256 × 2 each), trained as TransPose trains them: each stage alone, on the true positions plus noise | 4.86 M |
+| `a6_tp_lstm` | TransPose's pose network as published (three LSTM stages, 256 / 64 / 128), same training | 3.54 M |
+| `a6_lstm_h344` | bidirectional LSTM (2 layers, hidden 344), IMU → pose directly | 4.83 M |
+| `a6_lstm_h344_lr3e-4` (queued) | the same at the transformers' learning rate | 4.83 M |
+
+- Position targets: joint positions relative to the root in the root's frame, mean body shape, computed from the pose
+  labels inside the trainer (`Kin`; agrees with the body model to 5e-7 m on 16,593 AMASS frames).
+- Noise on the true positions fed to stages 2 and 3 in training: 0.04 m and 0.025 m. These are TransPose's values as I
+  remember them from the paper; its training code is not public, so treat them as my choice.
+- Checks before launch: an old checkpoint scores identically under the new code (24.949 / 13.752); old and new code give
+  the same numbers after 30 steps from the same seed; every new type trains and fine-tunes in a short run.
+- Reference to beat: `s6_d256x6` zero-shot DIP-IMU 24.14 / 9.31 / 5.97 / 6.91, TotalCapture 11.10 / 10.86 / 4.77 / 5.40;
+  DIP-IMU after fine-tune 13.28 / 6.58 / 4.54 / 5.37.
+
+**Next in this study** (after the first results): velocities and foot contacts as further training targets (PIP's
+quantities; needs translation targets added to the caches); the winning type at 0.8 M and 25 M to see whether its
+advantage holds as the model grows; one causal (no look-ahead) transformer, because the published models run online
+while every model here sees up to 2 s of future.
+
+Also since the last update: fine-tune seed 3 of the AMASS model and of the full mix finished (see the table when
+regenerated); `s6_d256x6_noTC_AN` started on GPU 1.
