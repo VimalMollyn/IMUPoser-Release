@@ -1236,3 +1236,37 @@ vector, TotalCapture and validation with the AMASS vector; SIP ° / angular ° /
   **and remain usable on TotalCapture (12.4–12.7 instead of 27–28) and on AMASS validation**. One model, two labelling
   conventions, selected by the dataset vector. Finals in about an hour; the comparison between the two rows (0.7° SIP in
   favour of the 918 h model at this step) is the one to watch.
+
+### Update 09:04 ET, 2 Dec — joint training with DIP-IMU train as a dataset: better than the fine-tune, keeps TotalCapture, and data shows
+
+4.8 M, no-TotalCapture models of 30,000 steps continued for 7,500 steps at lr 1e-4 on their own data plus DIP-IMU train
+(20 % of every batch, its own dataset vector). DIP-IMU test asked with the DIP vector; TotalCapture and validation with
+the AMASS vector. SIP ° / angular ° / positional cm / mesh cm / jitter.
+
+| model | adapted by | DIP-IMU test | TotalCapture | AMASS validation ang |
+|---|---|---|---|---|
+| AMASS, 48 h | nothing (zero-shot) | 24.36 / 9.47 / 6.26 / 7.23 / 8.6 | 12.28 / 11.41 / 5.37 / 6.08 / 13.8 | 3.47 |
+| AMASS, 48 h | standard fine-tune | 13.30 / 6.60 / 4.65 / 5.50 / 7.9 | 28.25 / 15.34 / 7.27 / 8.14 | 9.10 |
+| AMASS, 48 h | **joint training** (`jt_d256x6_noTC`) | **13.33 / 6.40 / 4.48 / 5.30 / 7.6** | **12.32 / 11.43 / 5.34 / 6.06 / 13.3** | 3.52 |
+| 918 h, tokens | nothing (zero-shot) | 23.13 / 9.09 / 5.69 / 6.59 / 8.3 | 12.31 / 11.31 / 5.30 / 5.94 / 13.2 | 4.42 |
+| 918 h, tokens | standard fine-tune | 13.35 / 6.73 / 4.67 / 5.50 / 7.6 | 27.39 / 15.29 / 7.07 / 8.05 | 9.68 |
+| 918 h, tokens | **joint training** (`jt_d256x6_noTC_ANBE_tok`) | **12.79 / 6.45 / 4.32 / 5.14 / 7.3** | **12.35 / 11.31 / 5.33 / 5.98 / 12.9** | 4.48 |
+
+- **One model for both test sets.** After joint training TotalCapture and AMASS validation are where they were before
+  (12.3°, 3.5–4.5°); after the standard fine-tune they are at 27–28° and 9–10°. Which labelling the model answers in is
+  chosen by the dataset vector.
+- **Joint training is at least as good on DIP-IMU as the fine-tune, and better for the model with more data**: AMASS-only
+  13.33 vs 13.30 SIP with angular −0.20°, positional −0.17 cm, mesh −0.20 cm; 918 h model 12.79 vs 13.35 SIP (−0.56°),
+  angular −0.28°, positional −0.35 cm, mesh −0.36 cm.
+- **Under joint training the 918 h model is ahead of the AMASS-only model on DIP-IMU: SIP −0.54°, positional −0.16 cm,
+  mesh −0.16 cm** (angular +0.05°). The SIP difference is more than twice the seed spread (0.23°); the positional and mesh
+  differences are four to eight times theirs (0.02–0.04 cm). Under the standard fine-tune the same two models were level
+  (13.30 / 13.35). So the fine-tune was hiding a data effect: by rewriting everything on 1.1 h of data it discards what
+  the broader pretraining had learned. This is the first comparison in the study in which more data (19×, same model,
+  same steps) is clearly better on the DIP-IMU test — one run each, so it needs its repeat (the second seed of the 918 h
+  token model finishes within the hour and will be continued the same way).
+- 12.79 at 4.8 M is the level the AMASS-only model reached with the fine-tune only at 25 M (12.74) or with 55,000 steps (12.83).
+
+**Started / queued, same joint recipe:** from the AMASS + Nymeria model (GPU 1, running); from the 90,000-step AMASS run,
+the 90,000-step 919 h run and the RoMo-rung model (GPU 3, after the AMASS run's fine-tune). The long-schedule pair under
+joint training is the next reading on data.
