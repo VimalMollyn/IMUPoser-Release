@@ -711,3 +711,33 @@ All: full AMASS 48.8 h, 30,000 steps, best-validation checkpoint, then the stand
   fine-tunes end), the LSTM at the transformer's learning rate (running).
 
 RoMo conversion finished: 399 files; the alignment fit and caches are running on the CPU.
+
+### Update 00:39 ET, 2 Dec — where the transformer's jitter comes from (inference-only test); RoMo converted
+
+`scripts/3. Evaluation/six_blend.py` on the finished direct transformer `s6_d256x6` (no training): the same checkpoint
+scored with different ways of combining its overlapping 120-frame windows (SIP ° / angular ° / positional cm / jitter).
+
+| windows combined with | DIP-IMU | TotalCapture | AMASS validation (synthetic) |
+|---|---|---|---|
+| jitter of the labels themselves | 12.14 | 3.71 | 6.41 |
+| equal weights, stride 30 (the evaluator's setting) | 24.14 / 9.31 / 5.97 / 8.59 | 11.10 / 10.86 / 4.77 / 13.64 | 7.34 / 3.49 / 2.83 / 5.66 |
+| equal weights, stride 15 | 24.13 / 9.30 / 5.97 / 8.30 | 11.08 / 10.86 / 4.76 / 13.33 | 7.33 / 3.48 / 2.83 / 5.50 |
+| equal weights, stride 60 | 24.20 / 9.34 / 6.00 / 8.91 | 11.17 / 10.89 / 4.80 / 13.98 | 7.40 / 3.52 / 2.86 / 5.85 |
+| Hann weights, stride 30 | 24.16 / 9.33 / 5.98 / 6.87 | 11.11 / 10.88 / 4.77 / 12.49 | 7.32 / 3.51 / 2.82 / 4.24 |
+| Hann weights, stride 15 | 24.16 / 9.33 / 5.97 / 6.78 | 11.10 / 10.88 / 4.77 / 12.43 | 7.32 / 3.51 / 2.82 / 4.14 |
+| Hann weights, stride 8 | 24.16 / 9.33 / 5.97 / 6.76 | 11.10 / 10.88 / 4.77 / 12.41 | 7.31 / 3.50 / 2.82 / 4.12 |
+
+- Accuracy does not depend on how the windows are combined (±0.07°). Weighting each window's middle more (Hann) removes the
+  steps at window boundaries: jitter −1.7 on DIP-IMU, −1.1 on TotalCapture, −1.4 on validation, at no cost. Worth using
+  whenever the model is run; the evaluator's setting is left unchanged so that all numbers in this document stay comparable.
+- That is the smaller part. On clean synthetic sensors the transformer is already smoother than the labels (4.2 vs 6.4);
+  on TotalCapture's real sensors it is at 12.5 against labels at 3.7 and the direct LSTM at 7.6. So the jitter is the
+  model following real sensor noise it never saw in training — not a missing smoothness term. The LSTM runs were trained
+  with 20 % dropout on their inputs (TransPose's block), which the transformer runs do not have.
+- Test queued (GPU 4, after the auxiliary-position run): `a6_tf_noise0.03`, the direct transformer trained with Gaussian
+  noise of 0.03 on its normalised inputs (about 1 m/s² on accelerations, about 2° on orientations), then the DIP fine-tune.
+- Also queued there: `a6_lstm_h142` (0.85 M direct LSTM) for the LSTM's size slope against the transformer's
+  (0.81 M → 4.8 M: 14.67 → 13.28 after fine-tuning).
+
+**RoMo converted:** 399 files, 994.9 h at 60 fps, 657,266 of 811,856 clips kept (81 %; the rest fail the acceleration
+filter or are too short), 119 GB. Label alignment with the 25 M AMASS-only model is running on the CPU; caches follow.
