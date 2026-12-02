@@ -874,3 +874,40 @@ at that step), causal (16,000: 4.12° vs 3.80°), input noise (6,000), LSTM at l
   Hann window weights (−1.1 to −1.7, measured on the reference) this would bring the transformer near the LSTMs'
   smoothness without their accuracy loss. Final and fine-tune pending; a second level started on GPU 4 in the slot the
   LSTM freed: `a6_tf_noise0.1`.
+
+### Update 04:03 ET, 2 Dec — look-ahead is worth about 1° SIP; plain 918 h mix final; small LSTM (final evaluation being redone)
+
+**No look-ahead** (`a6_tf_causal`: the direct transformer with each frame attending only to the past; every frame
+predicted once from 90–119 past frames and no future ones; AMASS, 30,000 steps; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | validation ang / SIP | DIP-IMU zero-shot | TotalCapture zero-shot |
+|---|---|---|---|
+| bidirectional, up to 2 s of future (reference) | 3.49 / 7.34 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 |
+| causal, online | 3.77 / 8.31 | 25.76 / 10.09 / 6.97 / 8.12 / 13.5 | 12.09 / 11.15 / 5.28 / 5.97 / 22.6 |
+
+- Seeing the future is worth 1.0° SIP and 0.57 cm of mesh error on TotalCapture (1.6° and 1.2 cm on DIP-IMU zero-shot),
+  and the online model is much less smooth (jitter 22.6 vs 13.6) because each frame is the newest in its window. Every
+  number in this document except this row is offline; TransPose and PIP report online numbers. Its fine-tune is at step
+  1,000 of 1,500: 14.29 / 7.01 / 5.03 (bidirectional: 13.28 / 6.58 / 4.54).
+
+**918 h mix without TotalCapture, plain against dataset tokens — both final** (4.8 M, 30,000 steps):
+
+| | AMASS validation ang / SIP | DIP-IMU zero-shot | TotalCapture zero-shot |
+|---|---|---|---|
+| plain (`s6_d256x6_noTC_ANBE`) | 4.81 / 10.08 | 22.42 / 9.35 / 6.05 / 6.99 / 8.6 | 14.30 / 11.86 / 5.42 / 6.10 / 13.6 |
+| dataset tokens (`s6_d256x6_noTC_ANBE_tok`) | 4.42 / 9.11 | 23.13 / 9.09 / 5.69 / 6.59 / 8.3 | 12.31 / 11.31 / 5.30 / 5.94 / 13.2 |
+
+- Tokens: TotalCapture −1.99° SIP, −0.55° angular, −0.12 cm positional, −0.16 cm mesh; validation −0.39°; DIP-IMU
+  angular −0.26°, positional −0.36 cm, mesh −0.40 cm (its SIP is 0.71° higher for the convention reason given at 01:02).
+  The plain run's fine-tune is at step 1,000: 13.09 / 6.69 / 4.57 (tokens: 13.35 / 6.73 / 4.67 final) — after the DIP
+  fine-tune the two are level again, as every pretraining mix has been.
+
+**Small LSTM** (`a6_lstm_h142`, 0.85 M, lr 1e-3): last step validation 5.20 / 8.97, DIP-IMU 24.36 / 10.55 / 6.59,
+TotalCapture 11.96 / 11.36 / 5.30; fine-tuned (last step) 14.14 / 7.92 / 5.01, jitter 6.4.
+- Both of its runs lost only their closing mesh evaluation to an out-of-memory error: I had put a third job on GPU 4
+  while it was still there. The checkpoints are intact; `six_finalize.py` is recomputing the two `final.json` files on
+  the CPU (it refuses a checkpoint that does not reproduce its logged numbers).
+- **Size slope, LSTM against transformer** (AMASS, DIP-IMU test after fine-tune, SIP): LSTM 0.85 M → 4.83 M: 14.14 →
+  13.94 (−0.20°). Transformer 0.81 M → 4.78 M: 14.67 → 13.28 (−1.39°), and on to 12.74 at 25 M and 12.47 at 57 M.
+  At under 1 M parameters the LSTM is the better model (14.14 vs 14.67; TotalCapture 11.96 vs 12.00); it gains almost
+  nothing from being six times larger, while the transformer does. This is the model-type result that matters for scaling.
