@@ -392,3 +392,62 @@ At 25 M the Nymeria mix costs TotalCapture only 0.25° (4.8 M: 0.73°) and impro
 Housekeeping: the 57 M fine-tune ran out of memory (queued without split batches) and was restarted on GPU 3 with each
 step's 256 windows in four parts. **RoMo conversion started** for the next rung (399 parquet files, four processes on
 GPU 5 beside a 4.8 M run; `six_convert.sh romo` needed `uv run --with pyarrow` on fig3).
+
+### Update 20:11 ET, 1 Dec — data curve inside AMASS complete; fine-tune noise; two new lines started (no-TotalCapture ladder, dataset tokens)
+
+**Data inside AMASS, zero-shot** (4.8 M, 30,000 steps; nested random subsets of sequences; SIP ° / angular ° / positional cm / mesh cm):
+
+| AMASS hours | DIP-IMU | TotalCapture |
+|---|---|---|
+| 0.8 (1/64) | 26.48 / 10.43 / 7.41 / 8.67 | 15.10 / 12.28 / 6.45 / 7.23 |
+| 3.1 (1/16) | 26.58 / 10.68 / 7.41 / 8.78 | 14.25 / 12.03 / 6.08 / 6.85 |
+| 12.2 (1/4) | 25.27 / 10.10 / 7.01 / 8.24 | 13.16 / 11.73 / 5.75 / 6.49 |
+| 48.8 (all) | 24.14 / 9.31 / 5.97 / 6.91 | 11.10 / 10.86 / 4.77 / 5.40 |
+| 48.1 (all but TotalCapture) | 24.36 / 9.47 / 6.26 / 7.23 | 12.28 / 11.41 / 5.37 / 6.08 |
+
+- On TotalCapture each fourfold step of AMASS is worth about 0.9–1.1° SIP and about 0.4 cm of mesh error, with no sign of
+  flattening by 49 h (15.10 → 14.25 → 13.16 → 12.28 SIP and 7.23 → 6.85 → 6.49 → 6.08 cm, taking the no-TotalCapture run as
+  the honest last point; the subsets contain their share of TotalCapture's own sequences, so the earlier points carry a
+  smaller memory effect too). If data from other sources followed the same law, the 919 h mix would sit near 10.4° / 5.3 cm.
+  It does not at equal steps (13.89° with TotalCapture's motions in training) — which is the gap the runs below examine.
+
+**The DIP fine-tune's course and its run-to-run noise** (DIP-IMU test SIP at fine-tune steps 250 / 500 / 750 / 1,000 / 1,250 / 1,500):
+
+| pretraining (4.8 M) | 250 | 500 | 750 | 1,000 | 1,250 | 1,500 | angular at 1,500 |
+|---|---|---|---|---|---|---|---|
+| AMASS, seed 1 | 13.48 | 13.36 | 13.27 | 13.31 | 13.26 | 13.28 | 6.58 |
+| AMASS, seed 2 | 13.46 | 13.29 | 13.22 | 13.24 | 13.23 | 13.24 | 6.57 |
+| + Nymeria | 12.94 | 13.09 | 13.07 | 13.13 | 13.15 | 13.15 | 6.67 |
+| + BONES-SEED | 13.08 | 13.08 | 13.08 | 13.10 | 13.13 | 13.13 | 6.61 |
+| + Embody | 12.93 | 13.05 | 13.07 | 13.12 | 13.09 | 13.11 | 6.73 |
+
+- The fine-tune has settled by step 250 and moves less than 0.15° afterwards: the fixed 1,500 steps are not hiding a gain.
+- A second fine-tune seed of the AMASS model lands 0.04° from the first (13.28 vs 13.24; angular 6.58 vs 6.57). The mixes'
+  0.13–0.17° SIP advantage is therefore larger than the fine-tune's own noise, but it comes with 0.03–0.15° more angular
+  error, and the pretraining seed (not yet repeated) is the larger unknown.
+
+**Two things the ladder so far cannot answer, and the runs started for them** (all 4.8 M, 30,000 steps, as the ladder):
+
+1. *A clean TotalCapture number for the mixes.* TotalCapture has optical labels in AMASS's own convention, so it is the
+   better test of motion estimation, but its motions are in AMASS. The base has a no-TotalCapture control (12.28); the
+   mixes did not. Started: `s6_d256x6_noTC_AN` (GPU 1) and `s6_d256x6_noTC_ANBE` (GPU 3), each followed by its DIP fine-tune.
+2. *The sets label the same motion differently, beyond a constant.* The probe showed that removing constants leaves the
+   added sets' models worse on TotalCapture (9.89 → 10.79 with constants removed), so the per-joint constants in
+   `target_fix.json` do not make the labels interchangeable; a plain model has to average the habits of all sets.
+   New trainer option `--tok 1`: one learned vector per dataset (AMASS, Nymeria, BONES-SEED, Embody, RoMo, DIP), zero at
+   the start, added to every input frame; validation and both test sets are run with the AMASS vector; the DIP
+   fine-tune of such a model labels every DIP window as AMASS (`--token_as amass`), so the fine-tune recipe is unchanged.
+   Checked on fig3 before use: an old checkpoint gives identical numbers under the new code (24.95 / 13.75), only the
+   vectors of the datasets present move, and the fine-tune moves only the AMASS vector.
+   Started: `s6_d256x6_noTC_ANBE_tok` (GPU 5), then its fine-tune. It is compared with `s6_d256x6_noTC_ANBE` (same data,
+   no token) and with the no-TotalCapture base (12.28 on TotalCapture).
+
+Also queued: fine-tunes of the 0.8 h and 12.2 h AMASS models and of the no-TotalCapture base (GPU 3, after the 57 M
+fine-tune, which is at step 250 of 1,500: 12.62 / 6.33 / 4.28).
+
+RoMo conversion: 64 of 399 files after 26 minutes, about 2.5 h of motion per file, about 80 % of clips kept by the
+acceleration filter; no errors.
+
+90,000-step runs (not comparable until their schedules end): 4.8 M AMASS + Nymeria at step 35,000 (DIP 22.77, TotalCapture
+11.61), the 919 h mix at step 45,000 (22.20, 13.15), AMASS alone just started; 25 M full mix at step 5,000, 25 M AMASS
+alone before its first evaluation.

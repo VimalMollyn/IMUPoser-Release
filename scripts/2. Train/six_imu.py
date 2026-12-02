@@ -31,6 +31,15 @@ IGNORED = [0, 7, 8, 10, 11, 20, 21, 22, 23]
 SIP_J = [1, 2, 16, 17]
 ACC_SCALE = 30.0
 TEST_SETS = {"dip": "dip_test.pt", "tc": "totalcapture.pt"}
+# --tok: one learned vector per dataset group, added to the input of every frame, so that the sets' different labelling habits
+# (which no constant removes) need not be averaged.  Fixed order: checkpoints of different data mixes agree on the numbering.
+GROUPS = ["amass", "nymeria", "bones", "embody", "romo", "dip", "spare1", "spare2"]
+
+
+def group_of(path, data):
+    """Dataset group of a data file: its folder under --data; a file directly in --data (DIP-IMU train) is 'dip'."""
+    parts = Path(os.path.relpath(path, data)).parts
+    return GROUPS.index(parts[0] if len(parts) > 1 else "dip")
 
 
 # ------------------------------------------------------------------ geometry
@@ -160,41 +169,45 @@ def train_entries(files, val_names, frac, seed):
 
 class Windows:
     """Random training windows read straight from the memory-mapped caches."""
-    def __init__(self, files, entries, T):
-        self.mm = [cache_of(f)[:2] for f in files]; self.T = T
+    def __init__(self, files, entries, T, groups=None):
+        self.mm = [cache_of(f)[:2] for f in files]; self.T = T; self.grp = groups if groups is not None else [0] * len(files)
         self.ent = [(fi, o, n) for fi, _, o, n, _ in entries if n >= T]
         self.cum = np.cumsum([n - T + 1 for _, _, n in self.ent]); self.hours = sum(n for _, _, n in self.ent) / 216000
 
     def batch(self, B, rng):
         T = self.T; r = rng.integers(0, int(self.cum[-1]), B); si = np.searchsorted(self.cum, r, side="right")
-        xs, ys = np.empty((B, T, 72), np.float16), np.empty((B, T, 90), np.float16)
+        xs, ys, gs = np.empty((B, T, 72), np.float16), np.empty((B, T, 90), np.float16), np.empty(B, np.int64)
         for k in range(B):
             fi, o, n = self.ent[si[k]]; st = o + int(r[k] - (self.cum[si[k] - 1] if si[k] else 0))
-            xs[k] = self.mm[fi][0][st:st + T]; ys[k] = self.mm[fi][1][st:st + T]
-        return torch.from_numpy(xs.astype(np.float32)), torch.from_numpy(ys.astype(np.float32))
+            xs[k] = self.mm[fi][0][st:st + T]; ys[k] = self.mm[fi][1][st:st + T]; gs[k] = self.grp[fi]
+        return torch.from_numpy(xs.astype(np.float32)), torch.from_numpy(ys.astype(np.float32)), torch.from_numpy(gs)
 
 
 # ------------------------------------------------------------------ model
 class Net(nn.Module):
-    def __init__(self, d, layers, heads, ff, drop, T):
+    def __init__(self, d, layers, heads, ff, drop, T, tok=0):
         super().__init__()
-        self.inp = nn.Linear(72, d)
+        self.inp = nn.Linear(72, d); self.tok = nn.Embedding(tok, d) if tok else None
+        if tok:
+            nn.init.zeros_(self.tok.weight)                       # dataset tokens start as no-ops
         pe = torch.zeros(4096, d); pos = torch.arange(4096).unsqueeze(1); div = torch.exp(torch.arange(0, d, 2) * (-math.log(10000.0) / d))
         pe[:, 0::2] = torch.sin(pos * div); pe[:, 1::2] = torch.cos(pos * div); self.register_buffer("pe", pe, persistent=False)
         layer = nn.TransformerEncoderLayer(d, heads, ff, drop, activation="gelu", batch_first=True, norm_first=True)
         self.enc = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False); self.norm = nn.LayerNorm(d); self.out = nn.Linear(d, 90)
 
-    def forward(self, x):
+    def forward(self, x, g=None):
         h = self.inp(x) + self.pe[:x.shape[1]]
+        if self.tok is not None:                                  # g: (B,) dataset group of each window; none given = group 0 (AMASS)
+            h = h + self.tok(torch.zeros(len(x), dtype=torch.long, device=x.device) if g is None else g)[:, None]
         return self.out(self.norm(self.enc(h)))
 
 
-def build(cfg, T): return Net(cfg["d"], cfg["layers"], cfg["heads"], cfg["ff"], cfg["drop"], T)
+def build(cfg, T): return Net(cfg["d"], cfg["layers"], cfg["heads"], cfg["ff"], cfg["drop"], T, cfg.get("tok", 0))
 
 
 @torch.no_grad()
-def predict(model, x, T, stride, dev, bs=256):
-    """Sliding windows over one sequence (T,72), overlapping predictions averaged in 6D."""
+def predict(model, x, T, stride, dev, bs=256, g=None):
+    """Sliding windows over one sequence (T,72), overlapping predictions averaged in 6D.  g: dataset group asked of a --tok model."""
     n = len(x)
     if n < T:
         x = torch.cat([x, x[-1:].expand(T - n, -1)])
@@ -203,7 +216,8 @@ def predict(model, x, T, stride, dev, bs=256):
         st.append(len(x) - T)
     acc = torch.zeros(len(x), 90, device=dev); cnt = torch.zeros(len(x), 1, device=dev)
     for b in range(0, len(st), bs):
-        w = torch.stack([x[s:s + T] for s in st[b:b + bs]]).to(dev); p = model(w)
+        w = torch.stack([x[s:s + T] for s in st[b:b + bs]]).to(dev)
+        p = model(w) if g is None else model(w, torch.full((len(w),), g, dtype=torch.long, device=dev))
         for k, s in enumerate(st[b:b + bs]):
             acc[s:s + T] += p[k]; cnt[s:s + T] += 1
     return (acc / cnt)[:n]
@@ -237,10 +251,10 @@ class Evaluator:
             out["njit"] = 0
         return out
 
-    def dataset(self, model, seqs, T, stride, mesh=False):
+    def dataset(self, model, seqs, T, stride, mesh=False, g=None):
         tot = {"n": 0, "njit": 0, "sip": 0.0, "ang": 0.0, "pos": 0.0, "mesh": 0.0, "jit": 0.0}
         for _, acc, ori, pose in seqs:
-            x = normalize_input(acc, ori); p = predict(model, x, T, stride, self.dev)
+            x = normalize_input(acc, ori); p = predict(model, x, T, stride, self.dev, g=g)
             r = self.seq(p, ori[:, 5], pose, mesh)
             for k in tot:
                 tot[k] += r[k]
@@ -255,8 +269,14 @@ def train(a):
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     files = sorted(sum([glob.glob(str(Path(a.data) / pat)) for pat in a.train.split(",")], []))
     va = val_sequences(a.data, a.val_from); tr = train_entries(files, {v[0] for v in va}, a.frac, a.seed)
-    W = Windows(files, tr, a.T); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
+    groups = None
+    if a.tok:                                                     # --token_as: every training window carries that group (fine-tuning a --tok model on DIP-IMU train as "amass")
+        groups = [GROUPS.index(a.token_as)] * len(files) if a.token_as else [group_of(f, a.data) for f in files]
+    eg = GROUPS.index(a.eval_token) if a.tok else None            # the group asked for on validation and test data
+    W = Windows(files, tr, a.T, groups); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
     cfg = dict(d=a.d, layers=a.layers, heads=a.heads or max(1, a.d // 64), ff=a.ff or 4 * a.d, drop=a.drop, T=a.T)
+    if a.tok:
+        cfg["tok"] = len(GROUPS)
     model = build(cfg, a.T).to(dev)
     if a.init:
         model.load_state_dict(torch.load(a.init, map_location="cpu")["state_dict"])
@@ -265,15 +285,15 @@ def train(a):
     sched = lambda s: min(1.0, (s + 1) / a.warmup) * (a.lr_min + (1 - a.lr_min) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
     ev = Evaluator(dev); gen = np.random.default_rng(a.seed); best = (1e9, -1); t0 = time.time(); run = 0.0
     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
-                seed=a.seed, init=a.init, accum=a.accum)
+                seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "")
     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
     log = open(out / "log.jsonl", "a")
     for step in range(a.steps + 1):
         if step % a.eval_every == 0 or step == a.steps:
             model.eval()
-            r = {"step": step, "train_loss": run, "sec": time.time() - t0, "val": ev.dataset(model, va, a.T, a.T // 4)}
+            r = {"step": step, "train_loss": run, "sec": time.time() - t0, "val": ev.dataset(model, va, a.T, a.T // 4, g=eg)}
             for k, s in tests.items():
-                r[k] = ev.dataset(model, s, a.T, a.T // 4)
+                r[k] = ev.dataset(model, s, a.T, a.T // 4, g=eg)
             log.write(json.dumps(r) + "\n"); log.flush()
             print(f"step {step}/{a.steps} loss {run:.5f} | val sip {r['val']['sip']:.2f} ang {r['val']['ang']:.2f} | " + " | ".join(
                 f"{k} sip {r[k]['sip']:.2f} ang {r[k]['ang']:.2f} pos {r[k]['pos_cm']:.2f}" for k in tests) + f" ({time.time() - t0:.0f}s)", flush=True)
@@ -286,28 +306,29 @@ def train(a):
             g["lr"] = a.lr * sched(step)
         opt.zero_grad(set_to_none=True); lv = 0.0
         for _ in range(a.accum):                                  # --bs windows per step in --accum equal parts (memory of the large models)
-            x, y = W.batch(a.bs // a.accum, gen); x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
+            x, y, g = W.batch(a.bs // a.accum, gen); x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
             if a.noise > 0:                                       # optional input noise (off by default: clean synthetic sensors as TransPose)
                 x = x + a.noise * torch.randn_like(x)
-            loss = nn.functional.mse_loss(model(x), y) / a.accum; loss.backward(); lv += loss.item()
+            loss = nn.functional.mse_loss(model(x, g.to(dev) if a.tok else None), y) / a.accum; loss.backward(); lv += loss.item()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
         run = lv if step == 0 else 0.98 * run + 0.02 * lv
     torch.save({"state_dict": model.state_dict(), "cfg": cfg, "step": a.steps}, out / "last.pt")
     if a.pick == "best":                                          # fine-tuning on real data reports the last step: the synthetic validation set cannot choose there
         model.load_state_dict(torch.load(out / "best.pt", map_location="cpu")["state_dict"])
     model.eval()
-    fin = dict(meta, best_step=best[1] if a.pick == "best" else a.steps, pick=a.pick, val=ev.dataset(model, va, a.T, a.T // 4, mesh=True), sec=time.time() - t0)
+    fin = dict(meta, best_step=best[1] if a.pick == "best" else a.steps, pick=a.pick, val=ev.dataset(model, va, a.T, a.T // 4, mesh=True, g=eg), sec=time.time() - t0)
     for k, s in tests.items():
-        fin[k] = ev.dataset(model, s, a.T, a.T // 4, mesh=True)
+        fin[k] = ev.dataset(model, s, a.T, a.T // 4, mesh=True, g=eg)
     (out / "final.json").write_text(json.dumps(fin)); print("FINAL " + json.dumps(fin), flush=True); print("SIX TRAIN DONE", flush=True)
 
 
 def evaluate(a):
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu"); ck = torch.load(a.ckpt, map_location="cpu"); cfg = ck["cfg"]
     model = build(cfg, cfg["T"]).to(dev); model.load_state_dict(ck["state_dict"]); model.eval(); ev = Evaluator(dev)
+    eg = GROUPS.index(a.token) if cfg.get("tok") else None
     for k, f in TEST_SETS.items():
         if (Path(a.data) / f).exists():
-            print(k, json.dumps(ev.dataset(model, load_files([str(Path(a.data) / f)]), cfg["T"], a.stride or cfg["T"] // 4, mesh=bool(a.mesh))), flush=True)
+            print(k, json.dumps(ev.dataset(model, load_files([str(Path(a.data) / f)]), cfg["T"], a.stride or cfg["T"] // 4, mesh=bool(a.mesh), g=eg)), flush=True)
 
 
 if __name__ == "__main__":
@@ -319,8 +340,10 @@ if __name__ == "__main__":
     t.add_argument("--steps", type=int, default=40000); t.add_argument("--lr", type=float, default=3e-4); t.add_argument("--lr_min", type=float, default=0.02); t.add_argument("--warmup", type=int, default=1000)
     t.add_argument("--wd", type=float, default=0.01); t.add_argument("--noise", type=float, default=0.0); t.add_argument("--eval_every", type=int, default=2000); t.add_argument("--seed", type=int, default=1)
     t.add_argument("--init", default="", help="checkpoint to start from (fine-tuning)"); t.add_argument("--pick", default="best", choices=["best", "last"], help="checkpoint reported in final.json"); t.add_argument("--accum", type=int, default=1, help="split each step's batch into this many parts")
+    t.add_argument("--tok", type=int, default=0, help="1: dataset tokens (one learned input vector per dataset group, see GROUPS)"); t.add_argument("--eval_token", default="amass", help="group asked for on validation / test data (--tok)")
+    t.add_argument("--token_as", default="", help="--tok: give every training window this group instead of its own (fine-tuning)")
     c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
-    e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0)
+    e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0); e.add_argument("--token", default="amass", help="group asked of a --tok model")
     a = ap.parse_args()
     if a.cmd == "cache":
         for f in sorted(sum([glob.glob(str(Path(a.data) / pat)) for pat in a.train.split(",")], [])):
