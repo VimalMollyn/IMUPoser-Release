@@ -1211,7 +1211,7 @@ SIP ° / angular ° / positional cm / mesh cm / jitter):
 - **What this does to earlier readings.** Every single-run SIP difference of up to about 0.3° is inside this spread:
   the three ways of adding joint positions (13.09 / 13.30 / 13.39 against 13.05–13.28), the 30,000-step mixes
   (13.09–13.35), and the 0.29° ascribed to nineteen times the data at long schedules (12.54 vs 12.83) — that last one is
-  one seed-spread, not an established gain. What stands well outside it: the LSTMs (+0.7 to +1.2°), the separately
+  one seed-spread, not an established gain. What stands well outside it: the LSTMs (+0.7 to +1.4°), the separately
   trained cascade (+0.4 to +0.65°, and worse on mesh by 0.5 cm), the causal model (+1.0°), model size (−0.8° to 57 M),
   the longer schedule (−0.45°), the amount of AMASS (−1.4° over 64×), and the 2° effect of dataset tokens on
   TotalCapture. Angular, positional and mesh error are much steadier across seeds than SIP and are the better numbers
