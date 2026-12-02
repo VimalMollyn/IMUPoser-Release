@@ -1553,3 +1553,33 @@ on DIP-IMU at this model size — real, repeatable, and small.
 the 4.8 M token mix (now at step 60,000: TotalCapture 11.90 / 11.11 / 5.06). A 0.8 M pair on GPU 3 — AMASS and the 918 h
 token mix, 90,000 steps — to read the data effect against model size together with the 4.8 M and 25 M pairs. Each is
 followed by its fine-tune and its joint training.
+
+### Update 18:02 ET, 2 Dec — the data ladder under the working protocol: zero-shot complete
+
+4.8 M transformer, 30,000 steps, dataset tokens, TotalCapture's motions held out, both test sets asked with the AMASS
+vector (SIP ° / angular ° / positional cm / mesh cm / jitter). The 918 h row is the mean of two seeds.
+
+| training data | hours | AMASS validation ang | DIP-IMU zero-shot | TotalCapture zero-shot (never seen) |
+|---|---|---|---|---|
+| AMASS | 48 | 3.47 | 24.36 / 9.47 / 6.26 / 7.23 / 8.6 | 12.28 / 11.41 / 5.37 / 6.08 / 13.8 |
+| + Nymeria | 280 | 4.08 | 23.72 / 9.23 / 5.87 / 6.78 / 7.9 | 12.43 / 11.35 / 5.40 / 6.06 / 12.2 |
+| + BONES-SEED | 421 | 4.02 | 23.47 / 9.07 / 5.76 / 6.61 / 8.0 | 12.17 / 11.30 / 5.36 / 6.03 / 12.5 |
+| + Embody | 918 | 4.44 | 22.94 / 9.06 / 5.69 / 6.61 / 8.3 | 12.30 / 11.30 / 5.31 / 5.96 / 13.1 |
+| + RoMo | 1,876 | 4.69 | 23.46 / 9.63 / 6.18 / 7.31 / 11.3 | 12.75 / 11.45 / 5.57 / 6.21 / 17.1 |
+
+- **TotalCapture, zero-shot, at this model size and schedule: flat from 48 h to 918 h** (SIP 12.2–12.4, angular
+  11.30–11.41, mesh 5.96–6.08 — the small downward drift in angular and mesh error is at the edge of the seed range),
+  worse with RoMo.
+- **DIP-IMU, zero-shot: improves with each of the first three additions** (angular 9.47 → 9.23 → 9.07 → 9.06;
+  mesh 7.23 → 6.78 → 6.61 → 6.61), i.e. it is saturated by 421 h; worse again with RoMo.
+- The AMASS validation error rises from 3.47 to 4.4–4.7 over the ladder: with the model and the steps fixed, each
+  added set takes capacity from fitting AMASS, and the two test sets do not get worse for it until RoMo.
+- With the earlier plain AMASS + Nymeria run (12.42 on TotalCapture, validation 4.11) for comparison, tokens make no
+  difference when only Nymeria is added; they matter once BONES-SEED and Embody come in (plain 918 h: 14.30).
+
+Joint training of the two new rungs has started (GPUs 3 and 5); with it the ladder will also have its DIP-IMU test
+column after adaptation: so far 13.13 (AMASS, three seeds), 12.84 (918 h, two seeds), 12.84 (1,876 h).
+
+Running: 25 M pair at step 60,000 of 90,000 (TotalCapture: token mix 11.60 / 11.15 / 4.97, below 11.9 for four
+evaluations; AMASS 12.46 / 11.56 / 5.39, within 12.4–12.5 for seven); 4.8 M long token run at 75,000 (12.04 / 11.21 / 5.15)
+and its AMASS control at 10,000; 0.8 M pair at 20,000; third seed of the 918 h token model at 14,000 of 30,000.
