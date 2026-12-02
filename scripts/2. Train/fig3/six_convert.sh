@@ -33,7 +33,7 @@ case "$what" in
   romo)
     n="${3:-2}"
     for p in $(seq 0 $((n - 1))); do
-      SIX60_FIX="" ROMO_DIR="$J/raw/romo_smpl/data" ROMO_SHARD_STORE="$J/six60/_romo_tmp" CUDA_VISIBLE_DEVICES="$gpu" uv run python romo_convert.py --gpu 0 --part "$p/$n" > "$L/romo_$p.log" 2>&1 &
+      SIX60_FIX="" ROMO_DIR="$J/raw/romo_smpl/data" ROMO_SHARD_STORE="$J/six60/_romo_tmp" CUDA_VISIBLE_DEVICES="$gpu" uv run --with pyarrow python romo_convert.py --gpu 0 --part "$p/$n" > "$L/romo_$p.log" 2>&1 &
     done
     wait
     echo "SIX ROMO DONE" >> "$L/convert.log" ;;

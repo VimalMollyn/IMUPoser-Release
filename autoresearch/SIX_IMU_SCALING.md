@@ -352,3 +352,43 @@ At 25 M the Nymeria mix costs TotalCapture only 0.25° (4.8 M: 0.73°) and impro
   5.93 → 5.37) — data does carry through the fine-tune. From AMASS to the 919 h mix the same model gained 0.17°.
 - Model size after fine-tuning: 14.67 → 13.28 → 13.05 from 0.8 M to 4.8 M to 10.7 M.
 - The first 25 M fine-tune ran out of memory next to another run and was restarted with split batches (same samples per step).
+
+### Update 19:35 ET, 1 Dec — model-size curve complete (57 M); the 25 M pair after fine-tuning is level
+
+**Model size on full AMASS, zero-shot** (48.8 h, 30,000 steps; SIP ° / angular ° / positional cm / mesh cm):
+
+| model | params | DIP-IMU | TotalCapture |
+|---|---|---|---|
+| d64 × 2 | 0.11 M | 24.95 / 9.87 / 6.88 / 8.03 | 13.75 / 11.56 / 5.93 / 6.58 |
+| d128 × 4 | 0.81 M | 24.49 / 9.64 / 6.42 / 7.47 | 12.00 / 11.10 / 5.24 / 5.90 |
+| d256 × 6 | 4.8 M | 24.14 / 9.31 / 5.97 / 6.91 | 11.10 / 10.86 / 4.77 / 5.40 |
+| d384 × 6 | 10.7 M | 23.76 / 9.34 / 6.07 / 7.00 | 11.05 / 10.85 / 4.81 / 5.47 |
+| d512 × 8 | 25.3 M | 23.95 / 9.47 / 6.22 / 7.24 | 10.81 / 10.78 / 4.68 / 5.31 |
+| d768 × 8 | 56.8 M | 23.88 / 9.47 / 6.13 / 7.14 | 10.59 / 10.74 / 4.64 / 5.26 |
+
+- DIP-IMU zero-shot stops improving at 4.8 M (mesh error is best there, 6.91 cm). TotalCapture keeps creeping down
+  (11.10 → 10.59 from 4.8 M to 57 M), but its motions are in the training set (see the control above: 12.28 without
+  them), so part of that is a larger model remembering them better.
+
+**DIP-IMU test after the DIP fine-tune** (same recipe; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | pretraining data | hours | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| d128 × 4, 0.81 M | AMASS | 48.8 | 14.67 / 7.24 / 5.21 / 6.11 / 11.1 |
+| d256 × 6, 4.8 M | AMASS | 48.8 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| d384 × 6, 10.7 M | AMASS | 48.8 | 13.05 / 6.51 / 4.56 / 5.40 / 7.7 |
+| d512 × 8, 25.3 M | AMASS | 48.8 | **12.74 / 6.39 / 4.48 / 5.29 / 7.2** |
+| d512 × 8, 25.3 M | AMASS + Nymeria | 280.9 | **12.71 / 6.48 / 4.46 / 5.30 / 6.0** |
+
+- After fine-tuning, model size keeps paying on AMASS alone: 14.67 → 13.28 → 13.05 → 12.74 (the zero-shot DIP-IMU number
+  hid this behind the convention offset). The 57 M fine-tune is running.
+- **At 25 M and 30,000 steps, adding Nymeria (5.8 times the hours) changes nothing measurable on DIP-IMU test**: SIP 12.74
+  vs 12.71, angular 6.39 vs 6.48, mesh 5.29 vs 5.30. Only jitter moves (7.2 → 6.0). One run each; run-to-run noise of the
+  fine-tune is not yet measured, so a 0.1° difference either way means nothing here.
+- Still open, and the fairer test of "more data": the 90,000-step runs. 4.8 M: AMASS + Nymeria (step 30,000), the full
+  919 h mix (step 40,000), AMASS alone (queued on GPU 3). 25 M: AMASS alone (GPU 2) and the full mix (GPU 4), both started
+  in the last hour. Each gets the same DIP fine-tune.
+
+Housekeeping: the 57 M fine-tune ran out of memory (queued without split batches) and was restarted on GPU 3 with each
+step's 256 windows in four parts. **RoMo conversion started** for the next rung (399 parquet files, four processes on
+GPU 5 beside a 4.8 M run; `six_convert.sh romo` needed `uv run --with pyarrow` on fig3).
