@@ -1315,3 +1315,34 @@ TotalCapture 12.64; from the RoMo-rung model at 1,500: 13.24 / 6.83 / 4.53, Tota
 token mix at its last step: validation 4.45, DIP-IMU 22.74 / 9.02 / 5.68, TotalCapture 12.28 / 11.28 / 5.32 (seed 1: 4.42;
 23.13 / 9.09 / 5.69; 12.31 / 11.31 / 5.30). Queued on GPU 5: joint training from that second seed and from the second
 seed of the AMASS reference.
+
+### Update 10:33 ET, 2 Dec — joint-training ladder at 30,000 steps; a confound to remove before crediting data
+
+**Joint training with DIP-IMU train (7,500 steps from each 30,000-step no-TotalCapture model), 4.8 M**
+(SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| started from | DIP-IMU test (DIP vector) | TotalCapture (AMASS vector) | for comparison: its standard fine-tune |
+|---|---|---|---|
+| AMASS, 48 h (plain; tokens added) | 13.33 / 6.40 / 4.48 / 5.30 / 7.6 | 12.32 / 11.43 / 5.34 / 6.06 | 13.30 / 6.60 / 4.65 / 5.50 |
+| + Nymeria, 280 h (plain; tokens added) | 13.18 / 6.56 / 4.39 / 5.23 / 7.4 | 12.51 / 11.38 / 5.32 / 5.97 | 13.14 / 6.71 / 4.58 / 5.44 |
+| 918 h, trained with tokens | 12.79 / 6.45 / 4.32 / 5.14 / 7.3 | 12.35 / 11.31 / 5.33 / 5.98 | 13.35 / 6.73 / 4.67 / 5.50 |
+| 1,876 h with RoMo, trained with tokens | running (step 4,500: 12.81 / 6.60 / 4.36) | (12.98 / 11.45 / 5.43) | 13.32 / 6.79 / 4.65 / 5.48 |
+
+- Position and mesh error improve monotonically with data under joint training (4.48 → 4.39 → 4.32 cm; 5.30 → 5.23 → 5.14 cm);
+  SIP 13.33 → 13.18 → 12.79.
+- **A confound.** The two models that gain most from joint training (918 h, 1,876 h) were pretrained *with* dataset
+  tokens over four or five sets, so switching labelling by vector was already learned; the AMASS and AMASS + Nymeria
+  models were plain and only got their vectors at the start of the 7,500 joint steps. The AMASS model trained three
+  times longer shows the same thing from the other side: joint training brings it to 13.20 at step 4,500, well short of
+  its own fine-tune (12.82). So part of "918 h is ahead under joint training" may be "its token mechanism is already
+  there", not the data. Control started: both ends of the ladder trained **from scratch with tokens and DIP-IMU train
+  present from the first step** (10 % of every batch, 30,000 steps; PIP's protocol): `sj_d256x6_noTC` (AMASS + DIP-IMU
+  train; GPU 1) and `sj_d256x6_noTC_ANBE` (918 h + DIP-IMU train; GPU 3 when the RoMo joint run ends).
+
+**Second seed of the 918 h token model** (`s6_d256x6_noTC_ANBE_tok_s2`): validation 4.45; DIP-IMU 22.74 / 9.02 / 5.68 / 6.63;
+TotalCapture 12.28 / 11.28 / 5.32 / 5.97; standard fine-tune 13.30 / 6.72 / 4.57 / 5.39 — seed 1: 4.42; 23.13 / 9.09 / 5.69 /
+6.59; 12.31 / 11.31 / 5.30 / 5.94; 13.35 / 6.73 / 4.67 / 5.50. The token mix is steady across seeds (fine-tuned SIP 0.05°
+apart, TotalCapture 0.03°). Its joint training has started.
+
+25 M pair at steps 25,000 (token mix: validation 4.37, DIP-IMU 23.11 / 9.08 / 5.67, TotalCapture 12.07 / 11.40 / 5.12) and
+20,000 (AMASS: 3.34, 24.43 / 9.69 / 6.22, 12.30 / 11.44 / 5.36) of 90,000.
