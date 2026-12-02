@@ -787,3 +787,27 @@ collars 11.4 / 12.3°, upper arms 9.9 / 8.9°, neck 8.3°, hips 3.4 / 5.7°, spi
 `six60/romo/target_fix.json`; caches building (127 of 399 files).
 Queued (GPU 1, after the AMASS + Nymeria run's fine-tune): `s6_d256x6_noTC_ANBER_tok`, the fifth rung — all five sets
 without TotalCapture, about 1,910 h, with dataset tokens — and its fine-tune.
+
+### Update 01:32 ET, 2 Dec — intermediate positions: all three ways tested, none helps
+
+| transformer d256 × 6 on AMASS, 30,000 steps | validation ang / SIP | DIP-IMU zero-shot | TotalCapture zero-shot | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| direct (reference) | 3.49 / 7.34 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| + joint positions as a second output (`a6_tf_auxpos`) | 3.47 / 7.27 | 24.04 / 9.31 / 6.04 / 6.95 / 8.7 | 11.12 / 10.87 / 4.80 / 5.44 / 14.2 | 13.39 / 6.77 / 4.73 / 5.58 / 7.9 |
+| positions predicted part-way and fed forward (`a6_tf_e2e`) | 3.51 / 7.26 | 23.91 / 9.25 / 6.00 / 6.88 / 10.1 | 11.08 / 10.88 / 4.81 / 5.43 / 16.5 | 13.09 / 6.68 / 4.51 / 5.41 / 8.5 |
+| three separately trained stages (`a6_tf_casc`) | 3.64 / 8.77 | 24.36 / 9.17 / 6.31 / 7.30 / 8.8 | 11.73 / 11.07 / 5.04 / 5.70 / 15.4 | 13.70 / 6.69 / 4.93 / 5.87 / 8.6 |
+
+(SIP ° / angular ° / positional cm / mesh cm / jitter.)
+
+- **The joint positions TransPose trains through are not needed by a transformer.** As a second output: zero-shot
+  identical (TotalCapture 11.12 vs 11.10), fine-tuned slightly worse (+0.11° SIP, +0.19° angular, +0.21 cm mesh).
+  Predicted part-way and fed forward: identical zero-shot, fine-tuned −0.19° SIP / +0.10° angular / +0.04 cm mesh. As
+  separate stages: worse everywhere. The spread between the first three rows (13.09–13.39) is what one would expect
+  from retraining the same model; no row is a consistent improvement over the direct model.
+- The direct model stays the design. What remains of this study does not concern positions: velocities / contacts as
+  targets (step 6,000), no look-ahead (step 6,000), input noise (just started), and the LSTM comparisons.
+- LSTM at the transformer's learning rate (3e-4), step 14,000: validation 4.95° and still improving, against 5.41° for
+  the 1e-3 run at the same step — the earlier stall was partly the learning rate — and 3.93° for the transformer.
+
+Elsewhere: no-TotalCapture runs at step 26,000 of 30,000 — AMASS + Nymeria TotalCapture 12.41, full mix with tokens 12.28
+(AMASS-only final 12.28); plain full mix at 16,000: 14.63. RoMo caches 304 of 399 files.
