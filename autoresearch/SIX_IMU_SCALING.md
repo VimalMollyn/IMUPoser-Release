@@ -680,3 +680,34 @@ RoMo conversion 296 of 399 files.
 
 Interim, step 26,000 of 30,000 — validation angular / SIP: in-network intermediates 3.53 / 7.27 (reference at the same
 step 3.51 / 7.38), transformer cascade 3.69 / 8.86; direct LSTM at 28,000: 5.63 / 8.17. RoMo conversion 367 of 399 files.
+
+### Update 00:33 ET, 2 Dec — model types: four of six finals; intermediate positions do not help, LSTMs are behind but smoother
+
+All: full AMASS 48.8 h, 30,000 steps, best-validation checkpoint, then the standard DIP fine-tune
+(SIP ° / angular ° / positional cm / mesh cm / jitter).
+
+| model | parameters | validation ang / SIP | DIP-IMU zero-shot | TotalCapture zero-shot | **DIP-IMU test, fine-tuned** |
+|---|---|---|---|---|---|
+| direct transformer (reference) | 4.78 M | 3.49 / 7.34 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | **13.28 / 6.58 / 4.54 / 5.37 / 8.0** |
+| in-network intermediates (`a6_tf_e2e`) | 4.83 M | 3.51 / 7.26 | 23.91 / 9.25 / 6.00 / 6.88 / 10.1 | 11.08 / 10.88 / 4.81 / 5.43 / 16.5 | running (step 250: 13.06 / 6.80 / 4.56) |
+| three-stage transformer cascade (`a6_tf_casc`) | 4.86 M | 3.64 / 8.77 | 24.36 / 9.17 / 6.31 / 7.30 / 8.8 | 11.73 / 11.07 / 5.04 / 5.70 / 15.4 | running (step 250: 13.27 / 6.63 / 4.77) |
+| direct LSTM (`a6_lstm_h344`, best step 6,000) | 4.83 M | 5.21 / 8.84 | 24.84 / 10.78 / 6.77 / 7.85 / 6.8 | 11.82 / 11.02 / 5.17 / 5.88 / 7.6 | **13.94 / 7.80 / 4.99 / 5.92 / 6.2** |
+| TransPose LSTM cascade (`a6_tp_lstm`, best step 8,000) | 3.54 M | 5.19 / 10.24 | 25.12 / 10.52 / 6.86 / 8.05 / 5.6 | 12.88 / 11.51 / 5.53 / 6.24 / 5.2 | **14.72 / 7.58 / 5.12 / 6.05 / 5.1** |
+| + joint positions as second output (`a6_tf_auxpos`) | 4.80 M | step 24,000: 3.53 / 7.36 | | | |
+
+(The reference's fine-tune was at 13.48 / 6.69 / 4.63 at step 250, for comparison with the two still running.)
+
+- **Predicting the intermediate positions inside the transformer changes nothing measurable**: validation 3.51° vs 3.49°,
+  TotalCapture 11.08° vs 11.10°, DIP-IMU 23.91° vs 24.14° (within the ±0.5° this number moves between evaluations),
+  mesh error equal. Its jitter is higher (16.5 vs 13.6 on TotalCapture).
+- **Splitting the model into TransPose's three separately trained stages costs accuracy**: TotalCapture +0.63° SIP and
+  +0.30 cm mesh, validation SIP +1.4°. The stages cannot recover from each other's errors.
+- **LSTMs are behind at equal size.** Direct LSTM after fine-tuning: SIP +0.66°, angular error +1.22°, mesh +0.55 cm
+  against the direct transformer. It stopped improving on validation at step 6,000 of 30,000, where the transformer kept
+  improving to the end — the property that matters for scaling. TransPose's published cascade is behind again (14.72).
+- **LSTMs are smoother**: jitter 5–7.6 against 8–16. This is the one thing to carry over (see next steps).
+- Answer so far to "do we need the intermediate positions": no — not as stages, not inside the network. Still to come:
+  positions as a second output (finishing), velocities / contacts as targets and the causal model (start when GPU 2's
+  fine-tunes end), the LSTM at the transformer's learning rate (running).
+
+RoMo conversion finished: 399 files; the alignment fit and caches are running on the CPU.
