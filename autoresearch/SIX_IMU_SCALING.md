@@ -637,3 +637,24 @@ conversion 220 of 399 files.
 
 Other runs: 90,000-step 4.8 M runs at 50,000 (AMASS + Nymeria), 55,000 (full mix), 15,000 (AMASS); no-TotalCapture AMASS +
 Nymeria at 8,000 and the token run at 10,000 of 30,000; RoMo conversion 256 of 399 files.
+
+### Update 23:02 ET, 1 Dec — fine-tuned data curve inside AMASS complete
+
+| AMASS hours | zero-shot DIP-IMU | zero-shot TotalCapture | **DIP-IMU test after fine-tune** |
+|---|---|---|---|
+| 0.8 (1/64) | 26.48 / 10.43 / 7.41 / 8.67 | 15.10 / 12.28 / 6.45 / 7.23 | **14.69 / 7.03 / 5.26 / 6.20** |
+| 3.1 (1/16) | 26.58 / 10.68 / 7.41 / 8.78 | 14.25 / 12.03 / 6.08 / 6.85 | **14.29 / 6.84 / 5.04 / 5.93** |
+| 12.2 (1/4) | 25.27 / 10.10 / 7.01 / 8.24 | 13.16 / 11.73 / 5.75 / 6.49 | **13.58 / 6.69 / 4.72 / 5.58** |
+| 48.8 (all) | 24.14 / 9.31 / 5.97 / 6.91 | 11.10 / 10.86 / 4.77 / 5.40 | **13.28 / 6.58 / 4.54 / 5.37** |
+
+(4.8 M, 30,000 steps; SIP ° / angular ° / positional cm / mesh cm.)
+
+- Fine-tuned DIP-IMU SIP per fourfold step of AMASS: −0.40°, −0.71°, −0.30°; mesh error −0.27, −0.35, −0.21 cm. Sixty-four
+  times the data is worth 1.4° SIP and 0.8 cm of mesh error; a twelve-fold larger model on the same 49 h was worth 0.8° and
+  0.2 cm (table of 22:02). Both axes still move; neither is exhausted at this size of data.
+
+Interim state of the running comparisons (not results): model types at step 16,000 — validation angular / SIP: direct
+transformer 3.80 / 7.76, in-network intermediates 3.91 / 7.86, transformer cascade 3.89 / 9.24, direct LSTM 5.51 / 8.30,
+LSTM cascade 6.22 / 13.68 and still rising (6.78 at 20,000). No-TotalCapture full mix with dataset tokens at step 14,000 of
+30,000: DIP 23.14, TotalCapture 12.49 (no-TotalCapture AMASS base, final: 24.36 / 12.28); its plain twin started on GPU 3.
+RoMo conversion 296 of 399 files.
