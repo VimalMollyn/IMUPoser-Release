@@ -596,3 +596,44 @@ runs end at 30,000 steps, so this is a progress view, not a result):
 Running otherwise: 4.8 M 90,000-step runs at steps 45,000 (AMASS + Nymeria), 55,000 (full mix), 10,000 (AMASS);
 no-TotalCapture AMASS + Nymeria at 6,000 and the token run at 8,000 of 30,000; fine-tune of the 12.2 h AMASS model; RoMo
 conversion 220 of 399 files.
+
+### Update 22:32 ET, 1 Dec — model types half-way: the LSTM cascade degrades as it trains; AMASS 12.2 h fine-tuned
+
+**DIP-IMU test after the DIP fine-tune, by amount of AMASS** (4.8 M; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| AMASS hours | DIP-IMU test, fine-tuned |
+|---|---|
+| 0.8 (1/64) | running (step 1,000 of 1,500: 14.68 / 7.03 / 5.26) |
+| 3.1 (1/16) | 14.29 / 6.84 / 5.04 / 5.93 / 7.8 |
+| 12.2 (1/4) | 13.58 / 6.69 / 4.72 / 5.58 / 7.6 |
+| 48.8 (all) | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+
+- After fine-tuning, each fourfold step of AMASS is worth 0.3–0.7° SIP and 0.2–0.35 cm of mesh error, shrinking as the data
+  grows (−0.71° from 3 to 12 h, −0.30° from 12 to 49 h). The 919 h mix's further −0.15° continues that flattening rather
+  than breaking it.
+
+**Model types, training loss against synthetic validation** (angular ° / SIP °; AMASS, 30,000-step runs in progress):
+
+| model | step 8,000 | step 12,000 | step 16,000 | training loss 8,000 → 16,000 |
+|---|---|---|---|---|
+| direct transformer (reference) | 4.44 / 8.86 | 4.05 / 8.18 | 3.80 / 7.76 | 0.0033 → 0.0021 |
+| + joint positions as second output | (step 10,000: 4.29) | | | |
+| in-network intermediates | 4.66 | 4.24 | | |
+| three-stage transformer cascade | 4.52 / 10.77 | 4.12 / 9.70 | | 0.0025 → (12,000) 0.0020 |
+| direct LSTM | 5.25 / 8.79 | 5.38 / 8.42 | (14,000: 5.41 / 8.41) | 0.0025 → (14,000) 0.0018 |
+| TransPose LSTM cascade | 5.19 / 10.24 | 5.42 / 11.72 | 6.22 / 13.68 | 0.0027 → 0.0019 |
+
+- **The LSTM cascade gets worse while its training loss keeps falling** (validation 5.19° → 6.22°, TotalCapture SIP
+  12.9° → 17.6° between steps 8,000 and 16,000). Its stages are trained on the true joint positions plus 2.5–4 cm of noise;
+  the better stage 3 fits that task, the more it trusts positions that stage 2 cannot deliver that precisely at test time.
+  This is a property of training a cascade on true intermediates, not of the pose problem; the checkpoint reported for it
+  will be its best validation step (about step 8,000).
+- The transformer cascade, trained the same way, has not turned over, but its validation SIP trails the direct transformer
+  by 1.5° at step 12,000.
+- The direct LSTM's validation angular error stopped improving at step 6,000 (5.2–5.4°) while the transformer's keeps
+  falling (3.80° at 16,000).
+- No variant with intermediate positions is ahead of the direct transformer at the same step. Finals and the fine-tuned
+  DIP-IMU numbers decide; expected from about 01:00 ET.
+
+Other runs: 90,000-step 4.8 M runs at 50,000 (AMASS + Nymeria), 55,000 (full mix), 15,000 (AMASS); no-TotalCapture AMASS +
+Nymeria at 8,000 and the token run at 10,000 of 30,000; RoMo conversion 256 of 399 files.
