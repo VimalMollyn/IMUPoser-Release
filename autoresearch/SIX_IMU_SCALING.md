@@ -811,3 +811,33 @@ without TotalCapture, about 1,910 h, with dataset tokens — and its fine-tune.
 
 Elsewhere: no-TotalCapture runs at step 26,000 of 30,000 — AMASS + Nymeria TotalCapture 12.41, full mix with tokens 12.28
 (AMASS-only final 12.28); plain full mix at 16,000: 14.63. RoMo caches 304 of 399 files.
+
+### Update 02:33 ET, 2 Dec — the data ladder with TotalCapture held out: with dataset tokens the 918 h mix no longer hurts, and helps a little zero-shot
+
+All 4.8 M, 30,000 steps, TotalCapture's own motions removed from AMASS, so TotalCapture is a clean test
+(SIP ° / angular ° / positional cm / mesh cm).
+
+| pretraining data | hours | AMASS validation ang | DIP-IMU zero-shot | **TotalCapture zero-shot** | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|---|
+| AMASS | 48.1 | 3.47 | 24.36 / 9.47 / 6.26 / 7.23 | **12.28 / 11.41 / 5.37 / 6.08** | 13.30 / 6.60 / 4.65 / 5.50 |
+| + Nymeria (plain) | 280.2 | 4.11 | 23.28 / 9.15 / 5.85 / 6.75 | **12.42 / 11.42 / 5.44 / 6.10** | 13.14 / 6.71 / 4.58 / 5.44 |
+| + Nymeria + BONES-SEED + Embody, **dataset tokens** | 917.9 | 4.42 | 23.13 / 9.09 / 5.69 / 6.59 | **12.31 / 11.31 / 5.30 / 5.94** | 13.35 / 6.73 / 4.67 / 5.50 |
+| the same 918 h, plain | 917.9 | running | (step 22,000: 22.66 / 9.53 / 6.17) | (step 22,000: **14.38 / 11.87 / 5.41**) | |
+| + RoMo, dataset tokens | 1,875.7 | started (GPU 1) | | | |
+
+- **Without tokens the 918 h mix costs about 2° SIP on TotalCapture; with them it costs nothing** (12.31 vs 12.28) and is
+  slightly ahead on the other three metrics (angular −0.10°, positional −0.07 cm, mesh −0.14 cm). The harm seen in the
+  first ladder was the sets' different labelling, not the data.
+- **Zero-shot on DIP-IMU the mix with tokens is better on every metric** (SIP −1.2°, angular −0.4°, positional −0.57 cm,
+  mesh −0.64 cm), while asking for AMASS's labelling, so this is not the convention drift of the plain mixes.
+- **After the DIP fine-tune the three are level** (13.30 / 13.14 / 13.35 SIP; mesh 5.50 / 5.44 / 5.50).
+- Reading for "does more data help", at this model size and schedule: nineteen times the data, labelled per set, gives a
+  small zero-shot gain on both real test sets and none after fine-tuning on DIP-IMU. The AMASS validation error rises
+  (3.47 → 4.42) because the same 4.8 M parameters and 30,000 steps now cover nineteen times the motion: the model is the
+  limit here, which is the case for testing data and model size together once the design is fixed.
+- Differences of 0.1–0.2° are being read without knowing what a second pretraining seed would give. Started on GPU 5:
+  `s6_d256x6_s2`, the reference transformer on full AMASS with seed 2, and its fine-tune.
+
+Other runs: fifth rung with RoMo started (1,876 h); 90,000-step runs at 75,000 (AMASS + Nymeria), 80,000 (full mix, plain),
+35,000 (AMASS). Model types still training: velocities / contacts (step 14,000, validation 4.00° vs 3.93° for the reference
+at that step), causal (16,000: 4.12° vs 3.80°), input noise (6,000), LSTM at lr 3e-4 (24,000: 4.72°), small LSTM (12,000).
