@@ -1061,3 +1061,39 @@ of the reference at 14,000 (validation 3.91 vs 3.93).
   (output layer alone, input bias alone) follow.
 
 Started by itself: `s6_d512x8_noTC_90k`, the AMASS-only arm of the 25 M pair (GPU 4).
+
+### Update 06:04 ET, 2 Dec — control final (step-55,000 AMASS checkpoint): 12.83; light adaptation table growing
+
+**DIP-IMU test after fine-tune, 4.8 M, long schedules** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| pretraining data | pretraining steps | AMASS validation ang | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| AMASS, 48.8 h | 30,000 | 3.49 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| AMASS, 48.8 h | 55,000 (snapshot) | 3.12 | 12.83 / 6.28 / 4.34 / 5.14 / 8.2 |
+| + Nymeria, 281 h | 90,000 | 3.40 | 12.89 / 6.35 / 4.39 / 5.18 / 7.5 |
+| 919 h mix | 90,000 | 3.84 | 12.54 / 6.36 / 4.33 / 5.16 / 7.6 |
+
+- Final numbers of the control: against AMASS at 55,000 steps the 919 h mix is 0.29° better in SIP and equal elsewhere
+  (angular +0.08°, positional −0.01 cm, mesh +0.02 cm). The AMASS run's last checkpoint (90,000 steps) will be fine-tuned
+  when it ends.
+- An observation that organises the fine-tuned numbers so far: for AMASS-only models the fine-tuned DIP-IMU SIP follows
+  the AMASS validation error whatever produced it — steps or size (validation 3.49 → 13.28; 3.18 → 13.05; 3.12 → 12.83;
+  3.04 → 12.74; 2.96 → 12.47). The mixes reach the same fine-tuned SIP at a clearly *worse* AMASS validation error
+  (3.84 → 12.54; 3.40 → 12.89; 4.83 → 13.11): what they lack in fit to AMASS they make up in breadth. A mix model that
+  also fitted well — more capacity, more steps — is the case that could show data paying properly; that is the 25 M
+  token mix at 90,000 steps now training (and why it was given GPU 2 to itself in this round).
+
+**Light adaptation to DIP-IMU** (no-TotalCapture models; SIP ° / angular ° / positional cm / mesh cm):
+
+| pretraining data | output layer + input bias (23,386 parameters) | output layer only (23,130) | full fine-tune |
+|---|---|---|---|
+| AMASS, 48 h | 15.28 / 7.23 / 5.56 / 6.33 | 15.44 / 7.24 / 5.66 / 6.40 | 13.30 / 6.60 / 4.65 / 5.50 |
+| + Nymeria, 280 h | 13.98 / 7.00 / 4.99 / 5.74 | 14.34 / 7.03 / 5.14 / 5.85 | 13.14 / 6.71 / 4.58 / 5.44 |
+| 918 h, plain | 14.13 / 7.12 / 5.08 / 5.82 | running | 13.09 / 6.69 / 4.58 / 5.44 |
+| 918 h, tokens | 14.01 / 7.13 / 5.09 / 5.89 | queued | 13.35 / 6.73 / 4.67 / 5.50 |
+
+- All three models with added data adapt to within 0.7–0.9° of their full fine-tune with 0.5 % of the parameters; the
+  AMASS-only model stays 2° away. The added sets, Nymeria first, make the features more usable on real sensors.
+
+Housekeeping: `s6_d256x6_noTC_ANBE_tok_90k` was moved from GPU 2 to GPU 1 (restarted, 1.5 h lost) so that the 25 M
+token mix has the RTX 2080 Ti to itself.
