@@ -1346,3 +1346,35 @@ apart, TotalCapture 0.03°). Its joint training has started.
 
 25 M pair at steps 25,000 (token mix: validation 4.37, DIP-IMU 23.11 / 9.08 / 5.67, TotalCapture 12.07 / 11.40 / 5.12) and
 20,000 (AMASS: 3.34, 24.43 / 9.69 / 6.22, 12.30 / 11.44 / 5.36) of 90,000.
+
+### Update 11:06 ET, 2 Dec — joint training: RoMo adds nothing; a plain long-trained model gains less from it than from the fine-tune; a memory fault fixed
+
+**Joint training with DIP-IMU train, more finals** (4.8 M; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| started from | DIP-IMU test (DIP vector) | TotalCapture (AMASS vector) | its standard fine-tune |
+|---|---|---|---|
+| 918 h, tokens, 30,000 steps | 12.79 / 6.45 / 4.32 / 5.14 / 7.3 | 12.35 / 11.31 / 5.33 / 5.98 / 12.9 | 13.35 / 6.73 / 4.67 / 5.50 |
+| 1,876 h with RoMo, tokens, 30,000 steps | 12.84 / 6.55 / 4.35 / 5.19 / 9.5 | 12.84 / 11.42 / 5.39 / 6.03 / 15.8 | 13.32 / 6.79 / 4.65 / 5.48 |
+| AMASS, plain, 30,000 steps | 13.33 / 6.40 / 4.48 / 5.30 / 7.6 | 12.32 / 11.43 / 5.34 / 6.06 / 13.3 | 13.30 / 6.60 / 4.65 / 5.50 |
+| AMASS, plain, 90,000 steps (TotalCapture inside) | 13.14 / 6.32 / 4.42 / 5.28 / 8.2 | 11.04 / 10.93 / 4.76 / 5.40 / 14.4 | 12.82 / 6.26 / 4.34 / 5.14 |
+
+- **RoMo adds nothing under joint training either** (12.84 vs 12.79 on DIP-IMU), costs 0.5° SIP on TotalCapture, and makes
+  the output less smooth on both (jitter 9.5 vs 7.3 and 15.8 vs 12.9). Third reading of the same kind (zero-shot,
+  fine-tune, joint): at this model size RoMo is not worth including.
+- **The long-trained plain AMASS model does better with the standard fine-tune (12.82) than with joint training
+  (13.14)**, the reverse of the 918 h token model (13.35 vs 12.79). This is the confound named in the last update,
+  seen from the AMASS side: a model that never had dataset vectors gets less out of 7,500 joint steps. The
+  from-scratch joint runs (`sj_*`, both started) are what will say whether data or the token mechanism makes the
+  difference.
+- Second seed of the 918 h token model in joint training, step 3,000 of 7,500: 13.05 / 6.59 / 4.32 (seed 1 at that step:
+  12.78 / 6.54 / 4.31) — SIP again differs by 0.27° between seeds while position is identical.
+
+**Fault and fix.** `jt_d256x6_ANBE_90k` died at its first step with out-of-memory: it started on GPU 3 in the minutes in
+which the other job there was in its final mesh evaluation, and that job's cached memory had swelled to 8.5 GB.
+Measured: after training, a 4.8 M job holds a 3.7 GB pool that the mesh evaluation does not reuse, so its reserved
+memory rises to 6.2 GB or more with only 2.6 GB in use. The trainer now releases the pool before the final evaluation
+and after every sequence of it (3.0 GB peak, identical numbers). The run was restarted. Jobs already running keep the
+old behaviour until they end.
+
+Other: 4.8 M token mix long run at step 30,000 of 90,000 (TotalCapture 12.08 / 11.25 / 5.23); 25 M pair at 25,000 (mix:
+12.07 / 11.40 / 5.12; AMASS: 12.37 / 11.51 / 5.34); AMASS + DIP-IMU from scratch at step 2,000 (DIP-IMU 15.75).

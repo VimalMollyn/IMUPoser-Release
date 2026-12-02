@@ -451,6 +451,8 @@ class Evaluator:
             r = self.seq(p, ori[:, 5], pose, mesh)
             for k in tot:
                 tot[k] += r[k]
+            if mesh and self.dev.type == "cuda":                  # the mesh pass allocates large blocks of many sizes; without this the cached
+                del p, r; torch.cuda.empty_cache()                # pool swells to whatever the card has free and starves the jobs sharing it
         n = max(tot["n"], 1)
         return {"sip": tot["sip"] / n, "ang": tot["ang"] / n, "pos_cm": 100 * tot["pos"] / n, "mesh_cm": 100 * tot["mesh"] / n if mesh else None,
                 "jitter": tot["jit"] / max(tot["njit"], 1) / 100, "frames": tot["n"]}
@@ -534,6 +536,9 @@ def train(a):
         opt.step()
         run = lv if step == 0 else 0.98 * run + 0.02 * lv
     torch.save({"state_dict": model.state_dict(), "cfg": cfg, "step": a.steps}, out / "last.pt")
+    del opt
+    if dev.type == "cuda":                                        # give the training pool back before the final (mesh) evaluation
+        torch.cuda.empty_cache()
     if a.pick == "best":                                          # fine-tuning on real data reports the last step: the synthetic validation set cannot choose there
         model.load_state_dict(torch.load(out / "best.pt", map_location="cpu")["state_dict"])
     model.eval()
