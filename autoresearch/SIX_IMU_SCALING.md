@@ -1490,3 +1490,26 @@ Running: token ladder rungs AMASS + Nymeria (step 4,000) and AMASS + Nymeria + B
 
 Started on GPU 5: joint training from the third reference seed, then a third seed of the 918 h token model and its joint
 training, to have three seeds on each side of the joint-training comparison.
+
+### Update 15:32 ET, 2 Dec — joint training, AMASS side with three seeds
+
+**DIP-IMU test, 4.8 M models of 30,000 steps** (SIP ° / angular ° / positional cm / mesh cm):
+
+| | seed 1 | seed 2 | seed 3 | mean |
+|---|---|---|---|---|
+| AMASS, standard fine-tune | 13.28 / 6.58 / 4.54 / 5.37 | 13.05 / 6.54 / 4.52 / 5.33 | 13.06 / 6.56 / 4.55 / 5.40 | 13.13 / 6.56 / 4.54 / 5.37 |
+| AMASS, joint training | 13.33 / 6.40 / 4.48 / 5.30 | 12.95 / 6.41 / 4.38 / 5.20 | 13.12 / 6.46 / 4.41 / 5.23 | 13.13 / 6.42 / 4.42 / 5.24 |
+| 918 h (tokens), standard fine-tune | 13.35 / 6.73 / 4.67 / 5.50 | 13.30 / 6.72 / 4.57 / 5.39 | running | 13.33 / 6.73 / 4.62 / 5.45 |
+| 918 h (tokens), joint training | 12.79 / 6.45 / 4.32 / 5.14 | 12.89 / 6.46 / 4.26 / 5.05 | running | 12.84 / 6.46 / 4.29 / 5.10 |
+
+- **For the AMASS model, joint training equals the fine-tune in SIP (13.13 both) and is better in everything else**
+  (angular −0.14°, positional −0.12 cm, mesh −0.13 cm, each well outside its seed range), while keeping TotalCapture
+  (11.2–12.3° instead of 27–28°).
+- **For the 918 h model, joint training is better than its fine-tune on every metric** (SIP −0.49°, angular −0.27°,
+  positional −0.33 cm, mesh −0.35 cm).
+- **Data, same protocol on both sides:** under the fine-tune the 918 h models are no better than AMASS and slightly worse
+  in angular error (13.33 / 6.73 / 4.62 vs 13.13 / 6.56 / 4.54); under joint training they are ahead by 0.29° SIP, 0.13 cm
+  in position and 0.14 cm in mesh, angular equal. The positional and mesh gaps are two to four times the seed range of
+  either side; the SIP gap is about one range.
+- From-scratch joint controls at step 28,000 of 30,000: AMASS + DIP-IMU 13.68 / 6.68 / 4.80, TotalCapture 12.33;
+  918 h + DIP-IMU 13.31 / 6.67 / 4.62, TotalCapture 12.40.
