@@ -1009,3 +1009,55 @@ that the data adds nothing.
 Other runs: noise 0.03 at step 28,000 (DIP-IMU 24.38, TotalCapture 11.06, jitter 6.9 / 10.7), noise 0.1 at 12,000 (jitter
 5.5 / 7.4); RoMo rung at 14,000 of 30,000 (TotalCapture 13.53; the four-set token run had 12.49 at that step); seed repeat
 of the reference at 14,000 (validation 3.91 vs 3.93).
+
+### Update 05:32 ET, 2 Dec — the control: most of the 12.54 is the longer schedule, not the data
+
+**DIP-IMU test after fine-tune, 4.8 M, long schedules** (SIP ° / angular ° / positional cm / mesh cm):
+
+| pretraining data | pretraining steps | DIP-IMU test, fine-tuned |
+|---|---|---|
+| AMASS, 48.8 h | 30,000 | 13.28 / 6.58 / 4.54 / 5.37 |
+| AMASS, 48.8 h | 55,000 (snapshot of the 90,000-step run; fine-tune at step 1,000 of 1,500) | **12.79 / 6.28 / 4.33 / —** |
+| + Nymeria, 281 h | 90,000 | 12.89 / 6.35 / 4.39 / 5.18 |
+| + Nymeria + BONES-SEED + Embody, 919 h | 90,000 | 12.54 / 6.36 / 4.33 / 5.16 |
+
+- **AMASS alone, trained longer, fine-tunes to about 12.8** — 0.5° better than at 30,000 steps — although its zero-shot
+  numbers had hardly moved (DIP-IMU 24.14 → 23.75, TotalCapture 11.10 → 11.03). My guess in the previous update that
+  steps alone would not give this was wrong. So of the 0.74° between "AMASS, 30,000 steps" and "919 h, 90,000 steps",
+  about 0.5° is schedule and about 0.25° is data (12.54 vs 12.79; angular 6.36 vs 6.28 the other way; positional equal).
+  The 281 h mix is not ahead of AMASS at all (12.89). The final control (AMASS at the full 90,000 steps) is still to
+  come and may close more of the gap.
+- **Consequence for everything measured at 30,000 steps:** those models were under-trained for the fine-tuned metric
+  even on AMASS alone, and zero-shot scores did not show it. Comparisons at equal steps (model types, the equal-step
+  ladder) keep their order as far as is known, but the absolute numbers, and possibly the size curve (a larger model
+  learns faster per step), have to be re-read at long schedules. The 25 M pair now training at 90,000 steps does that.
+- Standing answer on data, restated with this control: with a long schedule, nineteen times the data is worth about
+  0.25° SIP after fine-tuning at 4.8 M (one run each), and nothing on angular or positional error.
+
+**Input noise 0.03 — final** (`a6_tf_noise0.03`; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| | DIP-IMU zero-shot | TotalCapture zero-shot | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| clean inputs (reference) | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 | 13.28 / 6.58 / 4.54 / 5.37 / 8.0 |
+| noise 0.03 | 24.36 / 9.54 / 6.24 / 7.23 / 6.9 | 11.09 / 10.88 / 4.82 / 5.47 / 10.7 | 13.28 / 6.66 / 4.63 / 5.49 / 6.9 |
+
+- Same SIP on both test sets and after fine-tuning; jitter −21 % on TotalCapture and −14 to −19 % on DIP-IMU; a small
+  cost in position (DIP-IMU mesh +0.32 cm zero-shot, +0.12 cm fine-tuned; TotalCapture +0.07 cm). A modest, cheap gain in
+  smoothness, not a free one. Noise 0.1 at step 18,000: TotalCapture jitter 7.1 (the LSTMs' level) at SIP 11.55.
+
+**Light adaptation to DIP-IMU: output layer + input bias only** (23,386 of 4.8 M parameters; no-TotalCapture models):
+
+| pretraining data | zero-shot | light adaptation | full fine-tune |
+|---|---|---|---|
+| AMASS, 48 h | 24.36 / 9.47 / 6.26 / 7.23 | 15.28 / 7.23 / 5.56 / 6.33 | 13.30 / 6.60 / 4.65 / 5.50 |
+| + Nymeria, 280 h | 23.28 / 9.15 / 5.85 / 6.75 | 13.98 / 7.00 / 4.99 / 5.74 | 13.14 / 6.71 / 4.58 / 5.44 |
+| 918 h, plain | 22.42 / 9.35 / 6.05 / 6.99 | 14.13 / 7.12 / 5.08 / 5.82 | 13.09 / 6.69 / 4.58 / 5.44 |
+| 918 h, tokens | 23.13 / 9.09 / 5.69 / 6.59 | running (step 500: 14.23 / 7.19 / 5.22) | 13.35 / 6.73 / 4.67 / 5.50 |
+
+- When only 23 thousand parameters may move, the models pretrained on more data adapt much better than the AMASS-only
+  model (13.98–14.13 against 15.28 SIP; mesh 5.74–5.82 against 6.33 cm). The full fine-tune then closes that gap. So
+  the mixes do carry something AMASS alone lacks — features that transfer to DIP-IMU's real sensors and labels with
+  little adjustment — and the heavy fine-tune can also learn it from DIP-IMU train itself. The eight remaining runs
+  (output layer alone, input bias alone) follow.
+
+Started by itself: `s6_d512x8_noTC_90k`, the AMASS-only arm of the 25 M pair (GPU 4).
