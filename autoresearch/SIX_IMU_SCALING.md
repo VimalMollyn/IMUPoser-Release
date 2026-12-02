@@ -1270,3 +1270,21 @@ the AMASS vector. SIP ° / angular ° / positional cm / mesh cm / jitter.
 **Started / queued, same joint recipe:** from the AMASS + Nymeria model (GPU 1, running); from the 90,000-step AMASS run,
 the 90,000-step 919 h run and the RoMo-rung model (GPU 3, after the AMASS run's fine-tune). The long-schedule pair under
 joint training is the next reading on data.
+
+### Update 09:32 ET, 2 Dec — AMASS alone at 90,000 steps: zero-shot final
+
+| 4.8 M, AMASS 48.8 h | AMASS validation ang / SIP | DIP-IMU zero-shot | TotalCapture zero-shot |
+|---|---|---|---|
+| 30,000 steps | 3.49 / 7.34 | 24.14 / 9.31 / 5.97 / 6.91 / 8.6 | 11.10 / 10.86 / 4.77 / 5.40 / 13.6 |
+| 90,000 steps (`s6_d256x6_90k`, best step 85,000) | 2.95 / 6.65 | 23.88 / 9.28 / 6.02 / 7.01 / 8.8 | 11.03 / 10.93 / 4.79 / 5.43 / 15.0 |
+
+- Three times the steps lowers the synthetic validation error by 0.54° and leaves both real test sets where they were
+  zero-shot (DIP-IMU −0.26° SIP, mesh +0.10 cm; TotalCapture −0.07°, +0.03 cm) — yet, as the step-55,000 snapshot showed,
+  the fine-tuned number improves by about 0.45°. The model keeps getting better at what the synthetic data can teach;
+  zero-shot on real sensors that is invisible behind the convention offset (DIP-IMU) and the synthetic-to-real gap.
+- Its fine-tune (the final control for the 12.54 of the 919 h mix) is running on GPU 3; the two joint-training chains
+  start there when it ends.
+
+Interim: joint training from the AMASS + Nymeria model at step 1,500 of 7,500: DIP-IMU 13.41 / 6.75 / 4.47, TotalCapture
+12.69. 25 M pair at steps 20,000 (token mix: validation 4.61, DIP-IMU 23.02, TotalCapture 12.29) and 15,000 (AMASS:
+3.55, 24.35, 12.37) of 90,000. Second seed of the 918 h token mix at step 26,000 of 30,000 (TotalCapture 12.43).
