@@ -1843,3 +1843,30 @@ to put a point between 4.8 M and 25 M on the size-by-data curve.
   against 12.35), while TotalCapture stays at its unadapted level (25 M: 11.5).
 
 57 M AMASS arm (`s6_d768x8_noTC_90k`) started on GPU 4; the 57 M mix starts on GPU 2 when the 25 M mix's joint run ends.
+
+### Update 02:03 ET, 3 Dec — best model of the study so far: 25 M, 918 h with tokens, 90,000 steps, joint training
+
+**One model for both test sets** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | DIP-IMU test | TotalCapture |
+|---|---|---|
+| **25 M, 918 h tokens, joint training** (`jt_d512x8_noTC_ANBE_tok_90k`) | **12.34 / 6.12 / 4.05 / 4.82 / 5.5** | **11.68 / 11.25 / 5.02 / 5.68 / 9.4** (never seen) |
+| the same model, standard fine-tune | 12.35 / 6.20 / 4.24 / 5.02 / 5.5 | 25.76 / 14.77 / 6.44 / 7.23 |
+| 25 M, AMASS, standard fine-tune | 12.35 / 6.08 / 4.17 / 4.97 / 7.0 | 25.70 / 14.55 / 6.64 / 7.44 |
+| 25 M, AMASS, joint training | 13.09 / 6.19 / 4.27 / 5.12 / 7.0 | 12.53 / 11.57 / 5.39 / 6.10 |
+| 4.8 M, 918 h tokens, joint training | 12.53 / 6.20 / 4.13 / 4.93 / 7.0 | 12.00 / 11.20 / 5.11 / 5.75 |
+
+- The 25 M token model with joint training equals the best fine-tuned model in SIP on DIP-IMU test (12.34 against 12.35)
+  with the lowest positional and mesh error of any model so far (4.05 cm, 4.82 cm), is the smoothest transformer
+  (jitter 5.5 on DIP-IMU, 9.4 on TotalCapture), and stays at 11.68° on TotalCapture, which it never saw — where every
+  fine-tuned model is at about 26°. Against the 25 M AMASS model that is also usable on both sets (joint training:
+  13.09 / 12.53) it is 0.75° better on DIP-IMU and 0.85° on TotalCapture.
+- 4.8 M → 25 M with the same recipe: DIP-IMU 12.53 → 12.34, TotalCapture 12.00 → 11.68, mesh 4.93 → 4.82 and 5.75 → 5.68.
+
+**Longer joint phase for the 4.8 M token model** (20,000 steps): 12.54 / 6.20 / 4.17 / 4.98, TotalCapture 11.94 — the same as
+with 7,500 steps (12.53 / 6.20 / 4.13 / 4.93; 12.00). For token-pretrained models the short phase is enough. With 20,000
+joint steps on both sides the 4.8 M comparison reads AMASS 12.94 / 6.23 / 4.41 / 5.27 against 918 h 12.54 / 6.20 / 4.17 /
+4.98: −0.40° SIP, −0.24 cm position, −0.29 cm mesh.
+
+57 M pair: both arms training (GPUs 2 and 4), not yet at their first evaluation after more than an hour — over 1 s a
+step, so more than a day each. 10.7 M pair: the mix is at step 5,000; its AMASS arm started on GPU 1.
