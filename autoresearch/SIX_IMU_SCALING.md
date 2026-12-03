@@ -1870,3 +1870,16 @@ joint steps on both sides the 4.8 M comparison reads AMASS 12.94 / 6.23 / 4.41 /
 
 57 M pair: both arms training (GPUs 2 and 4), not yet at their first evaluation after more than an hour — over 1 s a
 step, so more than a day each. 10.7 M pair: the mix is at step 5,000; its AMASS arm started on GPU 1.
+
+### Update 02:33 ET, 3 Dec — 57 M pace; longer joint phase for the plain 919 h model
+
+- **57 M pair:** the AMASS arm took 6,286 s for its first 5,000 steps (1.26 s a step), so each arm needs about 31 hours:
+  the AMASS arm until about 08:00 ET on 4 December, the mix about 90 minutes later, then fine-tune and joint training.
+  First evaluation of the AMASS arm (step 5,000): validation 4.40, DIP-IMU 24.11, TotalCapture 13.07.
+- **Plain 919 h model (TotalCapture's motions inside), 20,000 joint steps:** DIP-IMU 12.67 / 6.24 / 4.19 / 5.01 (7,500 steps:
+  12.83 / 6.33 / 4.17 / 5.01). As for the plain AMASS model (13.14 → 12.94), the longer joint phase is worth 0.15–0.2° SIP
+  to a model that had no dataset vectors before; it changes nothing for a token-pretrained one (12.53 → 12.54).
+- Started on GPU 5: second seed of the 4.8 M AMASS control without TotalCapture at 90,000 steps (with fine-tune and
+  joint training), to pair with the second seed of the 4.8 M mix.
+- Interim: 4.8 M AMASS control at step 60,000 (TotalCapture 12.65); second seed of the 4.8 M mix at 30,000 (12.25);
+  RoMo long run at 25,000 (12.54; the four-set mix had 12.35 at that step); 10.7 M mix at 5,000.
