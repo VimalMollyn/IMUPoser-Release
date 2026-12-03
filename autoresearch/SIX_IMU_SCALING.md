@@ -1630,3 +1630,20 @@ Started on GPU 3: a second seed of the 4.8 M token mix at 90,000 steps (with fin
 TotalCapture comparison against AMASS is the cleanest data result at this size and rests on one run. State: first seed
 at step 85,000 of 90,000 (TotalCapture 11.97 / 11.21 / 5.11), its AMASS control at 20,000; 25 M pair at 70,000 (token mix:
 11.73 / 11.25 / 5.02) and 75,000 (AMASS: 12.51 / 11.58 / 5.42); 0.8 M pair at 50,000 (AMASS 12.76, mix 12.81).
+
+### Update 20:32 ET, 2 Dec — third seed of the 918 h token model (before adaptation)
+
+| 918 h, tokens, 4.8 M, 30,000 steps | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| AMASS validation angular ° | 4.42 | 4.45 | 4.40 |
+| DIP-IMU, not adapted (SIP ° / angular ° / positional cm / mesh cm) | 23.13 / 9.09 / 5.69 / 6.59 | 22.74 / 9.02 / 5.68 / 6.63 | 23.01 / 9.06 / 5.68 / 6.62 |
+| TotalCapture, not adapted | 12.31 / 11.31 / 5.30 / 5.94 | 12.28 / 11.28 / 5.32 / 5.97 | 12.32 / 11.33 / 5.31 / 5.95 |
+
+- The 918 h token model is very steady across seeds: TotalCapture within 0.04° SIP and 0.03 cm, DIP-IMU within 0.39° SIP
+  and 0.04 cm mesh. Against the no-TotalCapture AMASS model (12.28 / 11.41 / 5.37 / 6.08; 24.36 / 9.47 / 6.26 / 7.23) that
+  confirms: level in TotalCapture SIP, 0.1° better in angular error and 0.13 cm in mesh error there, and clearly better
+  on DIP-IMU before adaptation (mesh −0.6 cm). Its joint training has started (GPU 5).
+
+Running: 20,000-step joint phase from the AMASS 90,000-step model at step 5,000 (DIP-IMU 13.09 / 6.32 / 4.43; the
+7,500-step phase ended at 13.14 / 6.32 / 4.42); 25 M pair at 70,000 and 75,000 of 90,000; 4.8 M long token run at 85,000
+with its AMASS control at 25,000 and its second seed just started; 0.8 M pair at 50,000–55,000.
