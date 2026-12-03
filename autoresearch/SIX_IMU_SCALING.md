@@ -1737,3 +1737,26 @@ Started on GPU 1: the same 20,000-step joint phase for this model, to match the 
 4.41 / 5.27 (7,500 joint steps: 13.14 / 6.32 / 4.42 / 5.28; standard fine-tune: 12.82 / 6.26 / 4.34 / 5.14). A longer joint
 phase is worth 0.2° SIP for this model and brings joint training to within 0.12° of its fine-tune. The matching run for
 the 918 h token model is at step 2,500 with 12.50 / 6.28 / 4.15.
+
+### Update 23:32 ET, 2 Dec — 25 M AMASS model, 90,000 steps, fine-tuned: 12.35
+
+**DIP-IMU test after the standard fine-tune, AMASS only** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | pretraining steps | DIP-IMU test, fine-tuned |
+|---|---|---|
+| 4.8 M | 30,000 (three seeds) | 13.13 / 6.56 / 4.54 / 5.37 |
+| 4.8 M | 90,000 | 12.82 / 6.26 / 4.34 / 5.14 / 8.2 |
+| 25 M | 30,000 | 12.74 / 6.39 / 4.48 / 5.29 / 7.2 |
+| 57 M | 30,000 | 12.47 / 6.29 / 4.35 / 5.18 / 6.8 |
+| 25 M (`ft_d512x8_noTC_90k`) | 90,000 | **12.35 / 6.08 / 4.17 / 4.97 / 7.0** |
+
+- Size and schedule add up on AMASS alone: 25 M at 90,000 steps is 0.39° better than 25 M at 30,000 and 0.47° better
+  than 4.8 M at 90,000, and is the best fine-tuned DIP-IMU number so far (angular 6.08°, mesh 4.97 cm). The model is the
+  one without TotalCapture's motions; on TotalCapture it is at 12.54° before adaptation and 25.7° after the fine-tune.
+- For comparison, the best 4.8 M model (918 h, tokens, 90,000 steps, joint training): 12.53 / 6.20 / 4.13 / 4.93, with
+  TotalCapture at 12.00°.
+- Its joint training is at step 1,500 of 7,500 (13.37 / 6.32 / 4.31; TotalCapture 12.61). The 25 M token mix is at its
+  last evaluation before the end (step 85,000: TotalCapture 11.77); its fine-tune and joint training follow.
+
+0.8 M pair: AMASS finished training (last step: validation 3.44, TotalCapture 12.71, final evaluation running); the mix
+is at step 85,000 (4.25; 12.89).
