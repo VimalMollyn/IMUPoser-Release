@@ -1961,3 +1961,27 @@ between (and RoMo, running: 12.20 at step 60,000) say which sets carry that gain
 
 Other runs: RoMo long run at step 85,000 of 90,000 (TotalCapture 11.87 / 11.14 / 5.08, jitter 16.8); 10.7 M pair at 40,000
 (mix: 11.77) and 35,000 (AMASS: 12.32); 57 M pair at 25,000 (mix: 11.70) and 30,000 (AMASS: 12.25); Nymeria rung at 20,000 (12.73).
+
+### Update 13:32 ET, 3 Dec — RoMo at the long schedule: no longer harmful, still no gain, clearly less smooth
+
+**4.8 M, tokens, TotalCapture held out, 90,000 steps, not adapted** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| training data | hours | AMASS validation ang | DIP-IMU | TotalCapture (never seen) |
+|---|---|---|---|---|
+| AMASS | 48 | 2.96 | 24.23 / 9.45 / 6.18 / 7.16 / 8.9 | 12.69 / 11.57 / 5.46 / 6.18 / 15.3 |
+| + Nymeria + BONES-SEED + Embody, seed 1 | 918 | 3.70 | 23.02 / 8.85 / 5.53 / 6.35 / 8.1 | 11.95 / 11.20 / 5.11 / 5.74 / 12.6 |
+| the same, seed 2 | 918 | 3.70 | 22.47 / 8.75 / 5.41 / 6.22 / 8.5 | 11.86 / 11.18 / 5.06 / 5.71 / 13.2 |
+| + RoMo (`s6_d256x6_noTC_ANBER_tok_90k`) | 1,876 | 3.75 | 22.57 / 8.89 / 5.45 / 6.36 / 11.2 | 11.88 / 11.15 / 5.06 / 5.68 / 16.8 |
+
+- At 30,000 steps RoMo made the model worse (TotalCapture 12.75 against 12.30). At 90,000 steps that harm is gone: the
+  five-set model sits inside the two seeds of the four-set model on every accuracy number (TotalCapture 11.88 vs
+  11.86–11.95; mesh 5.68 vs 5.71–5.74; DIP-IMU 22.57 vs 22.47–23.02). So the earlier harm was under-training on twice
+  the data, as suspected — and **958 more hours of video-estimated motion still add nothing in accuracy** at this
+  model size.
+- **It does make the output less smooth**: jitter 16.8 against 12.6–13.2 on TotalCapture and 11.2 against 8.1–8.5 on
+  DIP-IMU, even though AMASS's labelling is asked for. RoMo's own motion is jittery (video estimates), and that leaks
+  through the shared weights. Verdict at 4.8 M: leave RoMo out. Whether a larger model can use it is open.
+- Its fine-tune is at step 500 of 1,500 (12.70 / 6.49 / 4.27); joint training follows.
+
+Second seed of the four-set mix in joint training at step 4,500 of 7,500: DIP-IMU 12.55 / 6.22 / 4.12, TotalCapture 11.89
+(seed 1 final: 12.53 / 6.20 / 4.13; 12.00).
