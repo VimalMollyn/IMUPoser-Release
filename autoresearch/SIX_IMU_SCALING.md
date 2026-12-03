@@ -1647,3 +1647,22 @@ at step 85,000 of 90,000 (TotalCapture 11.97 / 11.21 / 5.11), its AMASS control 
 Running: 20,000-step joint phase from the AMASS 90,000-step model at step 5,000 (DIP-IMU 13.09 / 6.32 / 4.43; the
 7,500-step phase ended at 13.14 / 6.32 / 4.42); 25 M pair at 70,000 and 75,000 of 90,000; 4.8 M long token run at 85,000
 with its AMASS control at 25,000 and its second seed just started; 0.8 M pair at 50,000–55,000.
+
+### Update 21:02 ET, 2 Dec — 4.8 M token mix at 90,000 steps: 11.95 on never-seen TotalCapture
+
+**918 h with tokens, TotalCapture held out, 4.8 M** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| run | AMASS validation ang | DIP-IMU, not adapted | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| AMASS, 30,000 steps | 3.47 | 24.36 / 9.47 / 6.26 / 7.23 | 12.28 / 11.41 / 5.37 / 6.08 | 13.30 / 6.60 / 4.65 / 5.50 |
+| AMASS, 90,000 steps (control) | at step 25,000: 3.59 | 23.96 / 9.40 / 6.14 / — | 12.44 / 11.56 / 5.38 / — | pending |
+| 918 h tokens, 30,000 steps (three seeds) | 4.42 | 22.96 / 9.06 / 5.68 / 6.61 | 12.30 / 11.31 / 5.31 / 5.95 | 13.33 / 6.73 / 4.62 / 5.45 |
+| 918 h tokens, 90,000 steps | 3.70 | 23.02 / 8.85 / 5.53 / 6.35 | **11.95 / 11.20 / 5.11 / 5.74 / 12.6** | 12.77 / 6.42 / 4.40 / 5.21 |
+
+- With a long schedule the 918 h token mix reaches **11.95° SIP and 5.74 cm mesh error on TotalCapture, whose motions it
+  never saw** — 0.35° and 0.21 cm better than the same mix at 30,000 steps, and 0.33° / 0.34 cm better than AMASS alone at
+  30,000 steps. The honest comparison is AMASS alone at 90,000 steps, which is running (step 25,000: 12.44); in the
+  with-TotalCapture runs AMASS did not move with steps before adaptation (11.10 → 11.03), so a gap of about 0.3–0.5° is
+  the expectation, to be confirmed. A second seed of the mix has started.
+- Fine-tuned on DIP-IMU it is at 12.77 — level with AMASS at the same schedule (12.82, with-TotalCapture model), as under
+  the fine-tune before. Its joint training has started.
