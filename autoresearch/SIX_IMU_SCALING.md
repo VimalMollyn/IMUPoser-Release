@@ -1713,3 +1713,27 @@ fine-tune and joint training). RoMo's verdict so far comes from 30,000 steps, wh
 - For this model joint training beats its own fine-tune on every metric (SIP −0.24°, position −0.27 cm, mesh −0.28 cm).
 
 Started on GPU 1: the same 20,000-step joint phase for this model, to match the AMASS one.
+
+### Update 23:02 ET, 2 Dec — 25 M AMASS arm finished: a larger, longer-trained AMASS model is no better on held-out TotalCapture
+
+**AMASS without TotalCapture's motions, before adaptation** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | steps | AMASS validation ang | DIP-IMU | TotalCapture (never seen) |
+|---|---|---|---|---|
+| 4.8 M | 30,000 | 3.47 | 24.36 / 9.47 / 6.26 / 7.23 / 8.6 | 12.28 / 11.41 / 5.37 / 6.08 / 13.8 |
+| 4.8 M | 90,000 (at step 40,000) | 3.28 | 24.47 / 9.54 / 6.24 / — | 12.48 / 11.50 / 5.38 / — |
+| 25 M (`s6_d512x8_noTC_90k`) | 90,000 | 2.71 | 24.32 / 9.49 / 6.28 / 7.29 / 7.6 | **12.54 / 11.59 / 5.44 / 6.15 / 12.9** |
+
+- Five times the parameters and three times the steps take the AMASS validation error from 3.47° to 2.71° and leave
+  both real test sets where they were — TotalCapture is, if anything, 0.26° worse (12.54 vs 12.28). **On AMASS alone, a
+  better fit to the synthetic data does not transfer to never-seen real recordings before adaptation.** (The earlier
+  size curve's TotalCapture gains, 11.10 → 10.59, were with TotalCapture's motions in training: memory.)
+- The 918 h token mix at 25 M is at step 85,000 of 90,000 with TotalCapture 11.77 / 11.27 / 5.02 — about 0.8° and 0.4 cm
+  ahead of this finished AMASS arm; its last seven evaluations are all between 11.58 and 11.81. Final within the hour.
+- The 25 M AMASS model's fine-tune is at step 500 of 1,500: DIP-IMU 12.43 / 6.11 / 4.15 (25 M AMASS at 30,000 steps with
+  TotalCapture's motions, fine-tuned: 12.74 / 6.39 / 4.48).
+
+**Longer joint phase, AMASS 4.8 M model of 90,000 steps** (`jt20k_d256x6_90k`, 20,000 joint steps): DIP-IMU 12.94 / 6.23 /
+4.41 / 5.27 (7,500 joint steps: 13.14 / 6.32 / 4.42 / 5.28; standard fine-tune: 12.82 / 6.26 / 4.34 / 5.14). A longer joint
+phase is worth 0.2° SIP for this model and brings joint training to within 0.12° of its fine-tune. The matching run for
+the 918 h token model is at step 2,500 with 12.50 / 6.28 / 4.15.
