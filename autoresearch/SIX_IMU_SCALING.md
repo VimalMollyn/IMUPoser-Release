@@ -2003,3 +2003,25 @@ Second seed of the four-set mix in joint training at step 4,500 of 7,500: DIP-IM
 
 Started on GPU 3: `s6_d256x6_noTC_ANB_tok_90k` (AMASS + Nymeria + BONES-SEED, tokens, 90,000 steps, then fine-tune and
 joint training) — the last missing rung of the long-schedule ladder. The Nymeria rung is at step 30,000 (TotalCapture 12.40).
+
+### Update 15:33 ET, 3 Dec — RoMo under joint training at the long schedule; online version of the best recipe started
+
+**4.8 M, 90,000 steps, joint training** (DIP-IMU test, then TotalCapture; SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| pretraining | DIP-IMU test | TotalCapture |
+|---|---|---|
+| 918 h tokens, seed 1 | 12.53 / 6.20 / 4.13 / 4.93 / 7.0 | 12.00 / 11.20 / 5.11 / 5.75 / 12.4 |
+| 918 h tokens, seed 2 | 12.45 / 6.17 / 4.08 / 4.85 / 7.6 | 12.09 / 11.23 / 5.09 / 5.72 / 12.9 |
+| 1,876 h with RoMo, tokens | 12.56 / 6.38 / 4.16 / 5.00 / 9.3 | 12.13 / 11.22 / 5.06 / 5.70 / 15.5 |
+
+- RoMo, final reading at 4.8 M under every protocol at the long schedule: not adapted — level (TotalCapture 11.88 vs
+  11.86–11.95); fine-tuned — level (12.72 vs 12.71–12.77); joint training — level in SIP (12.56 vs 12.45–12.53),
+  0.2° worse in angular error and 0.05–0.1 cm in position and mesh; less smooth everywhere. No gain from 958 more hours.
+
+**Started on GPU 5:** `s6_d256x6_noTC_ANBE_tok_causal_90k` — the best 4.8 M recipe (918 h, tokens, 90,000 steps, then
+fine-tune and joint training) without look-ahead. Every strong number so far is offline (up to 2 s of future); the
+published TransPose and PIP numbers are online. The causal AMASS-only model at 30,000 steps cost 1.0° against its
+offline twin; this run gives the online number of the recipe that works.
+
+Note: the 57 M mix read 13.67 on TotalCapture at step 35,000 after 11.66 at 30,000 — the same mid-schedule swings as the
+25 M mix (which ended at 11.74). Nothing to read from single checkpoints of the mixes before the schedule ends.
