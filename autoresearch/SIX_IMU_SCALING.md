@@ -1985,3 +1985,21 @@ Other runs: RoMo long run at step 85,000 of 90,000 (TotalCapture 11.87 / 11.14 /
 
 Second seed of the four-set mix in joint training at step 4,500 of 7,500: DIP-IMU 12.55 / 6.22 / 4.12, TotalCapture 11.89
 (seed 1 final: 12.53 / 6.20 / 4.13; 12.00).
+
+### Update 14:03 ET, 3 Dec — joint training of the second 4.8 M mix seed; RoMo model fine-tuned
+
+**4.8 M, 90,000 steps, DIP-IMU test after adaptation** (SIP ° / angular ° / positional cm / mesh cm; TotalCapture SIP after joint training):
+
+| pretraining | standard fine-tune | joint training | TotalCapture after joint |
+|---|---|---|---|
+| AMASS, 48 h | 12.64 / 6.27 / 4.40 / 5.25 | 13.06 / 6.32 / 4.38 / 5.23 | 12.75 |
+| 918 h tokens, seed 1 | 12.77 / 6.42 / 4.40 / 5.21 | 12.53 / 6.20 / 4.13 / 4.93 | 12.00 |
+| 918 h tokens, seed 2 | 12.71 / 6.38 / 4.35 / 5.16 | 12.45 / 6.17 / 4.08 / 4.85 | 12.09 |
+| 1,876 h with RoMo, tokens | 12.72 / 6.44 / 4.32 / 5.14 | step 1,500 of 7,500: 12.75 / 6.52 / 4.26 | (12.28) |
+
+- The best 4.8 M recipe repeats across seeds: 12.53 and 12.45 SIP, 4.13 and 4.08 cm, 4.93 and 4.85 cm mesh on DIP-IMU
+  test, with TotalCapture at 12.00 and 12.09.
+- RoMo after the standard fine-tune: level with the four-set mix (12.72 against 12.71–12.77), as before adaptation.
+
+Started on GPU 3: `s6_d256x6_noTC_ANB_tok_90k` (AMASS + Nymeria + BONES-SEED, tokens, 90,000 steps, then fine-tune and
+joint training) — the last missing rung of the long-schedule ladder. The Nymeria rung is at step 30,000 (TotalCapture 12.40).
