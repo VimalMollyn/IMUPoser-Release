@@ -1583,3 +1583,27 @@ column after adaptation: so far 13.13 (AMASS, three seeds), 12.84 (918 h, two se
 Running: 25 M pair at step 60,000 of 90,000 (TotalCapture: token mix 11.60 / 11.15 / 4.97, below 11.9 for four
 evaluations; AMASS 12.46 / 11.56 / 5.39, within 12.4–12.5 for seven); 4.8 M long token run at 75,000 (12.04 / 11.21 / 5.15)
 and its AMASS control at 10,000; 0.8 M pair at 20,000; third seed of the 918 h token model at 14,000 of 30,000.
+
+### Update 19:33 ET, 2 Dec — joint training of the 421 h rung
+
+**Data ladder with tokens, DIP-IMU test after joint training** (4.8 M, 30,000 steps + 7,500 joint steps;
+SIP ° / angular ° / positional cm / mesh cm / jitter; TotalCapture with the AMASS vector):
+
+| pretraining data | hours | DIP-IMU test | TotalCapture |
+|---|---|---|---|
+| AMASS (plain; three seeds, mean) | 48 | 13.13 / 6.42 / 4.42 / 5.24 | 12.32 (the no-TotalCapture seed) |
+| + Nymeria (tokens) | 280 | running (step 6,000 of 7,500: 12.99 / 6.53 / 4.38) | (12.54) |
+| + BONES-SEED (tokens) | 421 | 13.05 / 6.45 / 4.35 / 5.17 / 7.2 | 12.24 / 11.32 / 5.36 / 6.03 |
+| + Embody (tokens; two seeds, mean) | 918 | 12.84 / 6.46 / 4.29 / 5.10 | 12.41 / 11.31 / 5.34 / 5.99 |
+| + RoMo (tokens) | 1,876 | 12.84 / 6.55 / 4.35 / 5.19 / 9.5 | 12.84 / 11.42 / 5.39 / 6.03 |
+
+- Position and mesh error fall step by step to 918 h (4.42 → 4.35 → 4.29 cm; 5.24 → 5.17 → 5.10 cm) and SIP from 13.13
+  to 12.84; each single step is within the seed range, the ends are not (in position and mesh). RoMo adds nothing.
+
+Started on GPU 5: a 20,000-step joint phase for the 90,000-step pair (plain AMASS and plain 919 h). Their DIP-IMU numbers
+were still falling at the end of the 7,500 joint steps (AMASS 13.39 → 13.20 → 13.14; 919 h 13.29 → 12.86 → 12.83), so
+the joint numbers of models that had no tokens in pretraining may be short of where they settle.
+
+Running: 25 M pair at 65,000 (token mix: TotalCapture 11.61 / 11.27 / 4.98) and 70,000 (AMASS: 12.53 / 11.57 / 5.42) of
+90,000; 4.8 M long token run at 80,000 and its AMASS control at 20,000; 0.8 M pair at 35,000–40,000; third 918 h token
+seed at 24,000 of 30,000.
