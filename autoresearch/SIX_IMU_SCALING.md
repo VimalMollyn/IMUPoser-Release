@@ -2025,3 +2025,24 @@ offline twin; this run gives the online number of the recipe that works.
 
 Note: the 57 M mix read 13.67 on TotalCapture at step 35,000 after 11.66 at 30,000 — the same mid-schedule swings as the
 25 M mix (which ended at 11.74). Nothing to read from single checkpoints of the mixes before the schedule ends.
+
+### Update 18:02 ET, 3 Dec — 4.8 M at 90,000 steps with two seeds on both sides
+
+TotalCapture held out; SIP ° / angular ° / positional cm / mesh cm.
+
+| | AMASS, seed 1 | AMASS, seed 2 | 918 h tokens, seed 1 | 918 h tokens, seed 2 | difference of means |
+|---|---|---|---|---|---|
+| TotalCapture, not adapted | 12.69 / 11.57 / 5.46 / 6.18 | 12.57 / 11.59 / 5.48 / 6.23 | 11.95 / 11.20 / 5.11 / 5.74 | 11.86 / 11.18 / 5.06 / 5.71 | **−0.72 / −0.39 / −0.38 / −0.48** |
+| DIP-IMU, not adapted | 24.23 / 9.45 / 6.18 / 7.16 | 24.30 / 9.44 / 6.15 / 7.12 | 23.02 / 8.85 / 5.53 / 6.35 | 22.47 / 8.75 / 5.41 / 6.22 | −1.52 / −0.65 / −0.70 / −0.86 |
+| DIP-IMU test, standard fine-tune | 12.64 / 6.27 / 4.40 / 5.25 | 12.53 / 6.29 / 4.31 / 5.15 | 12.77 / 6.42 / 4.40 / 5.21 | 12.71 / 6.38 / 4.35 / 5.16 | +0.15 / +0.12 / +0.02 / −0.01 |
+| DIP-IMU test, joint training | 13.06 / 6.32 / 4.38 / 5.23 | running | 12.53 / 6.20 / 4.13 / 4.93 | 12.45 / 6.17 / 4.08 / 4.85 | (seed 1 of AMASS only: −0.57 / −0.14 / −0.27 / −0.34) |
+
+- **Held-out TotalCapture, two seeds a side: the 918 h model is 0.72° SIP and 0.48 cm mesh better**, and the seeds within
+  each side are 0.09–0.12° apart. This is the firmest data result of the study at 4.8 M.
+- **Standard fine-tune, two seeds a side: AMASS is, if anything, slightly ahead** on DIP-IMU test (0.15° SIP, 0.12°
+  angular; position and mesh equal). Small, but the same sign in both seeds: the fine-tune not only erases the mix's
+  advantage, the AMASS-only model adapts a little better to DIP-IMU's labelling when everything is rewritten.
+- Joint training of the second AMASS seed has started; it completes the fourth row.
+
+57 M pace, measured over the last evaluations: AMASS arm 1.75 h per 5,000 steps (step 45,000; done about 08:00 ET on
+4 December), mix arm 2.03 h per 5,000 (step 40,000: validation 3.89, TotalCapture 11.48; done about 14:00 on 4 December).
