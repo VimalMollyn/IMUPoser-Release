@@ -1,0 +1,380 @@
+"""Results page of the 6-IMU scaling study: static HTML with inline SVG charts and a few lines of plain JavaScript (hover
+tooltips); no libraries, no build step.
+
+  bash "scripts/3. Evaluation/six_report_refresh.sh"    dumps the runs on fig3 into autoresearch/six_runs.json and rebuilds
+                                                        autoresearch/six_imu_report.html (this script alone: rebuild only)
+
+Numbers are read from six_runs.json by run name, so the page follows the runs; the prose around them is written here."""
+import datetime, html, json, math
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+D = json.loads((REPO / "autoresearch/six_runs.json").read_text()); R = D["runs"]
+esc = html.escape
+
+
+# ------------------------------------------------------------------ data access
+def fin(run, s="dip"):
+    f = R.get(run, {}).get("final")
+    return f.get(s) if f else None
+
+
+def val(run, s="dip", k="sip"):
+    d = fin(run, s)
+    return None if not d or d.get(k) is None else float(d[k])
+
+
+def mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / len(xs) if xs else None
+
+
+def mval(runs, s="dip", k="sip"): return mean([val(r, s, k) for r in runs])
+def f2(x, nd=2): return "–" if x is None else f"{x:.{nd}f}"
+
+
+def quad(runs, s="dip", keys=("sip", "ang", "pos_cm", "mesh_cm")):
+    runs = [runs] if isinstance(runs, str) else runs
+    return " / ".join(f2(mval(runs, s, k)) for k in keys)
+
+
+def last(run):
+    """(step, total, val ang, dip sip, tc sip) of a run's latest evaluation."""
+    e = R.get(run)
+    if not e or not e["log"]:
+        return None
+    s = e["log"][-1]
+    return s[0], e["steps"], s[1], s[2], s[3]
+
+
+def done(run): return fin(run) is not None
+
+
+# ------------------------------------------------------------------ svg
+def nice_ticks(lo, hi, target=5):
+    span = hi - lo; raw = span / target; mag = 10 ** math.floor(math.log10(raw))
+    step = min((1, 2, 2.5, 5, 10), key=lambda m: abs(m * mag - raw)) * mag
+    t = math.ceil(lo / step - 1e-9) * step; out = []
+    while t <= hi + 1e-9:
+        out.append(round(t, 6)); t += step
+    return out
+
+
+def chart_xy(series, xlabel, ylabel, xticks, w=600, h=340, logx=True, ymin=None, ymax=None, band=None, right=118):
+    """series: [{name, slot (1-3), pts: [(x, y, tip, open?)], dash?}]; xticks: [(x, label)]; band: (y0, y1, label)."""
+    Lm, Tm, Bm = 66, 14, 44
+    xs = [p[0] for s in series for p in s["pts"]] + [t[0] for t in xticks]; ys = [p[1] for s in series for p in s["pts"]]
+    if band:
+        ys += [band[0], band[1]]
+    tx = (lambda v: math.log10(v)) if logx else (lambda v: v)
+    x0, x1 = tx(min(xs)), tx(max(xs)); pad = (x1 - x0) * 0.05 or 1; x0 -= pad; x1 += pad
+    lo = min(ys) if ymin is None else ymin; hi = max(ys) if ymax is None else ymax
+    if ymin is None or ymax is None:
+        p = (hi - lo) * 0.12 or 0.5; lo = lo - p if ymin is None else lo; hi = hi + p if ymax is None else hi
+    X = lambda v: Lm + (tx(v) - x0) / (x1 - x0) * (w - Lm - right); Y = lambda v: Tm + (hi - v) / (hi - lo) * (h - Tm - Bm)
+    g = [f"<svg viewBox='0 0 {w} {h}' class='chart' role='img' aria-label='{esc(ylabel)} against {esc(xlabel)}'>"]
+    for t in nice_ticks(lo, hi):
+        g.append(f"<line x1='{Lm}' x2='{w - right}' y1='{Y(t):.1f}' y2='{Y(t):.1f}' class='grid'/><text x='{Lm - 6}' y='{Y(t) + 4:.1f}' class='tick' text-anchor='end'>{t:g}</text>")
+    for xv, lab in xticks:
+        g.append(f"<text x='{X(xv):.1f}' y='{h - Bm + 16}' class='tick' text-anchor='middle'>{esc(lab)}</text>")
+    if band:
+        g.append(f"<rect x='{Lm}' width='{w - right - Lm}' y='{Y(band[1]):.1f}' height='{Y(band[0]) - Y(band[1]):.1f}' class='band'/>"
+                 f"<text x='{Lm + 6}' y='{Y(band[1]) - 5:.1f}' class='note'>{esc(band[2])}</text>")
+    g.append(f"<text x='{(Lm + w - right) / 2:.0f}' y='{h - 8}' class='axis' text-anchor='middle'>{esc(xlabel)}</text>")
+    g.append(f"<text x='15' y='{(Tm + h - Bm) / 2:.0f}' class='axis' text-anchor='middle' transform='rotate(-90 15 {(Tm + h - Bm) / 2:.0f})'>{esc(ylabel)}</text>")
+    ends = []
+    for s in series:
+        pts = sorted(s["pts"], key=lambda p: p[0]); c = f"var(--s{s['slot']})"
+        solid = [p for p in pts if not (len(p) > 3 and p[3])]
+        if len(solid) > 1:
+            g.append(f"<polyline fill='none' stroke='{c}' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in solid) + "'/>")
+        if len(solid) and len(solid) < len(pts):                  # runs still training: joined with a thin line
+            g.append(f"<polyline fill='none' stroke='{c}' stroke-width='1' opacity='.55' points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in pts) + "'/>")
+        for p in pts:
+            op = len(p) > 3 and p[3]
+            g.append(f"<circle cx='{X(p[0]):.1f}' cy='{Y(p[1]):.1f}' r='4.5' fill='{'var(--panel)' if op else c}' stroke='{c if op else 'var(--panel)'}' stroke-width='2' class='pt' tabindex='0' data-tip='{esc(p[2], quote=True)}'/>")
+        ends.append([Y(pts[-1][1]), s["name"], X(pts[-1][0])])
+    ends.sort()
+    for i in range(1, len(ends)):                                 # keep the end labels apart
+        if ends[i][0] - ends[i - 1][0] < 14:
+            ends[i][0] = ends[i - 1][0] + 14
+    for y, name, xe in ends:
+        g.append(f"<text x='{xe + 9:.1f}' y='{y + 4:.1f}' class='endlab'>{esc(name)}</text>")
+    g.append("</svg>")
+    leg = "" if len(series) < 2 else "<div class='legend'>" + "".join(f"<span class='leg'><i style='background:var(--s{s['slot']})'></i>{esc(s['name'])}</span>" for s in series) + "</div>"
+    return "<div class='chartwrap'>" + "".join(g) + "</div>" + leg
+
+
+def chart_dots(rows, xlabel, band=None, lo=None, hi=None, w=720):
+    """rows: [(label, value, tip, strong?)] one dot per row on a shared scale; band: (x0, x1, label)."""
+    Lm, Rm, Tm, rowh = 322, 58, 26, 26; h = Tm + rowh * len(rows) + 42
+    vs = [r[1] for r in rows] + ([band[0], band[1]] if band else [])
+    lo = min(vs) - 0.2 if lo is None else lo; hi = max(vs) + 0.2 if hi is None else hi
+    X = lambda v: Lm + (v - lo) / (hi - lo) * (w - Lm - Rm)
+    g = [f"<svg viewBox='0 0 {w} {h}' class='chart' role='img' aria-label='{esc(xlabel)} by model'>"]
+    if band:
+        g.append(f"<rect x='{X(band[0]):.1f}' width='{X(band[1]) - X(band[0]):.1f}' y='{Tm - 6}' height='{rowh * len(rows) + 6}' class='band'/><text x='{X(band[0]):.1f}' y='{Tm - 11}' class='note'>{esc(band[2])}</text>")
+    for t in nice_ticks(lo, hi, 6):
+        g.append(f"<line x1='{X(t):.1f}' x2='{X(t):.1f}' y1='{Tm - 6}' y2='{Tm + rowh * len(rows)}' class='grid'/><text x='{X(t):.1f}' y='{Tm + rowh * len(rows) + 15}' class='tick' text-anchor='middle'>{t:g}</text>")
+    for i, r in enumerate(rows):
+        y = Tm + rowh * i + rowh / 2
+        g.append(f"<text x='{Lm - 12}' y='{y + 4:.1f}' class='rowlab{' strong' if len(r) > 3 and r[3] else ''}' text-anchor='end'>{esc(r[0])}</text>"
+                 f"<line x1='{Lm}' x2='{X(r[1]):.1f}' y1='{y:.1f}' y2='{y:.1f}' class='stem'/>"
+                 f"<circle cx='{X(r[1]):.1f}' cy='{y:.1f}' r='5' fill='var(--s1)' stroke='var(--panel)' stroke-width='2' class='pt' tabindex='0' data-tip='{esc(r[2], quote=True)}'/>"
+                 f"<text x='{X(r[1]) + 10:.1f}' y='{y + 4:.1f}' class='vallab'>{r[1]:.2f}</text>")
+    g.append(f"<text x='{(Lm + w - Rm) / 2:.0f}' y='{h - 6}' class='axis' text-anchor='middle'>{esc(xlabel)}</text></svg>")
+    return "<div class='chartwrap'>" + "".join(g) + "</div>"
+
+
+def table(head, rows, num=(), cls=""):
+    th = "".join(f"<th{' class=num' if i in num else ''}>{h}</th>" for i, h in enumerate(head))
+    nw = lambda c: f"<span class='nw'>{c}</span>" if isinstance(c, str) and " / " in c and "<span" not in c else c
+    tb = "".join("<tr>" + "".join(f"<td{' class=num' if i in num else ''}>{nw(c)}</td>" for i, c in enumerate(r)) + "</tr>" for r in rows)
+    return f"<div class='tablewrap'><table class='{cls}'><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table></div>"
+
+
+def chip(kind, text): return f"<span class='chip {kind}'>{esc(text)}</span>"
+
+
+# ------------------------------------------------------------------ page
+def build():
+    now = datetime.datetime.now().strftime("%-d %B %Y, %H:%M ET")
+    REF = ["ft_d256x6", "ft_d256x6_pre2", "ft_d256x6_pre3"]; ref = [val(r) for r in REF]; ref_mean = mean(ref)
+    JT_A = ["jt_d256x6_noTC", "jt_d256x6_s2", "jt_d256x6_s3"]; JT_M = ["jt_d256x6_noTC_ANBE_tok", "jt_d256x6_noTC_ANBE_tok_s2", "jt_d256x6_noTC_ANBE_tok_s3"]
+    FT_M = ["ft_d256x6_noTC_ANBE_tok", "ft_d256x6_noTC_ANBE_tok_s2"]; JT_M = [r for r in JT_M if done(r)]
+    P = []; A = P.append
+
+    # ---------------- head
+    A("""<title>Six-IMU Scaling Study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: measured prose column, full-width panels for charts and tables; same tokens as the 3-IMU results page */
+:root{--bg:#f6f4ef;--fg:#1d1c19;--muted:#6a665c;--line:#dcd7cc;--panel:#fffdf8;--accent:#1f5f7a;--ok:#2f9e7a;--warn:#b9741f;--bad:#c4453c;--grid:#e6e1d6;--band:#e9e3d3;
+--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;
+--display:"Source Serif 4",Georgia,"Times New Roman",serif;--body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171715;--fg:#ece8df;--muted:#a39e92;--line:#34322d;--panel:#1f1e1b;--accent:#7cc2dc;--ok:#5bc69e;--warn:#e8a85a;--bad:#e36a60;--grid:#2c2a26;--band:#2d2b26;--s1:#3987e5;--s2:#d95926;--s3:#199e70;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171715;--fg:#ece8df;--muted:#a39e92;--line:#34322d;--panel:#1f1e1b;--accent:#7cc2dc;--ok:#5bc69e;--warn:#e8a85a;--bad:#e36a60;--grid:#2c2a26;--band:#2d2b26;--s1:#3987e5;--s2:#d95926;--s3:#199e70;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0 0 .35em} h1{font-size:2rem;font-weight:700;line-height:1.2} h2{font-size:1.35rem;margin-top:2.4em} h3{font-size:1.05rem;margin-top:1.5em}
+p{max-width:76ch;margin:.6em 0} .muted{color:var(--muted)} .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.headline{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);padding:16px 20px;margin:18px 0 8px} .headline .big{font-family:var(--display);font-size:1.3rem;font-weight:700;margin:0 0 6px;max-width:none}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin:10px 0} th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top} th{font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .nw{white-space:nowrap;font-variant-numeric:tabular-nums} .tablewrap{overflow-x:auto} .mono{font-family:var(--mono);font-size:.82rem}
+.chip{display:inline-block;font-size:.7rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)} .chip.run{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)} .chip.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)} .chip.wait{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
+.chartwrap{overflow-x:auto} .chart{width:100%;min-width:500px;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.chart .grid{stroke:var(--grid);stroke-width:1} .chart .tick{fill:var(--muted);font-size:11px;font-family:var(--mono)} .chart .axis{fill:var(--fg);font-size:12px;font-family:var(--body)}
+.chart .endlab{fill:var(--fg);font-size:11.5px;font-family:var(--body)} .chart .rowlab{fill:var(--fg);font-size:12.5px;font-family:var(--body)} .chart .rowlab.strong{font-weight:600}
+.chart .vallab{fill:var(--muted);font-size:11px;font-family:var(--mono)} .chart .note{fill:var(--muted);font-size:10.5px;font-family:var(--body)} .chart .band{fill:var(--band)} .chart .stem{stroke:var(--grid);stroke-width:1}
+.chart .pt{cursor:default;outline:none} .chart .pt:hover,.chart .pt:focus-visible{stroke:var(--fg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;margin:8px 0 0} .leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start} .grid2>div{min-width:0}
+h4{font-family:var(--body);font-size:.92rem;font-weight:600;margin:1.3em 0 .5em} .grid2 h4{margin-top:.2em}
+ul{padding-left:1.2em;max-width:76ch} li{margin:.3em 0} code{font-family:var(--mono);font-size:.86em}
+details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:500} summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12px;line-height:1.35;padding:6px 9px;border-radius:4px;max-width:260px;white-space:pre-line}
+</style>
+<div class="wrap">""")
+    A(f"<div class='eyebrow'>Six IMUs · forearms, lower legs, head, pelvis · 60 Hz · TransPose / PIP / DIP setting · generated {now}</div>")
+    A("<h1>What moves full-body pose accuracy from six IMUs: model size, training length or data?</h1>")
+    A("<p>Every model is trained on synthetic IMU signals computed from motion capture and scored on two sets recorded with real sensors: "
+      "<b>DIP-IMU test</b> (subjects 9 and 10), after the model has been adapted on DIP-IMU's training subjects, and <b>TotalCapture</b>, with no adaptation. "
+      "Scores are SIP error (hips and shoulders, degrees), mean joint position error and mesh error (cm); lower is better. "
+      "All models here see up to two seconds of future; the published TransPose and PIP numbers are for online use, so they are not directly comparable.</p>")
+
+    best_ft = val("ft_d768x8"); jm = mval(JT_M); ja = mval(JT_A)
+    A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
+<p class="big">Model size and training length move accuracy most. Nineteen times more data is worth about 0.3° and 0.15–0.25 cm, and only shows when adapting to DIP-IMU does not overwrite the model.</p>
+<ul>
+<li><b>Model size:</b> on AMASS alone, fine-tuned DIP-IMU SIP falls from {f2(val('ft_d128x4'))}° at 0.8 M parameters to {f2(best_ft)}° at 57 M, and is still falling.</li>
+<li><b>Training length:</b> three times the steps takes the 4.8 M model from {f2(ref_mean)}° to {f2(val('ft_d256x6_90k'))}°, although its scores before adaptation hardly change.</li>
+<li><b>More data sources (48 h → 918 h):</b> no gain under the standard fine-tune; {f2(ja - jm)}° SIP and {f2(mval(JT_A, 'dip', 'pos_cm') - mval(JT_M, 'dip', 'pos_cm'))} cm under joint training (seed means). RoMo, a further 958 h, adds nothing.</li>
+<li><b>Model type:</b> a transformer that maps IMU to pose directly is the design to scale. TransPose's intermediate positions, PIP's velocities and contacts, cascades and LSTMs do not help.</li>
+<li><b>Two training choices matter for mixed data:</b> a learned vector per dataset removes a 2° penalty on TotalCapture, and training jointly with DIP-IMU train keeps one model usable on both test sets.</li>
+</ul></div>""")
+
+    # ---------------- levers table
+    A("<h2>Each lever and what it is worth</h2>")
+    A("<p>Effects on DIP-IMU test SIP after adaptation unless noted. Three training seeds of the same 4.8 M model differ by "
+      f"{f2(max(ref) - min(ref))}° in SIP and by 0.03–0.07 in angular, positional and mesh error, so a single-run SIP difference under about 0.25° is not a finding.</p>")
+    lev = [
+        ("Model size, 0.8 M → 57 M", f"{f2(val('ft_d128x4'))}° → {f2(best_ft)}°", chip("ok", "large"), "AMASS only, 30,000 steps; not yet flat"),
+        ("Amount of AMASS, 0.8 h → 49 h", f"{f2(val('ft_d256x6_f0.015625'))}° → {f2(val('ft_d256x6'))}°", chip("ok", "large"), "each fourfold step is worth less: −0.40°, −0.71°, −0.30°"),
+        ("No look-ahead (online)", f"{f2(ref_mean)}° → {f2(val('ft_a6_tf_causal'))}°", chip("bad", "costs 1°"), "what the two seconds of future are worth"),
+        ("Training length, 30,000 → 90,000 steps", f"{f2(ref_mean)}° → {f2(val('ft_d256x6_90k'))}°", chip("ok", "clear"), "AMASS only, 4.8 M; invisible before adaptation"),
+        ("Dataset tokens on mixed data", f"TotalCapture {f2(val('s6_d256x6_noTC_ANBE', 'tc'))}° → {f2(val('s6_d256x6_noTC_ANBE_tok', 'tc'))}°", chip("ok", "large"), "918 h mix; the sets label the same motion differently"),
+        ("Joint training instead of fine-tuning", f"TotalCapture {f2(val('ft_d256x6_noTC_ANBE_tok', 'tc'), 1)}° → {f2(val('jt_d256x6_noTC_ANBE_tok', 'tc'), 1)}°", chip("ok", "large"), "the fine-tuned model is unusable on anything but DIP-IMU"),
+        ("More data sources, 48 h → 918 h", f"fine-tune {f2(ref_mean)}° → {f2(mval(FT_M))}°; joint {f2(ja)}° → {f2(jm)}°", chip("run", "small"), "about one seed spread in SIP; clearer in position (−0.13 to −0.25 cm)"),
+        ("Adding RoMo (video-estimated, 958 h)", f"joint {f2(jm)}° → {f2(val('jt_d256x6_noTC_ANBER_tok'))}°", chip("wait", "none"), "worse before adaptation and less smooth"),
+        ("Intermediate joint positions (three ways)", f"{f2(val('ft_a6_tf_e2e'))}° / {f2(val('ft_a6_tf_auxpos'))}° / {f2(val('ft_a6_tf_casc'))}°", chip("wait", "none"), f"reference {f2(ref_mean)}°; separate stages are worse"),
+        ("Velocities and contacts as targets", f"{f2(val('ft_a6_tf_auxposvel'))}°", chip("wait", "none"), "still needed to output global translation"),
+        ("LSTM instead of transformer", f"{f2(val('ft_a6_lstm_h344'))}° at 4.8 M", chip("bad", "worse"), "and gains only 0.2° from six times the parameters"),
+    ]
+    A(table(["lever", "effect", "size", "note"], [list(r) for r in lev]))
+
+    # ---------------- model size
+    A("<h2>Model size</h2>")
+    A("<p>AMASS only (49 h at 60 Hz), 30,000 steps, then the standard fine-tune on DIP-IMU train. The transformer improves at every step up in size. "
+      "A bidirectional LSTM is the better model below one million parameters and then stops: six times the parameters buy it 0.2°.</p>")
+    tf = [("ft_d128x4", 0.81), ("ft_d256x6", 4.78), ("ft_d384x6", 10.7), ("ft_d512x8", 25.3), ("ft_d768x8", 56.8)]
+    ls = [("ft_a6_lstm_h142", 0.85), ("ft_a6_lstm_h344", 4.83)]
+    tip = lambda r, m: f"{m} M parameters\nSIP {f2(val(r))}°, angular {f2(val(r, 'dip', 'ang'))}°\nposition {f2(val(r, 'dip', 'pos_cm'))} cm, mesh {f2(val(r, 'dip', 'mesh_cm'))} cm"
+    A(chart_xy([{"name": "transformer", "slot": 1, "pts": [(m, val(r), tip(r, m)) for r, m in tf]},
+                {"name": "LSTM", "slot": 2, "pts": [(m, val(r), tip(r, m)) for r, m in ls]}],
+               "parameters, millions (log scale)", "DIP-IMU test SIP after fine-tune, °", [(1, "1"), (5, "5"), (10, "10"), (25, "25"), (57, "57")]))
+    rows = [[n, f"{m} M", quad(r.replace("ft_", "s6_") if r.startswith("ft_d") else r.replace("ft_", ""), "dip"), quad(r.replace("ft_", "s6_") if r.startswith("ft_d") else r.replace("ft_", ""), "tc"), f"<b>{quad(r)}</b>"]
+            for n, (r, m) in zip(["transformer d128 × 4", "transformer d256 × 6", "transformer d384 × 6", "transformer d512 × 8", "transformer d768 × 8", "LSTM, hidden 142", "LSTM, hidden 344"], tf + ls)]
+    A("<details><summary>Table: SIP ° / angular ° / position cm / mesh cm</summary>" + table(["model", "parameters", "DIP-IMU before adaptation", "TotalCapture", "DIP-IMU test, fine-tuned"], rows, num=(1,)) +
+      "<p class='muted'>TotalCapture's own motions are part of AMASS in these runs, so the TotalCapture column here is partly a memory test (12.28° without them, 11.10° with them at 4.8 M). The data comparisons below hold them out.</p></details>")
+
+    # ---------------- training length and AMASS amount
+    A("<h2>Training length and the amount of AMASS</h2>")
+    A("<div class='grid2'><div><h4>Hours of AMASS, 4.8 M model</h4>")
+    fr = [("ft_d256x6_f0.015625", 0.8), ("ft_d256x6_f0.0625", 3.1), ("ft_d256x6_f0.25", 12.2), ("ft_d256x6", 48.8)]
+    A(chart_xy([{"name": "", "slot": 1, "pts": [(h, val(r), f"{h} h of AMASS\nSIP {f2(val(r))}°, mesh {f2(val(r, 'dip', 'mesh_cm'))} cm") for r, h in fr]}],
+               "hours of AMASS (log scale)", "DIP-IMU test SIP after fine-tune, °", [(0.8, "0.8"), (3.1, "3.1"), (12.2, "12.2"), (48.8, "48.8")], w=520, right=22))
+    A("<p>Sixty-four times the data is worth 1.4° SIP and 0.8 cm of mesh error, with each fourfold step worth less than the one before.</p></div>")
+    A("<div><h4>Steps, 4.8 M model: fine-tuned DIP-IMU test</h4>")
+    A(table(["training data", "30,000 steps", "90,000 steps"], [
+        ["AMASS, 49 h", f"{f2(ref_mean)}° (three seeds)", f"{f2(val('ft_d256x6_90k'))}°"],
+        ["+ Nymeria, 281 h", f"{f2(val('ft_d256x6_AN'))}°", f"{f2(val('ft_d256x6_AN_90k'))}°"],
+        ["+ BONES-SEED + Embody, 919 h", f"{f2(mean([val('ft_d256x6_ANBE'), val('ft_d256x6_ANBE_s2'), val('ft_d256x6_ANBE_s3')]))}°", f"{f2(val('ft_d256x6_ANBE_90k'))}°"]], num=(1, 2)))
+    A(f"<p>At 30,000 steps every model was under-trained for this metric, including AMASS alone, and scores before adaptation did not show it "
+      f"(AMASS: {f2(val('s6_d256x6'))}° → {f2(val('s6_d256x6_90k'))}° on DIP-IMU, {f2(val('s6_d256x6', 'tc'))}° → {f2(val('s6_d256x6_90k', 'tc'))}° on TotalCapture). "
+      "With the long schedule on both sides, the 919 h mix is 0.28° ahead of AMASS under the fine-tune: one seed spread.</p></div></div>")
+
+    # ---------------- data ladder
+    A("<h2>Adding data sources</h2>")
+    A("<p>The ladder you asked for: AMASS, then Nymeria, BONES-SEED, Embody 3D and RoMo. 4.8 M transformer, 30,000 steps, one learned vector per dataset, "
+      "TotalCapture's motions removed from AMASS so that TotalCapture is a clean test. Before adaptation both test sets are asked with the AMASS vector.</p>")
+    lad = [("AMASS", 48, "s6_d256x6_noTC", REF, JT_A), ("+ Nymeria", 280, "s6_d256x6_noTC_AN_tok", ["ft_d256x6_noTC_AN"], ["jt_d256x6_noTC_AN_tok"]),
+           ("+ BONES-SEED", 421, "s6_d256x6_noTC_ANB_tok", [], ["jt_d256x6_noTC_ANB_tok"]),
+           ("+ Embody 3D", 918, ["s6_d256x6_noTC_ANBE_tok", "s6_d256x6_noTC_ANBE_tok_s2"], FT_M, JT_M),
+           ("+ RoMo", 1876, "s6_d256x6_noTC_ANBER_tok", ["ft_d256x6_noTC_ANBER_tok"], ["jt_d256x6_noTC_ANBER_tok"])]
+    def pt(runs, h, name, s="dip", k="sip"):
+        runs = [runs] if isinstance(runs, str) else runs; ok = [r for r in runs if done(r)]
+        if ok:
+            return (h, mval(ok, s, k), f"{name}, {h} h\n{quad(ok, s)}" + (f"\nmean of {len(ok)} seeds" if len(ok) > 1 else ""))
+        l = last(runs[0]) if runs else None
+        return None if not l or l[3] is None else (h, l[3] if s == "dip" else l[4], f"{name}, {h} h\nstill training: step {l[0]:,} of {l[1]:,}", True)
+    ser_ft = [p for p in (pt(f, h, n) for n, h, _, f, _ in lad if f) if p]; ser_jt = [p for p in (pt(j, h, n) for n, h, _, _, j in lad) if p]
+    xt = [(48, "48"), (280, "280"), (421, "421"), (918, "918"), (1876, "1,876")]
+    A("<div class='grid2'><div><h4>DIP-IMU test after adaptation</h4>")
+    A(chart_xy([{"name": "fine-tune", "slot": 2, "pts": ser_ft}, {"name": "joint training", "slot": 1, "pts": ser_jt}],
+               "hours of training data (log scale)", "DIP-IMU test SIP, °", xt, w=540, right=96, band=(min(ref), max(ref), "seed range of the AMASS model, fine-tuned")))
+    A("<p>Under the standard fine-tune the line is flat or rising. Under joint training it falls to 918 h and stops. "
+      "A from-scratch control with tokens on both sides from the first step gives the same gap (0.37° and 0.19 cm), so it is the data and not the token mechanism.</p></div>")
+    A("<div><h4>TotalCapture before adaptation (never seen in training)</h4>")
+    tok = [p for p in (pt(z, h, n, "tc") for n, h, z, _, _ in lad) if p]
+    plain = [p for p in (pt(z, h, n, "tc") for n, h, z in [("AMASS", 48, "s6_d256x6_noTC"), ("+ Nymeria", 280, "s6_d256x6_noTC_AN"), ("+ BONES-SEED + Embody 3D", 918, "s6_d256x6_noTC_ANBE")]) if p]
+    A(chart_xy([{"name": "with tokens", "slot": 1, "pts": tok}, {"name": "without", "slot": 2, "pts": plain}],
+               "hours of training data (log scale)", "TotalCapture SIP, °", xt, w=540, right=96))
+    A("<p>With tokens, TotalCapture is flat from 48 h to 918 h at this model size and schedule, and worse with RoMo. "
+      "Without them the 918 h mix costs 2°: the sets label the same motion differently, and a plain model has to average them.</p></div></div>")
+    rows = []
+    for n, h, z, f, j in lad:
+        zs = [z] if isinstance(z, str) else z; jd = [r for r in j if done(r)]
+        rows.append([n, f"{h:,}", f2(mval(zs, "val", "ang")), quad(zs, "dip"), quad(zs, "tc"), quad(f) if f else "–",
+                     (f"<b>{quad(jd)}</b>" if jd else chip("run", "training")), (f2(mval([r for r in jd if "noTC" in r], "tc")) if jd else "–")])
+    A(table(["training data", "hours", "validation °", "DIP-IMU, not adapted", "TotalCapture, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint training", "TotalCapture after joint, SIP °"], rows, num=(1, 2, 7)))
+    A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; validation is the angular error on held-out AMASS. AMASS and the 918 h rows are seed means (three and two seeds) where more than one run exists; the AMASS fine-tune column uses the models that include TotalCapture's motions, which changes DIP-IMU by 0.02°. "
+      "The validation error on AMASS rises along the ladder because the same 4.8 M parameters and 30,000 steps have to cover more motion; that is the argument for testing data together with model size (below).</p>")
+
+    A("<h3>The same question under every protocol</h3>")
+    A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
+    d = lambda a, b, k="sip": f2(mval(b, "dip", k) - mval(a, "dip", k))
+    sg = lambda s: s if s.startswith("-") or s == "–" else "+" + s
+    rows = [["standard fine-tune, 30,000 steps (seed means)", sg(d(REF, FT_M)), sg(d(REF, FT_M, "pos_cm")), sg(d(REF, FT_M, "mesh_cm")), chip("wait", "no gain")],
+            ["standard fine-tune, 90,000 steps", sg(d(["ft_d256x6_90k"], ["ft_d256x6_ANBE_90k"])), sg(d(["ft_d256x6_90k"], ["ft_d256x6_ANBE_90k"], "pos_cm")), sg(d(["ft_d256x6_90k"], ["ft_d256x6_ANBE_90k"], "mesh_cm")), chip("wait", "one seed spread")],
+            ["joint training after 30,000 steps (seed means)", sg(d(JT_A, JT_M)), sg(d(JT_A, JT_M, "pos_cm")), sg(d(JT_A, JT_M, "mesh_cm")), chip("ok", "small gain")],
+            ["joint training after 90,000 steps", sg(d(["jt_d256x6_90k"], ["jt_d256x6_ANBE_90k"])), sg(d(["jt_d256x6_90k"], ["jt_d256x6_ANBE_90k"], "pos_cm")), sg(d(["jt_d256x6_90k"], ["jt_d256x6_ANBE_90k"], "mesh_cm")), chip("ok", "small gain")],
+            ["joint training from scratch, 30,000 steps", sg(d(["sj_d256x6_noTC"], ["sj_d256x6_noTC_ANBE"])), sg(d(["sj_d256x6_noTC"], ["sj_d256x6_noTC_ANBE"], "pos_cm")), sg(d(["sj_d256x6_noTC"], ["sj_d256x6_noTC_ANBE"], "mesh_cm")), chip("ok", "small gain")],
+            ["only the output layer and input bias adapted", sg(d(["la_bo_noTC"], ["la_bo_noTC_ANBE_tok"])), sg(d(["la_bo_noTC"], ["la_bo_noTC_ANBE_tok"], "pos_cm")), sg(d(["la_bo_noTC"], ["la_bo_noTC_ANBE_tok"], "mesh_cm")), chip("ok", "large")]]
+    A(table(["how the model is adapted to DIP-IMU", "SIP °", "position cm", "mesh cm", "reading"], rows, num=(1, 2, 3)))
+    A("<p>The pattern is consistent: the lighter the adaptation, the more the broader pretraining shows. The standard fine-tune rewrites all 4.8 M parameters on 1.1 h of data and erases it.</p>")
+
+    # ---------------- 25 M pair
+    A("<h2>In progress: the same comparison at 25 M parameters</h2>")
+    a25, m25 = "s6_d512x8_noTC_90k", "s6_d512x8_noTC_ANBE_tok_90k"; la, lm = last(a25), last(m25)
+    A(f"<p>At 4.8 M the model is the limit: adding data raises its error on AMASS itself. The pair below gives the data a larger model and a long schedule "
+      f"(25 M, 90,000 steps, tokens, TotalCapture held out). AMASS alone is at step {la[0]:,} and the 918 h mix at step {lm[0]:,} of 90,000. "
+      "Single checkpoints of the mix swing by up to 1° on TotalCapture mid-schedule, so the reading waits for both to finish; each then gets the fine-tune and joint training.</p>")
+    cur = lambda r, n: [(s[0] / 1000, s[3], f"{n}\nstep {s[0]:,}: TotalCapture SIP {s[3]:.2f}°\nAMASS validation {s[1]:.2f}°") for s in R[r]["log"] if s[0] >= 5000 and s[3] is not None]
+    A(chart_xy([{"name": "AMASS, 48 h", "slot": 2, "pts": cur(a25, "25 M, AMASS alone")}, {"name": "918 h, tokens", "slot": 1, "pts": cur(m25, "25 M, 918 h with tokens")}],
+               "training step, thousands", "TotalCapture SIP before adaptation, °", [(t, str(t)) for t in (10, 30, 50, 70, 90)], logx=False, w=720, h=320, right=110))
+    small = [("0.8 M", "s6_d128x4_noTC_90k", "s6_d128x4_noTC_ANBE_tok_90k"), ("4.8 M", "s6_d256x6_noTC_90k", "s6_d256x6_noTC_ANBE_tok_90k"), ("25 M", a25, m25)]
+    def cell(r):
+        if done(r):
+            return f"{f2(val(r, 'tc'))}° {chip('ok', 'done')}"
+        l = last(r); return f"{f2(l[4])}° at step {l[0]:,} {chip('run', 'training')}" if l and l[4] is not None else chip("wait", "queued")
+    A("<h4>Data against model size, 90,000 steps: TotalCapture SIP before adaptation</h4>")
+    A(table(["model", "AMASS, 48 h", "918 h with tokens"], [[n, cell(a), cell(m)] for n, a, m in small]))
+    A("<p class='muted'>Latest evaluation of each run; runs still training are not comparable yet.</p>")
+
+    # ---------------- model types
+    A("<h2>Model types</h2>")
+    A("<p>Asked on 1 December: are TransPose's intermediate joint positions and PIP's velocities needed, and how does an LSTM compare? "
+      "All at about 4.8 M parameters on AMASS, 30,000 steps, same fine-tune. The band is the range of three training seeds of the reference.</p>")
+    mt = [("Direct transformer (reference, seed mean)", ref_mean, REF, True), ("Positions predicted part-way and fed forward", val("ft_a6_tf_e2e"), ["ft_a6_tf_e2e"]),
+          ("Input noise 0.03", val("ft_a6_tf_noise0.03"), ["ft_a6_tf_noise0.03"]), ("Positions, velocities, contacts as targets", val("ft_a6_tf_auxposvel"), ["ft_a6_tf_auxposvel"]),
+          ("Positions as a second output", val("ft_a6_tf_auxpos"), ["ft_a6_tf_auxpos"]), ("Input noise 0.1", val("ft_a6_tf_noise0.1"), ["ft_a6_tf_noise0.1"]),
+          ("Three separately trained stages", val("ft_a6_tf_casc"), ["ft_a6_tf_casc"]), ("Bidirectional LSTM", val("ft_a6_lstm_h344"), ["ft_a6_lstm_h344"]),
+          ("Causal transformer (no look-ahead)", val("ft_a6_tf_causal"), ["ft_a6_tf_causal"]), ("LSTM at the transformer's learning rate", val("ft_a6_lstm_h344_lr3e-4"), ["ft_a6_lstm_h344_lr3e-4"]),
+          ("TransPose's LSTM cascade as published (3.5 M)", val("ft_a6_tp_lstm"), ["ft_a6_tp_lstm"])]
+    mt = [m for m in mt if m[1] is not None]
+    A(chart_dots([(m[0], m[1], f"{m[0]}\nSIP {f2(m[1])}°, angular {f2(mval(m[2], 'dip', 'ang'))}°\nposition {f2(mval(m[2], 'dip', 'pos_cm'))} cm, mesh {f2(mval(m[2], 'dip', 'mesh_cm'))} cm", len(m) > 3) for m in mt],
+                 "DIP-IMU test SIP after fine-tune, °", band=(min(ref), max(ref), "seed range"), lo=12.6, hi=15.0))
+    A("<ul><li><b>Intermediate positions are not needed.</b> Predicted part-way, added as a second output, or with velocities and contacts, the model lands inside or next to the seed range; as separately trained stages it is worse, because later stages learn to trust positions the earlier stage cannot deliver.</li>"
+      "<li><b>LSTMs are less accurate at equal size and do not scale.</b> Their one advantage is smoothness (about half the jitter on TotalCapture).</li>"
+      f"<li><b>Smoothness can be bought on the transformer:</b> Hann-weighting the overlapping windows at inference lowers jitter at no cost; input noise 0.03 lowers it by about a fifth for 0.1 cm; noise 0.1 reaches the LSTM's level for about 0.35° SIP.</li>"
+      "<li><b>Seeing the future is worth about 1°.</b></li></ul>")
+    A("<details><summary>Table: all model-type runs</summary>" + table(["model", "DIP-IMU before adaptation", "TotalCapture", "TotalCapture jitter", "DIP-IMU test, fine-tuned"],
+      [[m[0], quad([r.replace("ft_", "s6_") if r.startswith("ft_d") else r.replace("ft_", "") for r in m[2]][:1] if m[2] != REF else ["s6_d256x6", "s6_d256x6_s2", "s6_d256x6_s3"], "dip"),
+        quad([r.replace("ft_", "") for r in m[2]][:1] if m[2] != REF else ["s6_d256x6", "s6_d256x6_s2", "s6_d256x6_s3"], "tc"),
+        f2(mval([r.replace("ft_", "") for r in m[2]][:1] if m[2] != REF else ["s6_d256x6", "s6_d256x6_s2", "s6_d256x6_s3"], "tc", "jitter"), 1), f"<b>{quad(m[2])}</b>"] for m in mt], num=(3,)) +
+      "<p class='muted'>SIP ° / angular ° / position cm / mesh cm. TotalCapture's motions are in AMASS for these runs.</p></details>")
+
+    # ---------------- adaptation
+    A("<h2>Adapting to DIP-IMU: fine-tune or joint training</h2>")
+    A("<p>DIP-IMU's labels follow a different convention from AMASS's (upper arms 20–30° apart), so some adaptation is needed. "
+      "The standard recipe fine-tunes the whole model on DIP-IMU train. The alternative, which PIP also uses, treats DIP-IMU train as one more dataset with its own vector and continues training on everything together.</p>")
+    rows = [["AMASS, 48 h", "fine-tune", quad(REF), f2(mval(["ft_d256x6_noTC"], "tc"), 1)], ["AMASS, 48 h", "joint training", f"<b>{quad(JT_A)}</b>", f2(val("jt_d256x6_noTC", "tc"), 1)],
+            ["918 h with tokens", "fine-tune", quad(FT_M), f2(mval(FT_M, "tc"), 1)], ["918 h with tokens", "joint training", f"<b>{quad(JT_M)}</b>", f2(mval(JT_M, "tc"), 1)]]
+    A(table(["pretraining data", "adapted by", "DIP-IMU test: SIP ° / angular ° / position cm / mesh cm", "TotalCapture SIP ° afterwards"], rows, num=(3,)))
+    A("<p>Joint training matches the fine-tune in SIP for the AMASS model and beats it on the other metrics; for the 918 h model it is better on all four. "
+      "In both cases the model stays usable on TotalCapture, where a fine-tuned model collapses to 27–28°. Seed means over the finished runs.</p>")
+
+    # ---------------- running
+    A("<h2>Running now</h2>")
+    run = [(r, last(r)) for r in sorted(R) if not done(r) and last(r)]
+    A(table(["run", "progress", "AMASS validation °", "DIP-IMU SIP °", "TotalCapture SIP °"],
+            [[f"<span class='mono'>{esc(r)}</span>", f"step {l[0]:,} of {l[1]:,}", f2(l[2]), f2(l[3]), f2(l[4])] for r, l in run], num=(2, 3, 4)) if run else "<p>Nothing is training.</p>")
+    A("<p class='muted'>All training is on fig3, cards 1 to 5. Next after the 25 M pair: its fine-tune and joint training, the third seed of the 918 h model, and the 0.8 M pair, which together give the data effect at three model sizes.</p>")
+
+    # ---------------- setting
+    A("""<h2>Setting and caveats</h2>
+<ul>
+<li><b>Sensors and input:</b> six IMUs at TransPose's vertex and joint positions; accelerations and orientations of the five leaf sensors relative to the pelvis, 72 numbers per frame at 60 Hz. Output: rotations of 15 joints relative to the root.</li>
+<li><b>Model:</b> a bidirectional transformer over 120-frame windows (2 s), overlapping windows averaged. Offline; TransPose and PIP report online numbers.</li>
+<li><b>Training data:</b> AMASS 49 h, Nymeria 232 h, BONES-SEED 141 h, Embody 3D 497 h, RoMo 958 h (clips shorter than one 2 s window are not used), all with synthetic sensors computed from the poses. Each added set's labels are aligned to AMASS's convention by a constant per joint.</li>
+<li><b>Test sets:</b> DIP-IMU test (18 sequences, 0.24 h; its labels come from a 17-sensor optimisation, not optical capture) and TotalCapture (45 takes, 0.82 h, optical labels).</li>
+<li><b>One run each</b> unless a row says seed mean. TotalCapture and DIP-IMU have no root translation in the files used here, so global translation is not scored.</li>
+</ul>
+<p class="muted">Source: <code>autoresearch/SIX_IMU_SCALING.md</code> and <code>scripts/3. Evaluation/six_report.py</code> on branch <code>newdata</code>.</p>
+</div>
+<div id="tip" hidden></div>
+<script>
+(function(){var t=document.getElementById('tip');function show(e){var el=e.target.closest('[data-tip]');if(!el){t.hidden=true;return}
+t.textContent=el.getAttribute('data-tip');t.hidden=false;var r=el.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
+var x=Math.min(Math.max(8,r.left+r.width/2-w/2),window.innerWidth-w-8),y=r.top-h-10;if(y<8)y=r.bottom+10;t.style.left=x+'px';t.style.top=y+'px'}
+document.addEventListener('pointerover',show);document.addEventListener('focusin',show);
+document.addEventListener('pointerout',function(e){if(e.target.closest&&e.target.closest('[data-tip]'))t.hidden=true});
+document.addEventListener('focusout',function(){t.hidden=true});window.addEventListener('scroll',function(){t.hidden=true},{passive:true})})();
+</script>""")
+    out = REPO / "autoresearch/six_imu_report.html"; out.write_text("\n".join(P)); print("wrote", out, len("\n".join(P)), "bytes")
+
+
+if __name__ == "__main__":
+    build()
