@@ -1921,3 +1921,26 @@ step, so more than a day each. 10.7 M pair: the mix is at step 5,000; its AMASS 
 - The with-TotalCapture AMASS model at the same schedule gave 12.82 / 6.26 / 4.34 / 5.14: two AMASS runs of 90,000 steps
   that differ in 0.7 h of data and are 0.18° apart in SIP — again the seed range.
 - Joint training of this control has started (step 1,500: 13.52 / 6.46 / 4.41, TotalCapture 12.80).
+
+### Update 08:33 ET, 3 Dec — 4.8 M row complete with the proper control under both adaptations
+
+**4.8 M, 90,000 steps, TotalCapture held out** (SIP ° / angular ° / positional cm / mesh cm):
+
+| | AMASS, 48 h | 918 h with tokens | difference |
+|---|---|---|---|
+| TotalCapture, not adapted | 12.69 / 11.57 / 5.46 / 6.18 | 11.95 / 11.20 / 5.11 / 5.74 | −0.74 / −0.37 / −0.35 / −0.44 |
+| DIP-IMU test, standard fine-tune | 12.64 / 6.27 / 4.40 / 5.25 | 12.77 / 6.42 / 4.40 / 5.21 | +0.13 / +0.15 / 0.00 / −0.04 |
+| DIP-IMU test, joint training | 13.06 / 6.32 / 4.38 / 5.23 | 12.53 / 6.20 / 4.13 / 4.93 | −0.53 / −0.12 / −0.25 / −0.30 |
+| TotalCapture after joint training | 12.75 / 11.58 / 5.47 / 6.20 | 12.00 / 11.20 / 5.11 / 5.75 | −0.75 / −0.38 / −0.36 / −0.45 |
+
+- With the no-TotalCapture control the joint-training gap at 4.8 M is 0.53° SIP, 0.25 cm and 0.30 cm (the stand-in with
+  TotalCapture's motions had given 0.61° / 0.29 cm / 0.35 cm). The caveat stands that the plain AMASS model is 0.42°
+  worse under joint training than under its own fine-tune, so the SIP gap is inflated; position and mesh are less
+  affected (the AMASS model's 4.38 cm / 5.23 cm under joint training equal its fine-tuned 4.40 / 5.25).
+- After joint training both models keep their unadapted TotalCapture scores (12.75 vs 12.69; 12.00 vs 11.95), so the
+  0.75° data gap on TotalCapture carries over intact to the model that also serves DIP-IMU.
+
+Started on GPU 1: `s6_d256x6_noTC_AN_tok_90k` — AMASS + Nymeria with tokens at 90,000 steps (then fine-tune and joint
+training). The per-dataset ladder exists so far only at 30,000 steps, where TotalCapture was flat for every rung
+because the mixes were under-trained; at 90,000 steps the ends are 12.69 (AMASS) and 11.95 (918 h), and the rungs
+between (and RoMo, running: 12.20 at step 60,000) say which sets carry that gain.
