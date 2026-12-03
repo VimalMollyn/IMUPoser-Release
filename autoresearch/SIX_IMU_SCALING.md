@@ -1904,3 +1904,20 @@ step, so more than a day each. 10.7 M pair: the mix is at step 5,000; its AMASS 
 - The mix improves with both: 12.30 at 30,000 steps (three seeds) → 11.95 at 90,000 (4.8 M); 12.89 → 11.95 → 11.74 with size.
 - Before adaptation DIP-IMU, same runs: 24.23 / 9.45 / 6.18 / 7.16 against 23.02 / 8.85 / 5.53 / 6.35 at 4.8 M (mesh −0.81 cm).
 - Its fine-tune is at step 750 of 1,500: 12.65 / 6.28 / 4.38; joint training follows.
+
+### Update 07:32 ET, 3 Dec — 4.8 M AMASS control, fine-tuned: 12.64
+
+**DIP-IMU test after the standard fine-tune, 90,000-step models, TotalCapture held out — all three sizes complete**
+(SIP ° / angular ° / positional cm / mesh cm):
+
+| model | AMASS, 48 h | 918 h with tokens |
+|---|---|---|
+| 0.8 M | 13.57 / 6.70 / 4.69 / 5.58 | 13.46 / 6.64 / 4.63 / 5.44 |
+| 4.8 M | 12.64 / 6.27 / 4.40 / 5.25 | 12.77 / 6.42 / 4.40 / 5.21 |
+| 25 M | 12.35 / 6.08 / 4.17 / 4.97 | 12.35 / 6.20 / 4.24 / 5.02 |
+
+- Level at every size (differences −0.11, +0.13, 0.00° SIP; all within the seed range). The fine-tune removes on DIP-IMU
+  test what separates the two on TotalCapture before adaptation (0.74° at 4.8 M, 0.79° at 25 M).
+- The with-TotalCapture AMASS model at the same schedule gave 12.82 / 6.26 / 4.34 / 5.14: two AMASS runs of 90,000 steps
+  that differ in 0.7 h of data and are 0.18° apart in SIP — again the seed range.
+- Joint training of this control has started (step 1,500: 13.52 / 6.46 / 4.41, TotalCapture 12.80).
