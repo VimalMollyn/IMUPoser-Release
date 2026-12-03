@@ -1883,3 +1883,24 @@ step, so more than a day each. 10.7 M pair: the mix is at step 5,000; its AMASS 
   joint training), to pair with the second seed of the 4.8 M mix.
 - Interim: 4.8 M AMASS control at step 60,000 (TotalCapture 12.65); second seed of the 4.8 M mix at 30,000 (12.25);
   RoMo long run at 25,000 (12.54; the four-set mix had 12.35 at that step); 10.7 M mix at 5,000.
+
+### Update 07:02 ET, 3 Dec — 4.8 M AMASS control at 90,000 steps: the data gap at 4.8 M is 0.74°, not 0.33°
+
+**TotalCapture, not adapted, never seen; 90,000 steps on both sides** (SIP ° / angular ° / positional cm / mesh cm):
+
+| model | AMASS, 48 h | 918 h with tokens | difference |
+|---|---|---|---|
+| 0.8 M | 12.71 / 11.52 / 5.58 / 6.30 | 12.89 / 11.47 / 5.53 / 6.18 | +0.17 / −0.05 / −0.05 / −0.12 |
+| 4.8 M | **12.69 / 11.57 / 5.46 / 6.18** (`s6_d256x6_noTC_90k`) | 11.95 / 11.20 / 5.11 / 5.74 | **−0.74 / −0.37 / −0.35 / −0.44** |
+| 25 M | 12.54 / 11.59 / 5.44 / 6.15 | 11.74 / 11.26 / 5.02 / 5.67 | −0.79 / −0.33 / −0.42 / −0.49 |
+
+- **Correction to the 4.8 M row.** Until now it used the 30,000-step AMASS run (12.28) as a stand-in, which gave −0.33°.
+  With the proper control the gap at 4.8 M is −0.74° SIP and −0.44 cm mesh — as large as at 25 M. So the data effect on
+  held-out TotalCapture is absent at 0.8 M and present in full from 4.8 M up; it does not keep growing between 4.8 M
+  and 25 M (−0.74 vs −0.79). "Grows with model size" was too strong: it switches on between 0.8 M and 4.8 M.
+- **AMASS alone gets worse on TotalCapture with longer training**: 12.28 at 30,000 steps, 12.69 at 90,000 (validation
+  3.47 → 2.96). The second seed of this control is at step 25,000 with 12.45. More steps on 48 h fit AMASS better and
+  transfer slightly worse to recordings it has not seen; across sizes at 90,000 steps AMASS is flat at 12.5–12.7.
+- The mix improves with both: 12.30 at 30,000 steps (three seeds) → 11.95 at 90,000 (4.8 M); 12.89 → 11.95 → 11.74 with size.
+- Before adaptation DIP-IMU, same runs: 24.23 / 9.45 / 6.18 / 7.16 against 23.02 / 8.85 / 5.53 / 6.35 at 4.8 M (mesh −0.81 cm).
+- Its fine-tune is at step 750 of 1,500: 12.65 / 6.28 / 4.38; joint training follows.
