@@ -303,7 +303,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
 
     # ---------------- data against model size
     A("<h2>Data against model size</h2>")
-    SZ = [("0.8 M", 0.81, "d128x4"), ("4.8 M", 4.78, "d256x6"), ("25 M", 25.3, "d512x8"), ("57 M", 56.8, "d768x8")]
+    SZ = [("0.8 M", 0.81, "d128x4"), ("4.8 M", 4.78, "d256x6"), ("10.7 M", 10.7, "d384x6"), ("25 M", 25.3, "d512x8"), ("57 M", 56.8, "d768x8")]
     arm = lambda tag, mix, pre="s6": f"{pre}_{tag}_noTC_ANBE_tok_90k" if mix else f"{pre}_{tag}_noTC_90k"
     def tcpoint(tag, m, mix, name):
         r = arm(tag, mix); l = last(r)
@@ -346,8 +346,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             rows.append([n] + cells)
     A("<h4>DIP-IMU test after adaptation: SIP ° / angular ° / position cm / mesh cm</h4>")
     A(table(["model", "AMASS, fine-tuned", "918 h, fine-tuned", "AMASS, joint training", "918 h, joint training"], rows))
-    A("<p>Under the standard fine-tune the two are level at every size, as before. Joint training keeps the difference and keeps TotalCapture usable. "
-      "The 57 M pair is queued behind the 25 M joint runs; the 4.8 M AMASS control at 90,000 steps and a second seed of the 4.8 M mix are training.</p>")
+    A("<p>Under the standard fine-tune the two are level at every size: what separates them on TotalCapture does not survive rewriting the model on DIP-IMU train. "
+      "Joint training keeps TotalCapture usable and shows a difference, but it flatters the 918 h models in SIP: they already had dataset vectors, while the AMASS models have to learn them during the short joint phase. "
+      "A control with vectors on both sides from the first step put the data effect on DIP-IMU test at about 0.4° and 0.2 cm at 4.8 M. "
+      "The 57 M pair is queued behind the 25 M joint runs; a 10.7 M mix, the 4.8 M AMASS control at 90,000 steps and a second seed of the 4.8 M mix are training.</p>")
 
     # ---------------- model types
     A("<h2>Model types</h2>")

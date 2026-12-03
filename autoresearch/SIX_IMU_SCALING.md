@@ -1801,3 +1801,26 @@ on the two RTX 2080 Ti cards as soon as the 25 M joint runs end.
 
 The results page is rebuilt around this (headline, a size-by-data chart and tables, the 90,000-step size curve):
 https://claude.ai/artifact/TGWnnYTMmuU95NE6J9kbkw
+
+### Update 00:34 ET, 3 Dec — 25 M pair after the fine-tune: level; 0.8 M AMASS under joint training
+
+**DIP-IMU test after adaptation, 90,000-step models, TotalCapture held out** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | AMASS, fine-tuned | 918 h tokens, fine-tuned | AMASS, joint training | 918 h tokens, joint training |
+|---|---|---|---|---|
+| 0.8 M | 13.57 / 6.70 / 4.69 / 5.58 / 10.4 | 13.46 / 6.64 / 4.63 / 5.44 / 11.0 | 14.18 / 6.76 / 4.80 / 5.68 / 10.3 | last step: 12.92 / 6.41 / 4.40 |
+| 4.8 M | pending (with TotalCapture's motions: 12.82 / 6.26 / 4.34 / 5.14) | 12.77 / 6.42 / 4.40 / 5.21 / 7.4 | pending (with: 13.14, or 12.94 with 20,000 joint steps) | 12.53 / 6.20 / 4.13 / 4.93 / 7.0 |
+| 25 M | 12.35 / 6.08 / 4.17 / 4.97 / 7.0 | 12.35 / 6.20 / 4.24 / 5.02 / 5.5 | step 6,000 of 7,500: 13.12 / 6.21 / 4.28 | step 1,500: 12.59 / 6.30 / 4.11 |
+
+- **After the standard fine-tune the 25 M pair is level** (12.35 both; AMASS 0.12° better in angular error and 0.05–0.07
+  cm in position and mesh; the mix much smoother, jitter 5.5 against 7.0). The 0.8° that separates the two on
+  TotalCapture before adaptation does not survive the fine-tune on DIP-IMU test — the same as at 0.8 M and 4.8 M.
+- **Joint training treats the two arms differently at every size**: the token-pretrained mix gains from it relative to
+  its own fine-tune (0.8 M: 13.46 → 12.92; 4.8 M: 12.77 → 12.53), the plain AMASS model loses (0.8 M: 13.57 → 14.18;
+  4.8 M: 12.82 → 13.14 / 12.94; 25 M so far: 12.35 → 13.12). Part of that asymmetry is the AMASS model having to learn
+  dataset vectors during the short joint phase (see 10:32 on 2 December); the from-scratch control at 4.8 M put the
+  data effect itself at 0.37°. So the joint-training columns overstate the data effect in SIP; the fine-tune columns
+  show none. The truth for DIP-IMU test lies between: a few tenths of a degree at most at these sizes.
+
+Started on GPU 3: `s6_d384x6_noTC_ANBE_tok_90k` (10.7 M, 918 h tokens, 90,000 steps, then fine-tune and joint training)
+to put a point between 4.8 M and 25 M on the size-by-data curve.
