@@ -1760,3 +1760,44 @@ the 918 h token model is at step 2,500 with 12.50 / 6.28 / 4.15.
 
 0.8 M pair: AMASS finished training (last step: validation 3.44, TotalCapture 12.71, final evaluation running); the mix
 is at step 85,000 (4.25; 12.89).
+
+### Update 00:04 ET, 3 Dec — data against model size: the gain from 19× data grows from nothing at 0.8 M to 0.8° at 25 M
+
+All: 90,000 steps, TotalCapture's motions held out, the 918 h mix with dataset tokens. SIP ° / angular ° / positional cm / mesh cm.
+
+**TotalCapture, not adapted (never seen by any of these models):**
+
+| model | AMASS, 48 h | 918 h with tokens | difference (SIP ° / angular ° / position cm / mesh cm) |
+|---|---|---|---|
+| 0.8 M | 12.71 / 11.52 / 5.58 / 6.30 | 12.89 / 11.47 / 5.53 / 6.18 | +0.17 / −0.05 / −0.05 / −0.12 |
+| 4.8 M | 12.28 / 11.41 / 5.37 / 6.08 (30,000 steps; the 90,000-step control is at step 45,000 with 12.59) | 11.95 / 11.20 / 5.11 / 5.74 | −0.33 / −0.21 / −0.26 / −0.35 |
+| 25 M | 12.54 / 11.59 / 5.44 / 6.15 | **11.74 / 11.26 / 5.02 / 5.67** | **−0.79 / −0.33 / −0.42 / −0.49** |
+
+- **AMASS alone does not improve with model size on recordings it never saw** (12.71 → 12.28 → 12.54), although its fit
+  to held-out AMASS improves steadily (validation 3.44° → 3.28° at 45,000 → 2.71°). **The 918 h mix does** (12.89 → 11.95 →
+  11.74; mesh 6.18 → 5.74 → 5.67 cm). The gap between them is nothing at 0.8 M, a third of a degree at 4.8 M and 0.8° at
+  25 M: more data pays once the model is large enough to use it, and a larger model pays once it has the data. Seed
+  spread on TotalCapture is about 0.1° (three seeds each of the 4.8 M AMASS and 918 h models), so the 25 M gap is far
+  outside it; one run per cell here.
+- Before adaptation DIP-IMU shows the same ordering at every size (mesh: 0.8 M 7.35 vs 6.80; 4.8 M 7.23 vs 6.35; 25 M 7.29
+  vs 6.32 cm), again growing with size (−0.55, −0.88, −0.97 cm). The 25 M mix is also the smoothest model so far on
+  TotalCapture among the transformers (jitter 10.3 against 12.9 for 25 M AMASS).
+
+**DIP-IMU test after the standard fine-tune** — level at every size, as at 4.8 M before:
+
+| model | AMASS, fine-tuned | 918 h, fine-tuned |
+|---|---|---|
+| 0.8 M | 13.57 / 6.70 / 4.69 / 5.58 | 13.46 / 6.64 / 4.63 / 5.44 |
+| 4.8 M | 12.82 / 6.26 / 4.34 / 5.14 (with TotalCapture's motions) | 12.77 / 6.42 / 4.40 / 5.21 |
+| 25 M | 12.35 / 6.08 / 4.17 / 4.97 | at fine-tune step 1,250: 12.32 / 6.19 / 4.24 |
+
+- **Model size at the long schedule, AMASS, fine-tuned:** 13.57 → 12.82 → 12.35 from 0.8 M to 25 M (1.2° over 31 times the
+  parameters). At 30,000 steps the same curve read 14.67 → 13.13 → 12.74 (1.9°): small models were the most under-trained,
+  so the earlier size curve overstated what size is worth by about a third.
+- Joint training of all three pairs is running or queued; that is where a data effect after adaptation has shown before.
+
+**Queued (the next size):** 57 M pair — AMASS and the 918 h token mix, 90,000 steps, then fine-tune and joint training —
+on the two RTX 2080 Ti cards as soon as the 25 M joint runs end.
+
+The results page is rebuilt around this (headline, a size-by-data chart and tables, the 90,000-step size curve):
+https://claude.ai/artifact/TGWnnYTMmuU95NE6J9kbkw

@@ -186,12 +186,12 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
 
     best_ft = val("ft_d768x8"); jm = mval(JT_M); ja = mval(JT_A)
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
-<p class="big">Model size and training length move accuracy most. Nineteen times more data is worth about 0.3° and 0.15–0.25 cm, and only shows when adapting to DIP-IMU does not overwrite the model.</p>
+<p class="big">More data pays once the model is large enough to use it, and only shows after adaptation if the adaptation does not overwrite the model.</p>
 <ul>
-<li><b>Model size:</b> on AMASS alone, fine-tuned DIP-IMU SIP falls from {f2(val('ft_d128x4'))}° at 0.8 M parameters to {f2(best_ft)}° at 57 M, and is still falling.</li>
-<li><b>Training length:</b> three times the steps takes the 4.8 M model from {f2(ref_mean)}° to {f2(val('ft_d256x6_90k'))}°, although its scores before adaptation hardly change.</li>
-<li><b>More data sources (48 h → 918 h):</b> no gain under the standard fine-tune; {f2(ja - jm)}° SIP and {f2(mval(JT_A, 'dip', 'pos_cm') - mval(JT_M, 'dip', 'pos_cm'))} cm under joint training (seed means). RoMo, a further 958 h, adds nothing.</li>
-<li><b>Best 4.8 M model so far:</b> 918 h with dataset tokens, 90,000 steps, then joint training: {quad('jt_d256x6_noTC_ANBE_tok_90k')} (SIP ° / angular ° / position cm / mesh cm) on DIP-IMU test, with TotalCapture at {f2(val('jt_d256x6_noTC_ANBE_tok_90k', 'tc'))}°. The 57 M AMASS-only model, fine-tuned, is at {quad('ft_d768x8')} and unusable on TotalCapture.</li>
+<li><b>Data against model size, on TotalCapture (never seen in training):</b> at 0.8 M parameters the 918 h mix is level with AMASS alone ({f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d128x4_noTC_90k', 'tc'))}°); at 25 M it is {f2(val('s6_d512x8_noTC_90k', 'tc') - val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d512x8_noTC_90k', 'tc'))}°). AMASS alone does not improve with size there.</li>
+<li><b>Model size and training length, AMASS alone, DIP-IMU test after fine-tune:</b> {f2(val('ft_d128x4_noTC_90k'))}° at 0.8 M, {f2(val('ft_d256x6_90k'))}° at 4.8 M, {f2(val('ft_d512x8_noTC_90k'))}° at 25 M, all at 90,000 steps. At 30,000 steps the same models were at {f2(val('ft_d128x4'))}°, {f2(ref_mean)}° and {f2(val('ft_d512x8'))}°.</li>
+<li><b>Best models so far:</b> 25 M on AMASS, fine-tuned: {quad('ft_d512x8_noTC_90k')} on DIP-IMU test (SIP ° / angular ° / position cm / mesh cm), unusable on TotalCapture afterwards. 4.8 M on 918 h with tokens and joint training: {quad('jt_d256x6_noTC_ANBE_tok_90k')}, with TotalCapture at {f2(val('jt_d256x6_noTC_ANBE_tok_90k', 'tc'))}°.</li>
+<li><b>More data after adaptation, 4.8 M:</b> no gain under the standard fine-tune; {f2(ja - jm)}° SIP and {f2(mval(JT_A, 'dip', 'pos_cm') - mval(JT_M, 'dip', 'pos_cm'))} cm under joint training (three seeds a side, no overlap in position). RoMo, a further 958 h, adds nothing so far.</li>
 <li><b>Model type:</b> a transformer that maps IMU to pose directly is the design to scale. TransPose's intermediate positions, PIP's velocities and contacts, cascades and LSTMs do not help.</li>
 <li><b>Two training choices matter for mixed data:</b> a learned vector per dataset removes a 2° penalty on TotalCapture, and training jointly with DIP-IMU train keeps one model usable on both test sets.</li>
 </ul></div>""")
@@ -201,13 +201,14 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A("<p>Effects on DIP-IMU test SIP after adaptation unless noted. Three training seeds of the same 4.8 M model differ by "
       f"{f2(max(ref) - min(ref))}° in SIP and by 0.03–0.07 in angular, positional and mesh error, so a single-run SIP difference under about 0.25° is not a finding.</p>")
     lev = [
-        ("Model size, 0.8 M → 57 M", f"{f2(val('ft_d128x4'))}° → {f2(best_ft)}°", chip("ok", "large"), "AMASS only, 30,000 steps; not yet flat"),
+        ("Model size, 0.8 M → 25 M", f"{f2(val('ft_d128x4_noTC_90k'))}° → {f2(val('ft_d512x8_noTC_90k'))}°", chip("ok", "large"), f"AMASS only, 90,000 steps; at 30,000 steps {f2(val('ft_d128x4'))}° → {f2(val('ft_d512x8'))}° (57 M: {f2(best_ft)}°)"),
         ("Amount of AMASS, 0.8 h → 49 h", f"{f2(val('ft_d256x6_f0.015625'))}° → {f2(val('ft_d256x6'))}°", chip("ok", "large"), "each fourfold step is worth less: −0.40°, −0.71°, −0.30°"),
         ("No look-ahead (online)", f"{f2(ref_mean)}° → {f2(val('ft_a6_tf_causal'))}°", chip("bad", "costs 1°"), "what the two seconds of future are worth"),
         ("Training length, 30,000 → 90,000 steps", f"{f2(ref_mean)}° → {f2(val('ft_d256x6_90k'))}°", chip("ok", "clear"), "AMASS only, 4.8 M; invisible before adaptation"),
         ("Dataset tokens on mixed data", f"TotalCapture {f2(val('s6_d256x6_noTC_ANBE', 'tc'))}° → {f2(val('s6_d256x6_noTC_ANBE_tok', 'tc'))}°", chip("ok", "large"), "918 h mix; the sets label the same motion differently"),
         ("Joint training instead of fine-tuning", f"TotalCapture {f2(val('ft_d256x6_noTC_ANBE_tok', 'tc'), 1)}° → {f2(val('jt_d256x6_noTC_ANBE_tok', 'tc'), 1)}°", chip("ok", "large"), "the fine-tuned model is unusable on anything but DIP-IMU"),
-        ("More data sources, 48 h → 918 h", f"fine-tune {f2(ref_mean)}° → {f2(mval(FT_M))}°; joint {f2(ja)}° → {f2(jm)}°", chip("run", "small"), "about one seed spread in SIP; clearer in position (−0.13 to −0.25 cm)"),
+        ("More data sources, 48 h → 918 h, on TotalCapture", f"0.8 M: {f2(val('s6_d128x4_noTC_90k', 'tc'))}° → {f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}°; 25 M: {f2(val('s6_d512x8_noTC_90k', 'tc'))}° → {f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}°", chip("ok", "grows with size"), "not adapted, never seen; 90,000 steps, tokens"),
+        ("More data sources, on DIP-IMU test, 4.8 M", f"fine-tune {f2(ref_mean)}° → {f2(mval(FT_M))}°; joint {f2(ja)}° → {f2(jm)}°", chip("run", "small"), "about one seed spread in SIP; clearer in position (−0.12 to −0.29 cm)"),
         ("Adding RoMo (video-estimated, 958 h)", f"joint {f2(jm)}° → {f2(val('jt_d256x6_noTC_ANBER_tok'))}°", chip("wait", "none"), "worse before adaptation and less smooth"),
         ("Intermediate joint positions (three ways)", f"{f2(val('ft_a6_tf_e2e'))}° / {f2(val('ft_a6_tf_auxpos'))}° / {f2(val('ft_a6_tf_casc'))}°", chip("wait", "none"), f"reference {f2(ref_mean)}°; separate stages are worse"),
         ("Velocities and contacts as targets", f"{f2(val('ft_a6_tf_auxposvel'))}°", chip("wait", "none"), "still needed to output global translation"),
@@ -217,13 +218,16 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
 
     # ---------------- model size
     A("<h2>Model size</h2>")
-    A("<p>AMASS only (49 h at 60 Hz), 30,000 steps, then the standard fine-tune on DIP-IMU train. The transformer improves at every step up in size. "
-      "A bidirectional LSTM is the better model below one million parameters and then stops: six times the parameters buy it 0.2°.</p>")
+    A("<p>AMASS only (49 h at 60 Hz), then the standard fine-tune on DIP-IMU train. The transformer improves at every step up in size, at both schedules; "
+      "small models gain most from the longer schedule, so the size curve at 30,000 steps overstated the effect of size. "
+      "A bidirectional LSTM is the better model below one million parameters at 30,000 steps and then stops: six times the parameters buy it 0.2°.</p>")
     tf = [("ft_d128x4", 0.81), ("ft_d256x6", 4.78), ("ft_d384x6", 10.7), ("ft_d512x8", 25.3), ("ft_d768x8", 56.8)]
     ls = [("ft_a6_lstm_h142", 0.85), ("ft_a6_lstm_h344", 4.83)]
     tip = lambda r, m: f"{m} M parameters\nSIP {f2(val(r))}°, angular {f2(val(r, 'dip', 'ang'))}°\nposition {f2(val(r, 'dip', 'pos_cm'))} cm, mesh {f2(val(r, 'dip', 'mesh_cm'))} cm"
-    A(chart_xy([{"name": "transformer", "slot": 1, "pts": [(m, val(r), tip(r, m)) for r, m in tf]},
-                {"name": "LSTM", "slot": 2, "pts": [(m, val(r), tip(r, m)) for r, m in ls]}],
+    t90 = [(r, m) for r, m in [("ft_d128x4_noTC_90k", 0.81), ("ft_d256x6_90k", 4.78), ("ft_d512x8_noTC_90k", 25.3), ("ft_d768x8_noTC_90k", 56.8)] if done(r)]
+    A(chart_xy([{"name": "30,000 steps", "slot": 1, "pts": [(m, val(r), tip(r, m)) for r, m in tf]},
+                {"name": "90,000 steps", "slot": 3, "pts": [(m, val(r), tip(r, m)) for r, m in t90]},
+                {"name": "LSTM, 30,000", "slot": 2, "pts": [(m, val(r), tip(r, m)) for r, m in ls]}],
                "parameters, millions (log scale)", "DIP-IMU test SIP after fine-tune, °", [(1, "1"), (5, "5"), (10, "10"), (25, "25"), (57, "57")]))
     rows = [[n, f"{m} M", quad(r.replace("ft_", "s6_") if r.startswith("ft_d") else r.replace("ft_", ""), "dip"), quad(r.replace("ft_", "s6_") if r.startswith("ft_d") else r.replace("ft_", ""), "tc"), f"<b>{quad(r)}</b>"]
             for n, (r, m) in zip(["transformer d128 × 4", "transformer d256 × 6", "transformer d384 × 6", "transformer d512 × 8", "transformer d768 × 8", "LSTM, hidden 142", "LSTM, hidden 344"], tf + ls)]
@@ -297,23 +301,53 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(table(["how the model is adapted to DIP-IMU", "SIP °", "position cm", "mesh cm", "reading"], rows, num=(1, 2, 3)))
     A("<p>The pattern is consistent: the lighter the adaptation, the more the broader pretraining shows. The standard fine-tune rewrites all 4.8 M parameters on 1.1 h of data and erases it.</p>")
 
-    # ---------------- 25 M pair
-    A("<h2>In progress: the same comparison at 25 M parameters</h2>")
-    a25, m25 = "s6_d512x8_noTC_90k", "s6_d512x8_noTC_ANBE_tok_90k"; la, lm = last(a25), last(m25)
-    A(f"<p>At 4.8 M the model is the limit: adding data raises its error on AMASS itself. The pair below gives the data a larger model and a long schedule "
-      f"(25 M, 90,000 steps, tokens, TotalCapture held out). AMASS alone is at step {la[0]:,} and the 918 h mix at step {lm[0]:,} of 90,000. "
-      "Single checkpoints of the mix swing by up to 1° on TotalCapture mid-schedule, so the reading waits for both to finish; each then gets the fine-tune and joint training.</p>")
-    cur = lambda r, n: [(s[0] / 1000, s[3], f"{n}\nstep {s[0]:,}: TotalCapture SIP {s[3]:.2f}°\nAMASS validation {s[1]:.2f}°") for s in R[r]["log"] if s[0] >= 5000 and s[3] is not None]
-    A(chart_xy([{"name": "AMASS, 48 h", "slot": 2, "pts": cur(a25, "25 M, AMASS alone")}, {"name": "918 h, tokens", "slot": 1, "pts": cur(m25, "25 M, 918 h with tokens")}],
-               "training step, thousands", "TotalCapture SIP before adaptation, °", [(t, str(t)) for t in (10, 30, 50, 70, 90)], logx=False, w=720, h=320, right=110))
-    small = [("0.8 M", "s6_d128x4_noTC_90k", "s6_d128x4_noTC_ANBE_tok_90k"), ("4.8 M", "s6_d256x6_noTC_90k", "s6_d256x6_noTC_ANBE_tok_90k"), ("25 M", a25, m25)]
-    def cell(r):
+    # ---------------- data against model size
+    A("<h2>Data against model size</h2>")
+    SZ = [("0.8 M", 0.81, "d128x4"), ("4.8 M", 4.78, "d256x6"), ("25 M", 25.3, "d512x8"), ("57 M", 56.8, "d768x8")]
+    arm = lambda tag, mix, pre="s6": f"{pre}_{tag}_noTC_ANBE_tok_90k" if mix else f"{pre}_{tag}_noTC_90k"
+    def tcpoint(tag, m, mix, name):
+        r = arm(tag, mix); l = last(r)
         if done(r):
-            return f"{f2(val(r, 'tc'))}° {chip('ok', 'done')}"
-        l = last(r); return f"{f2(l[4])}° at step {l[0]:,} {chip('run', 'training')}" if l and l[4] is not None else chip("wait", "queued")
-    A("<h4>Data against model size, 90,000 steps: TotalCapture SIP before adaptation</h4>")
-    A(table(["model", "AMASS, 48 h", "918 h with tokens"], [[n, cell(a), cell(m)] for n, a, m in small]))
-    A("<p class='muted'>Latest evaluation of each run; runs still training are not comparable yet.</p>")
+            return (m, val(r, "tc"), f"{name}, {m} M parameters\nTotalCapture {quad(r, 'tc')}\nAMASS validation {f2(val(r, 'val', 'ang'))}°")
+        if tag == "d256x6" and not mix and done("s6_d256x6_noTC"):       # the 90,000-step control is still training: show the 30,000-step run
+            return (m, val("s6_d256x6_noTC", "tc"), f"{name}, {m} M parameters\n30,000-step run: {quad('s6_d256x6_noTC', 'tc')}" + (f"\n90,000-step control at step {l[0]:,}: {f2(l[4])}°" if l else ""), True)
+        return None if not l or l[4] is None or l[0] < 30000 else (m, l[4], f"{name}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
+    sa = [q for q in (tcpoint(t, m, False, "AMASS alone") for _, m, t in SZ) if q]; sm = [q for q in (tcpoint(t, m, True, "918 h with tokens") for _, m, t in SZ) if q]
+    A("<p>The same comparison at three model sizes: AMASS alone against the 918 h mix with dataset tokens, 90,000 steps, TotalCapture's motions held out. "
+      "On TotalCapture, which none of these models saw, AMASS alone does not improve with model size, and the mix does. "
+      "The gap between them is nothing at 0.8 M and about 0.8° at 25 M: more data pays once the model is large enough to use it, and a larger model pays once it has the data.</p>")
+    A(chart_xy([{"name": "AMASS, 48 h", "slot": 2, "pts": sa}, {"name": "918 h, tokens", "slot": 1, "pts": sm}],
+               "parameters, millions (log scale)", "TotalCapture SIP, not adapted, °", [(1, "1"), (5, "5"), (25, "25")] + ([(57, "57")] if any(q[0] > 50 for q in sa + sm) else []), w=680, h=330, right=120))
+    rows = []
+    for n, m, t in SZ:
+        ra, rm = arm(t, False), arm(t, True)
+        if not (last(ra) or last(rm)):
+            continue
+        def c(r, fb=None):
+            if done(r):
+                return quad(r, "tc")
+            l = last(r)
+            if fb and done(fb):
+                return quad(fb, "tc") + " <span class='muted'>(30,000 steps; 90,000-step run at step " + (f"{l[0]:,}" if l else "0") + ")</span>"
+            return chip("run", f"step {l[0]:,}") if l else chip("wait", "queued")
+        fa = "s6_d256x6_noTC" if t == "d256x6" else None; va = val(ra, "tc") if done(ra) else (val(fa, "tc") if fa else None); vm = val(rm, "tc") if done(rm) else None
+        ma = val(ra, "tc", "mesh_cm") if done(ra) else (val(fa, "tc", "mesh_cm") if fa else None); mm = val(rm, "tc", "mesh_cm") if done(rm) else None
+        rows.append([n, c(ra, fa), c(rm), "–" if va is None or vm is None else f"{vm - va:+.2f}", "–" if ma is None or mm is None else f"{mm - ma:+.2f}"])
+    A("<h4>TotalCapture, not adapted: SIP ° / angular ° / position cm / mesh cm</h4>")
+    A(table(["model", "AMASS, 48 h", "918 h with tokens", "SIP difference °", "mesh difference cm"], rows, num=(3, 4)))
+    rows = []
+    for n, m, t in SZ:
+        cells = []
+        for pre in ("ft", "jt"):
+            for mix in (False, True):
+                r = arm(t, mix, pre); l = last(r)
+                cells.append(quad(r) if done(r) else (chip("run", f"step {l[0]:,}") if l else chip("wait", "queued")))
+        if any(done(arm(t, mix, pre)) for pre in ("ft", "jt") for mix in (False, True)):
+            rows.append([n] + cells)
+    A("<h4>DIP-IMU test after adaptation: SIP ° / angular ° / position cm / mesh cm</h4>")
+    A(table(["model", "AMASS, fine-tuned", "918 h, fine-tuned", "AMASS, joint training", "918 h, joint training"], rows))
+    A("<p>Under the standard fine-tune the two are level at every size, as before. Joint training keeps the difference and keeps TotalCapture usable. "
+      "The 57 M pair is queued behind the 25 M joint runs; the 4.8 M AMASS control at 90,000 steps and a second seed of the 4.8 M mix are training.</p>")
 
     # ---------------- model types
     A("<h2>Model types</h2>")
