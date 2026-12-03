@@ -1824,3 +1824,22 @@ https://claude.ai/artifact/TGWnnYTMmuU95NE6J9kbkw
 
 Started on GPU 3: `s6_d384x6_noTC_ANBE_tok_90k` (10.7 M, 918 h tokens, 90,000 steps, then fine-tune and joint training)
 to put a point between 4.8 M and 25 M on the size-by-data curve.
+
+### Update 01:02 ET, 3 Dec — joint training at 0.8 M and 25 M (AMASS arm); 57 M AMASS arm started
+
+**DIP-IMU test after joint training, 90,000-step models** (SIP ° / angular ° / positional cm / mesh cm; TotalCapture SIP after it):
+
+| model | AMASS | 918 h with tokens |
+|---|---|---|
+| 0.8 M | 14.18 / 6.76 / 4.80 / 5.68; TotalCapture 12.83 | 12.92 / 6.41 / 4.40 / 5.19; TotalCapture 13.12 |
+| 4.8 M | pending (model with TotalCapture's motions: 13.14 / 6.32 / 4.42 / 5.28) | 12.53 / 6.20 / 4.13 / 4.93; TotalCapture 12.00 |
+| 25 M | 13.09 / 6.19 / 4.27 / 5.12; TotalCapture 12.53 | step 4,500 of 7,500: 12.41 / 6.17 / 4.07; TotalCapture 11.52 |
+
+- Under joint training the 918 h models are ahead at every size by 0.6–1.3° SIP and 0.2–0.4 cm, but, as noted at 00:32,
+  the plain AMASS models are held back by learning dataset vectors in the joint phase (each is 0.3–0.7° worse than its
+  own fine-tune: 13.57 → 14.18, 12.82 → 13.14, 12.35 → 13.09), so these gaps overstate the data effect in SIP.
+- What can be said cleanly: **joint training gives one model that works on both test sets, and for the 918 h models it
+  costs nothing on DIP-IMU test** (0.8 M: 12.92 against 13.46 fine-tuned; 4.8 M: 12.53 against 12.77; 25 M so far 12.41
+  against 12.35), while TotalCapture stays at its unadapted level (25 M: 11.5).
+
+57 M AMASS arm (`s6_d768x8_noTC_90k`) started on GPU 4; the 57 M mix starts on GPU 2 when the 25 M mix's joint run ends.
