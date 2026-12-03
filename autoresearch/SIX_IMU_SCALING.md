@@ -1666,3 +1666,25 @@ with its AMASS control at 25,000 and its second seed just started; 0.8 M pair at
   the expectation, to be confirmed. A second seed of the mix has started.
 - Fine-tuned on DIP-IMU it is at 12.77 — level with AMASS at the same schedule (12.82, with-TotalCapture model), as under
   the fine-tune before. Its joint training has started.
+
+### Update 22:03 ET, 2 Dec — joint training with three seeds on each side
+
+**DIP-IMU test after joint training, 4.8 M models of 30,000 steps** (SIP ° / angular ° / positional cm / mesh cm):
+
+| | seed 1 | seed 2 | seed 3 | mean |
+|---|---|---|---|---|
+| AMASS, 48 h | 13.33 / 6.40 / 4.48 / 5.30 | 12.95 / 6.41 / 4.38 / 5.20 | 13.12 / 6.46 / 4.41 / 5.23 | 13.13 / 6.42 / 4.42 / 5.24 |
+| 918 h, tokens | 12.79 / 6.45 / 4.32 / 5.14 | 12.89 / 6.46 / 4.26 / 5.05 | 12.84 / 6.46 / 4.32 / 5.14 | 12.84 / 6.46 / 4.30 / 5.11 |
+
+- Three seeds a side: the 918 h models are ahead by **0.29° SIP, 0.12 cm in position and 0.13 cm in mesh error**, with
+  angular error equal. The 918 h seeds span 0.10° and 0.06 cm; the AMASS seeds 0.38° and 0.10 cm. The worst 918 h seed
+  (12.89) is better than the best AMASS seed (12.95) in SIP, and every 918 h seed is better than every AMASS seed in
+  position and in mesh error. Small, and consistent.
+- TotalCapture after joint training, 918 h seeds: 12.35 / 12.47 / 12.49 (not adapted: 12.31 / 12.28 / 12.32).
+
+Interim: joint training of the 918 h token model of 90,000 steps at step 6,000 of 7,500: DIP-IMU 12.53 / 6.22 / 4.13,
+TotalCapture 11.95 / 11.19 / 5.11. Longer joint phase from the AMASS 90,000-step model at step 15,000 of 20,000: 12.98 /
+6.24 / 4.44 (7,500-step version: 13.14 / 6.32 / 4.42) — it settles near 13.0, so the short phase was not far off.
+
+Started on GPU 5: RoMo at a long schedule (`s6_d256x6_noTC_ANBER_tok_90k`, 1,876 h, 4.8 M, 90,000 steps, then
+fine-tune and joint training). RoMo's verdict so far comes from 30,000 steps, where the larger mixes were under-trained.
