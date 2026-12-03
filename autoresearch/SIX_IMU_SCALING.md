@@ -1688,3 +1688,28 @@ TotalCapture 11.95 / 11.19 / 5.11. Longer joint phase from the AMASS 90,000-step
 
 Started on GPU 5: RoMo at a long schedule (`s6_d256x6_noTC_ANBER_tok_90k`, 1,876 h, 4.8 M, 90,000 steps, then
 fine-tune and joint training). RoMo's verdict so far comes from 30,000 steps, where the larger mixes were under-trained.
+
+### Update 22:33 ET, 2 Dec — best 4.8 M model so far: 918 h, tokens, 90,000 steps, joint training
+
+**DIP-IMU test and TotalCapture** (SIP ° / angular ° / positional cm / mesh cm / jitter):
+
+| model | DIP-IMU test | TotalCapture |
+|---|---|---|
+| **4.8 M, 918 h with tokens, 90,000 steps, joint training** (`jt_d256x6_noTC_ANBE_tok_90k`) | **12.53 / 6.20 / 4.13 / 4.93 / 7.0** | **12.00 / 11.20 / 5.11 / 5.75 / 12.4** (never seen) |
+| the same model, standard fine-tune | 12.77 / 6.42 / 4.40 / 5.21 / 7.4 | 26.99 / 15.09 / 6.74 / 7.63 |
+| 4.8 M, plain 919 h, 90,000 steps, joint training | 12.83 / 6.33 / 4.17 / 5.01 / 7.3 | 12.14 (its motions were in training) |
+| 4.8 M, AMASS, 90,000 steps, joint training | 13.14 / 6.32 / 4.42 / 5.28 / 8.2 | 11.04 (its motions were in training) |
+| 4.8 M, AMASS, 90,000 steps, standard fine-tune | 12.82 / 6.26 / 4.34 / 5.14 / 8.2 | 26.55 |
+| 57 M, AMASS, 30,000 steps, standard fine-tune | 12.47 / 6.29 / 4.35 / 5.18 / 6.8 | 25.86 |
+
+- One 4.8 M model, usable on both test sets, now equals the 57 M AMASS-only fine-tuned model in SIP on DIP-IMU (12.53 vs
+  12.47) and is better in angular error (−0.09°), position (−0.22 cm) and mesh error (−0.25 cm), while staying at 12.0°
+  on TotalCapture, which it never saw.
+- Against AMASS alone at the same schedule and the same adaptation (13.14 / 6.32 / 4.42 / 5.28): SIP −0.61°, angular
+  −0.12°, position −0.29 cm, mesh −0.35 cm. Larger than the gap at 30,000 steps (−0.29° / −0.12 cm / −0.13 cm): the
+  data pays more once the model has been trained long enough to use it. Caveats: one run on each side here; the AMASS
+  model had no tokens in pretraining (its 20,000-step joint phase is at 12.96 / 6.24 / 4.42 near its end, so about 0.2°
+  of the SIP gap is the short joint phase); the no-TotalCapture AMASS control and a second seed of the mix are running.
+- For this model joint training beats its own fine-tune on every metric (SIP −0.24°, position −0.27 cm, mesh −0.28 cm).
+
+Started on GPU 1: the same 20,000-step joint phase for this model, to match the AMASS one.
