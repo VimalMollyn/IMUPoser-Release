@@ -1944,3 +1944,20 @@ Started on GPU 1: `s6_d256x6_noTC_AN_tok_90k` — AMASS + Nymeria with tokens at
 training). The per-dataset ladder exists so far only at 30,000 steps, where TotalCapture was flat for every rung
 because the mixes were under-trained; at 90,000 steps the ends are 12.69 (AMASS) and 11.95 (918 h), and the rungs
 between (and RoMo, running: 12.20 at step 60,000) say which sets carry that gain.
+
+### Update 12:32 ET, 3 Dec — second seed of the 4.8 M token mix at 90,000 steps: 11.86 on held-out TotalCapture
+
+| 4.8 M, 918 h tokens, 90,000 steps | seed 1 | seed 2 |
+|---|---|---|
+| AMASS validation angular ° | 3.70 | 3.70 |
+| DIP-IMU, not adapted (SIP ° / angular ° / positional cm / mesh cm) | 23.02 / 8.85 / 5.53 / 6.35 | 22.47 / 8.75 / 5.41 / 6.22 |
+| TotalCapture, not adapted | 11.95 / 11.20 / 5.11 / 5.74 | 11.86 / 11.18 / 5.06 / 5.71 |
+| DIP-IMU test, fine-tuned | 12.77 / 6.42 / 4.40 / 5.21 | last step: 12.71 / 6.38 / 4.35 |
+
+- The long-schedule mix repeats: 11.95 and 11.86 on TotalCapture (0.09° apart; mesh 5.74 and 5.71 cm). Against the AMASS
+  control's first seed (12.69 / 11.57 / 5.46 / 6.18) the gap is 0.74° and 0.83° for the two seeds; the control's second
+  seed is at step 55,000 with 12.48. The 4.8 M data effect on held-out TotalCapture is therefore not a seed accident.
+- Its fine-tune has finished training (final evaluation running) and its joint training follows.
+
+Other runs: RoMo long run at step 85,000 of 90,000 (TotalCapture 11.87 / 11.14 / 5.08, jitter 16.8); 10.7 M pair at 40,000
+(mix: 11.77) and 35,000 (AMASS: 12.32); 57 M pair at 25,000 (mix: 11.70) and 30,000 (AMASS: 12.25); Nymeria rung at 20,000 (12.73).
