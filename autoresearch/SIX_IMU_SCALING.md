@@ -2278,3 +2278,24 @@ the edge of the 0.23° seed range of this measure, and position and mesh are 0.0
 second seed of this rung (queued) will say whether it is a property of the rung. Its joint run has started.
 
 Started on GPU 3: `s6_d256x6_noTC_AN_tok_90k_s2` (second seed of the 280 h rung), on the GPU.
+
+### Update 06:02 ET, 4 Dec — online (no look-ahead) model on 918 h, before adaptation
+
+`s6_d256x6_noTC_ANBE_tok_causal_90k` finished: the 4.8 M recipe (918 h, tokens, 90,000 steps) with a causal
+transformer, so every frame is predicted from the past only. SIP ° / angular ° / positional cm / mesh cm.
+
+| 4.8 M, 918 h with tokens, 90,000 steps | AMASS validation ° | DIP-IMU, not adapted | TotalCapture, not adapted | jitter |
+|---|---|---|---|---|
+| offline: up to 2 s of future (2 seeds) | 3.70 | 22.75 / 8.80 / 5.47 / 6.29 | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 |
+| online: past only | 4.06 | 24.09 / 9.36 / 6.18 / 7.20 | **13.22 / 11.58 / 5.71 / 6.38** | 28.0 |
+
+- On held-out TotalCapture, giving up the future costs 1.31° SIP, 0.39° angular, 0.62 cm in position and 0.65 cm in
+  mesh error, and the output is twice as jittery (28.0 against 12.9). The earlier estimate (about 1° after the
+  fine-tune, AMASS only, 30,000 steps) holds on the larger data and the longer schedule.
+- At 13.22° the online 918 h model is 0.6° behind the offline AMASS-only model (12.63°) on the same test: at this
+  model size, the future is worth more than the extra 870 h of data.
+- Its fine-tune is running (13.77 on DIP-IMU test at step 750 of 1,500; the AMASS-only online model fine-tuned to
+  14.26 at 30,000 steps), then its joint run, which gives the online model usable on both test sets.
+
+Also running since 05:32 ET: the second seed of the 280 h rung (GPU 3); the second seed of the 421 h rung waits for
+the 10.7 M AMASS joint run on GPU 1 (step 4,500 of 7,500).
