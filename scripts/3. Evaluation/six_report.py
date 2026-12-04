@@ -189,8 +189,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     # 4.8 M, 90,000 steps, TotalCapture held out: AMASS and the 918 h mix (two seeds each), AMASS + Nymeria, and the mix + RoMo
     A90 = seeds("s6_d256x6_noTC_90k"); M90 = seeds("s6_d256x6_noTC_ANBE_tok_90k"); a90 = mval(A90, "tc"); m90 = mval(M90, "tc")
     n90 = val("s6_d256x6_noTC_AN_tok_90k", "tc"); r90 = val("s6_d256x6_noTC_ANBER_tok_90k", "tc")
-    which = "" if n90 is None else (f"<li><b>Which data:</b> at 4.8 M almost all of that gain comes with the first addition. AMASS + Nymeria (280 h) reaches {f2(n90)}°; "
-        f"BONES-SEED and Embody 3D add {f2(n90 - m90)}° on top and RoMo {f2(m90 - r90)}° more, both less than the 0.1° between seeds. "
+    b90 = val("s6_d256x6_noTC_ANB_tok_90k", "tc")
+    which = "" if n90 is None else ("<li><b>Which data:</b> at 4.8 M the gain comes with the first additions. "
+        + (f"AMASS + Nymeria (280 h) reaches {f2(n90)}°; BONES-SEED and Embody 3D add {f2(n90 - m90)}° on top and RoMo {f2(m90 - r90)}° more, both less than the 0.1° between seeds. " if b90 is None else
+           f"Along the ladder TotalCapture reads {f2(a90)}° (AMASS, 48 h), {f2(n90)}° (+ Nymeria, 280 h), {f2(b90)}° (+ BONES-SEED, 421 h), {f2(m90)}° (+ Embody 3D, 918 h) and {f2(r90)}° (+ RoMo, 1,876 h): "
+           "Nymeria gives most of it, BONES-SEED a little more, and nothing after 421 h improves on it (seeds differ by about 0.1°). ")
         + ("" if not done("jt_d256x6_noTC_AN_tok_90k") else f"On DIP-IMU test after joint training the later sets do add something: {f2(val('jt_d256x6_noTC_AN_tok_90k'))}° → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k')))}° SIP and "
            f"{f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'pos_cm'))} → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} cm in position from 280 h to 918 h, two to three times the difference between seeds. ")
         + "Runs that add BONES-SEED or Embody 3D alone to AMASS are training.</li>")
@@ -297,7 +300,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                "hours of training data (log scale)", "TotalCapture SIP, °", xt, w=540, right=96))
     A("<p>At 30,000 steps, with tokens, TotalCapture is flat from 48 h to 918 h and worse with RoMo: the mixes were under-trained. "
       + ("" if n90 is None else f"At 90,000 steps the mixes improve while AMASS alone gets slightly worse, and almost all of the gain arrives with the first addition: "
-         f"Nymeria takes TotalCapture from {f2(a90)}° to {f2(n90)}°; BONES-SEED and Embody 3D add {f2(n90 - m90)}° and RoMo {f2(m90 - r90)}° more. ")
+         f"Nymeria takes TotalCapture from {f2(a90)}° to {f2(n90)}°; "
+         + (f"BONES-SEED and Embody 3D add {f2(n90 - m90)}° and RoMo {f2(m90 - r90)}° more. " if b90 is None else
+            f"BONES-SEED takes it to {f2(b90)}°, and neither Embody 3D ({f2(m90)}°) nor RoMo ({f2(r90)}°) improves on that. "))
       + "Without tokens the 918 h mix costs 2°: the sets label the same motion differently, and a plain model has to average them.</p></div></div>")
     rows = []
     for n, h, z, f, j in lad:
@@ -320,7 +325,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     if n90 is not None:
         dp = val("s6_d256x6_noTC_AN_tok_90k", "tc", "pos_cm") - mval(M90, "tc", "pos_cm"); dm = val("s6_d256x6_noTC_AN_tok_90k", "tc", "mesh_cm") - mval(M90, "tc", "mesh_cm")
         A(f"<p class='muted'>SIP ° / angular ° / position cm / mesh cm; jitter is on TotalCapture; the last column is DIP-IMU test after joint training. AMASS and the 918 h row are means of two seeds (0.09–0.12° and 0.02–0.05 cm apart on TotalCapture); the other rows are one seed. "
-          f"On TotalCapture the 280 h model has {f2(a90 - n90)}° of the 918 h model's {f2(a90 - m90)}° gain; in position and mesh error the later sets add {f2(dp)} and {f2(dm)} cm, two to three times the difference between seeds, so possibly real but small. "
+          f"On TotalCapture the 280 h model has {f2(a90 - n90)}° of the 918 h model's {f2(a90 - m90)}° gain; in position and mesh error the later sets add {f2(dp)} and {f2(dm)} cm, two to three times the difference between seeds. "
+          + ("" if b90 is None else f"That remainder comes with BONES-SEED: the 421 h model is at least as good as the 918 h model on all four measures ({quad('s6_d256x6_noTC_ANB_tok_90k', 'tc')} against {quad(M90, 'tc')}), so Embody 3D's 497 h add nothing on TotalCapture at this model size. The 280 h and 421 h rows are one seed each; second seeds are queued. ")
+          +
           "DIP-IMU without adaptation keeps improving to 918 h; that score is dominated by DIP-IMU's own labelling of the upper arms, so it is the weaker evidence. "
           "After the standard fine-tune the rungs are within 0.2° of each other, with AMASS alone slightly ahead. "
           + ("" if not done("jt_d256x6_noTC_AN_tok_90k") else "Under joint training the order on DIP-IMU test follows the ladder to 918 h: the 918 h model is ahead of the 280 h model by "
@@ -433,7 +440,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(table(["run", "progress", "AMASS validation °", "DIP-IMU SIP °", "TotalCapture SIP °"],
             [[f"<span class='mono'>{esc(r)}</span>", f"step {l[0]:,} of {l[1]:,}", f2(l[2]), f2(l[3]), f2(l[4])] for r, l in run], num=(2, 3, 4)) if run else "<p>Nothing is training.</p>")
     A("<p class='muted'>All training is on fig3, cards 1 to 5. Each pretraining run is followed by its fine-tune and its joint training. "
-      "Training: the 10.7 M and 57 M pairs (AMASS against the 918 h mix), the 421 h rung at 90,000 steps, AMASS + Embody 3D alone, AMASS + BONES-SEED alone, and an online (no look-ahead) version of the 918 h recipe.</p>")
+      "Queued behind the runs above: second seeds of the 280 h and 421 h rungs.</p>")
 
     # ---------------- setting
     A("""<h2>Setting and caveats</h2>

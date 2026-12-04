@@ -2214,3 +2214,41 @@ not adapted, 90,000 steps; SIP ° / angular ° / positional cm / mesh cm.
 
 The fine-tune of the 10.7 M AMASS model and the joint run of the 10.7 M mix are running (both started by pre-upgrade
 chains, both on the GPU).
+
+### Update 05:02 ET, 4 Dec — the 421 h rung at the long schedule; the 10.7 M pair after the fine-tune
+
+**421 h rung.** `s6_d256x6_noTC_ANB_tok_90k` (AMASS + Nymeria + BONES-SEED, 4.8 M, tokens, 90,000 steps; one seed)
+finished. The ladder on held-out TotalCapture is now complete at the long schedule. SIP ° / angular ° / positional cm /
+mesh cm.
+
+| training data | hours | TotalCapture, not adapted | jitter | DIP-IMU, not adapted |
+|---|---|---|---|---|
+| AMASS (2 seeds) | 48 | 12.63 / 11.58 / 5.47 / 6.21 | 15.1 | 24.27 / 9.45 / 6.17 / 7.14 |
+| + Nymeria (1 seed) | 280 | 11.97 / 11.25 / 5.18 / 5.84 | 11.8 | 23.69 / 9.04 / 5.77 / 6.58 |
+| + BONES-SEED (1 seed) | 421 | **11.77 / 11.19 / 5.09 / 5.72** | 13.2 | 23.48 / 8.92 / 5.61 / 6.40 |
+| + Embody 3D (2 seeds) | 918 | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 | 22.75 / 8.80 / 5.47 / 6.29 |
+| + RoMo (1 seed) | 1,876 | 11.88 / 11.15 / 5.06 / 5.68 | 16.8 | 22.57 / 8.89 / 5.45 / 6.36 |
+
+- **On held-out TotalCapture the ladder is spent at 421 h.** The 421 h model is at least as good as the 918 h model on
+  all four measures (SIP 0.14° better, which is one seed against a two-seed mean whose seeds are 0.09° apart; angular,
+  position and mesh equal to 0.01). So the 0.1 cm that the 918 h mix had over Nymeria alone comes with BONES-SEED's
+  141 h, and Embody 3D's 497 h and RoMo's 958 h add nothing on this test at 4.8 M.
+- **DIP-IMU without adaptation still moves with Embody 3D** (23.48 → 22.75 SIP, 5.61 → 5.47 cm), as it did under joint
+  training (280 h → 918 h). The 421 h rung's joint run will say where on the ladder that gain enters.
+- The 280 h and 421 h rungs are one seed each and the differences between the last four rows are of the size of the
+  seed spread; second seeds of both are queued (GPU 3 and GPU 1, behind the 10.7 M joint runs).
+
+**10.7 M pair, standard fine-tune.** `ft_d384x6_noTC_90k` finished.
+
+| DIP-IMU test, fine-tuned, 90,000 steps | AMASS, 48 h | 918 h with tokens |
+|---|---|---|
+| 0.8 M | 13.57 / 6.70 / 4.69 / 5.58 | 13.46 / 6.64 / 4.63 / 5.44 |
+| 4.8 M (2 seeds a side) | 12.58 / 6.28 / 4.35 / 5.20 | 12.74 / 6.40 / 4.38 / 5.19 |
+| 10.7 M | 12.62 / 6.23 / 4.39 / 5.24 | 12.60 / 6.31 / 4.35 / 5.14 |
+| 25 M | 12.35 / 6.08 / 4.17 / 4.97 | 12.35 / 6.20 / 4.24 / 5.02 |
+
+- Level at a fourth size (12.62 against 12.60): the standard fine-tune hides the 0.83° that separates the two models on
+  held-out TotalCapture. The AMASS model at 10.7 M is no better than at 4.8 M after the fine-tune (12.62 against 12.58
+  as a two-seed mean), inside the 0.23° seed range of this measure.
+
+Joint training of both 10.7 M models is running (mix at step 4,500 of 7,500: 12.14 on DIP-IMU test, mid-run).
