@@ -2067,3 +2067,40 @@ TotalCapture held out; SIP ° / angular ° / positional cm / mesh cm.
 Started on GPU 5: `s6_d256x6_noTC_AE_tok_90k` — AMASS + Embody 3D only (545 h), tokens, 90,000 steps, then fine-tune and
 joint training. The Nymeria rung alone is at 11.98–12.05 on TotalCapture at steps 60,000–65,000, close to the full mix;
 single additions say what each set contributes by itself.
+
+### Update 00:02 ET, 4 Dec — the 280 h rung at the long schedule: Nymeria alone gives almost all of the held-out gain
+
+`s6_d256x6_noTC_AN_tok_90k` (AMASS without TotalCapture's motions + Nymeria, 280 h, tokens, 4.8 M, 90,000 steps) and its
+standard fine-tune finished. One seed. SIP ° / angular ° / positional cm / mesh cm; all rows 4.8 M, tokens, 90,000 steps.
+
+| training data | hours | TotalCapture, not adapted | jitter | DIP-IMU, not adapted | DIP-IMU test, standard fine-tune |
+|---|---|---|---|---|---|
+| AMASS (mean of 2 seeds) | 48 | 12.63 / 11.58 / 5.47 / 6.21 | 15.1 | 24.27 / 9.45 / 6.17 / 7.14 | 12.64 & 12.53 / 6.28 / 4.36 / 5.20 |
+| + Nymeria (1 seed) | 280 | **11.97 / 11.25 / 5.18 / 5.84** | 11.8 | 23.69 / 9.04 / 5.77 / 6.58 | 12.79 / 6.41 / 4.50 / 5.33 |
+| + BONES-SEED + Embody 3D (mean of 2 seeds) | 918 | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 | 22.75 / 8.80 / 5.47 / 6.29 | 12.77 & 12.71 / 6.40 / 4.38 / 5.19 |
+| + RoMo (1 seed) | 1,876 | 11.88 / 11.15 / 5.06 / 5.68 | 16.8 | 22.57 / 8.89 / 5.45 / 6.36 | 12.72 |
+
+- **Held-out TotalCapture: Nymeria accounts for 0.66° of the 0.72° SIP gain of the 918 h mix** (angular 0.33 of 0.39°,
+  position 0.29 of 0.38 cm, mesh 0.37 of 0.48 cm). What BONES-SEED and Embody 3D add on top is 0.06° SIP — inside the
+  0.09–0.12° between seeds — and about 0.1 cm in position and mesh, which is two to three times the seed-to-seed
+  difference on those measures (0.02–0.05 cm), so possibly real but small. One seed of the 280 h model; a second seed is
+  needed before calling the 0.1 cm.
+- **DIP-IMU without adaptation tells it differently:** Nymeria gives 0.58° of the 1.52° SIP gain and 0.40 of the 0.70 cm
+  in position; the 638 h of BONES-SEED and Embody 3D give the larger part there (0.94° SIP, 0.30 cm). That measure is
+  dominated by DIP-IMU's own labelling of the upper arms, so it is weaker evidence than TotalCapture, but the direction
+  is the same on all four measures.
+- **Standard fine-tune: 12.79**, level with the 918 h models (12.77 / 12.71) and behind AMASS alone by 0.2° (12.64 /
+  12.53), as at every rung: the fine-tune rewrites the model and hides the data. Position 4.50 cm is 0.1 cm behind both.
+- **Schedule:** the same 280 h model at 30,000 steps read 12.43 / 11.35 / 5.40 / 6.06 on TotalCapture; the long schedule
+  is worth 0.46° and 0.22 cm here, about the same as for the 918 h mix (12.31 → 11.91) and the opposite of AMASS alone
+  (12.28 → 12.63). It is also the smoothest 4.8 M model on TotalCapture (jitter 11.8).
+- Reading for the study question (does more data help at six sensors): the step from 48 h to 280 h of the right kind of
+  data (real people, everyday motion, a different capture system) is where the held-out gain is; the next 640 h
+  (animation capture and multi-camera tracking) and the further 960 h (video-estimated) add little at 4.8 M. Whether
+  that is the data's kind or the model's size is what the single additions and the larger pairs are for.
+
+Joint training of the 280 h model is running. Interim, not to be read yet: the 421 h rung is at 11.86 on TotalCapture at
+step 60,000, AMASS + Embody 3D at 12.20 at step 25,000.
+
+Queued on GPU 1 behind that joint run: `s6_d256x6_noTC_AB_tok_90k` — AMASS + BONES-SEED only (about 190 h), tokens,
+90,000 steps, then fine-tune and joint training. With the Embody-only run on GPU 5 it completes the single additions.
