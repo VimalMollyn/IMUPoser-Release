@@ -2156,3 +2156,25 @@ held a GPU keep working.
   with a new optimiser. Their fine-tune and joint runs, and everything launched from now on, do.
 
 `s6_d256x6_noTC_AB_tok_90k` (AMASS + BONES-SEED, 188 h) restarted on card 1 at 01:41 ET with the resumable trainer.
+
+### Update 03:02 ET, 4 Dec — 10.7 M on the 918 h mix: 11.79 on held-out TotalCapture
+
+`s6_d384x6_noTC_ANBE_tok_90k` (d384 × 6, 10.7 M, 918 h with tokens, 90,000 steps) finished. Its AMASS partner is at
+step 85,000 (12.61 on TotalCapture there). SIP ° / angular ° / positional cm / mesh cm.
+
+| 918 h with tokens, 90,000 steps | AMASS validation ° | DIP-IMU, not adapted | TotalCapture, not adapted | jitter |
+|---|---|---|---|---|
+| 0.8 M | 4.25 | 22.84 / 8.92 / 5.81 / 6.80 | 12.89 / 11.47 / 5.53 / 6.18 | 20.1 |
+| 4.8 M (2 seeds) | 3.70 | 22.75 / 8.80 / 5.47 / 6.29 | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 |
+| 10.7 M | 3.39 | 23.16 / 8.85 / 5.58 / 6.32 | **11.79 / 11.22 / 5.03 / 5.67** | 11.4 |
+| 25 M | 3.24 | 23.10 / 8.98 / 5.54 / 6.32 | 11.74 / 11.26 / 5.02 / 5.67 | 10.3 |
+
+- The 10.7 M model sits on the line between 4.8 M and 25 M: on held-out TotalCapture the mix gains 1.0° from 0.8 M to
+  4.8 M and then 0.17° and 0.06 cm of mesh error from 4.8 M to 25 M. The fit to held-out AMASS keeps improving with size
+  (3.70 → 3.39 → 3.24°) and the output gets smoother (jitter 12.9 → 11.4 → 10.3); accuracy on real sensors is close to
+  flat above 4.8 M. DIP-IMU without adaptation is flat from 4.8 M.
+- So on 918 h the size effect on real held-out data is mostly spent by 4.8 M. Whether 57 M changes that is the open
+  run (11.58 at step 60,000, mid-schedule).
+
+Driver workaround, first real case: the fine-tune `ft_d384x6_noTC_ANBE_tok_90k` was started by a chain launched before
+the upgrade; it restarted itself with the matching libraries and is training on GPU 3 (no CUDA warning in its log).
