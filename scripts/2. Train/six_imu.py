@@ -531,9 +531,14 @@ def train(a):
                 seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "",
                 train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
-    log = open(out / "log.jsonl", "a")
-    for step in range(a.steps + 1):
-        if step % a.eval_every == 0 or step == a.steps:
+    log = open(out / "log.jsonl", "a"); start = 0
+    if (out / "state.pt").exists():                               # an interrupted run of the same name continues from its last evaluation
+        st = torch.load(out / "state.pt", map_location="cpu", weights_only=False)
+        model.load_state_dict(st["state_dict"]); opt.load_state_dict(st["opt"]); gen.bit_generator.state = st["gen"]
+        start, best, run = st["step"], tuple(st["best"]), st["run"]; t0 = time.time() - st["sec"]; del st
+        print(f"RESUMED at step {start} (best validation {best[0]:.3f} at step {best[1]})", flush=True)
+    for step in range(start, a.steps + 1):
+        if (step % a.eval_every == 0 or step == a.steps) and not (start and step == start):
             model.eval()
             r = {"step": step, "train_loss": run, "sec": time.time() - t0, "val": ev.dataset(model, va, a.T, a.T // 4, g=eg)}
             for k, s in tests.items():
@@ -543,6 +548,9 @@ def train(a):
                 f"{k} sip {r[k]['sip']:.2f} ang {r[k]['ang']:.2f} pos {r[k]['pos_cm']:.2f}" for k in tests) + f" ({time.time() - t0:.0f}s)", flush=True)
             if r["val"]["ang"] < best[0]:
                 best = (r["val"]["ang"], step); torch.save({"state_dict": model.state_dict(), "cfg": cfg, "step": step}, out / "best.pt")
+            if step < a.steps:                                    # all that is needed to continue from here (the machine may be restarted under a run)
+                torch.save({"state_dict": model.state_dict(), "opt": opt.state_dict(), "gen": gen.bit_generator.state, "step": step, "best": best, "run": run,
+                            "sec": time.time() - t0}, out / "state.pt.tmp"); os.replace(out / "state.pt.tmp", out / "state.pt")
             model.train()
         if step == a.steps:
             break
@@ -569,7 +577,8 @@ def train(a):
     fin = dict(meta, best_step=best[1] if a.pick == "best" else a.steps, pick=a.pick, val=ev.dataset(model, va, a.T, a.T // 4, mesh=True, g=eg), sec=time.time() - t0)
     for k, s in tests.items():
         fin[k] = ev.dataset(model, s, a.T, a.T // 4, mesh=True, g=etok.get(k, eg))
-    (out / "final.json").write_text(json.dumps(fin)); print("FINAL " + json.dumps(fin), flush=True); print("SIX TRAIN DONE", flush=True)
+    (out / "final.json").write_text(json.dumps(fin)); (out / "state.pt").unlink(missing_ok=True)
+    print("FINAL " + json.dumps(fin), flush=True); print("SIX TRAIN DONE", flush=True)
 
 
 def evaluate(a):

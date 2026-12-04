@@ -2146,8 +2146,13 @@ held a GPU keep working.
 - Checked: a run launched from the old environment restarted itself and trains on card 1 (3.9 GB, 580.178.04
   libraries mapped); `nvidia-smi` and CUDA work from a fresh `env.sh`; the guard exits with an error when the
   private copy is absent.
-- Open: the machine needs a reboot by its owner to finish the upgrade, and a reboot stops whatever is running. The
-  trainer writes `best.pt` during a run but has no resume, so a run cut off there restarts from its best checkpoint
-  with a new optimiser. No automatic reboot is configured.
+- Open: the machine needs a reboot by its owner to finish the upgrade, and a reboot stops whatever is running. No
+  automatic reboot is configured.
+- Resume added to the trainer for that case: at every evaluation a run writes `state.pt` (model, optimiser, sampler
+  state, step, best validation) and a run relaunched under the same name continues from it; the file is removed when
+  the run finishes. Test (CPU, small model, no dropout): a run killed after its second evaluation and relaunched gives
+  the same validation error, training loss and final scores as the uninterrupted run to six decimals. The seven runs
+  that were already training do not have it (only `best.pt`): cut off, they would restart from their best checkpoint
+  with a new optimiser. Their fine-tune and joint runs, and everything launched from now on, do.
 
-`s6_d256x6_noTC_AB_tok_90k` (AMASS + BONES-SEED, 188 h) restarted on card 1 at 01:35 ET.
+`s6_d256x6_noTC_AB_tok_90k` (AMASS + BONES-SEED, 188 h) restarted on card 1 at 01:41 ET with the resumable trainer.
