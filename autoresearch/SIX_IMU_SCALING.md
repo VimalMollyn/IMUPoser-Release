@@ -2317,3 +2317,45 @@ positional cm / mesh cm.
 - Against the earlier online model (AMASS only, short schedule) it is 0.46° and 0.25 cm better; that difference mixes
   data and schedule and is not attributed here.
 - Its joint run is at step 1,500 of 7,500 (13.84 on DIP-IMU test, 13.23 on TotalCapture, mid-run).
+
+### Update 07:02 ET, 4 Dec — joint training: the 421 h rung and the 10.7 M AMASS model
+
+**Ladder under joint training** (`jt_d256x6_noTC_ANB_tok_90k` finished). 4.8 M, 90,000 steps, then joint training
+with DIP-IMU train. SIP ° / angular ° / positional cm / mesh cm.
+
+| pretraining data | hours | DIP-IMU test | TotalCapture afterwards (SIP °) |
+|---|---|---|---|
+| AMASS (2 seeds; no dataset vectors in pretraining) | 48 | 13.14 / 6.34 / 4.41 / 5.26 | 12.71 |
+| + Nymeria (1 seed) | 280 | 12.66 / 6.29 / 4.25 / 5.11 | 12.00 |
+| + BONES-SEED (1 seed) | 421 | **12.65 / 6.21 / 4.16 / 4.98** | 11.84 |
+| + Embody 3D (2 seeds) | 918 | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 |
+| + RoMo (1 seed) | 1,876 | 12.56 / 6.38 / 4.16 / 5.00 | 12.13 |
+
+- On DIP-IMU test the gain from 280 h to 918 h (0.17° SIP, 0.14 cm, 0.22 cm mesh) enters in two steps: BONES-SEED
+  gives −0.09 cm position and −0.13 cm mesh at equal SIP, Embody 3D a further −0.16° SIP, −0.05 cm and −0.09 cm. The
+  918 h seeds are 0.08° and 0.05–0.08 cm apart, so each step alone is one to two seed spreads; the two together are
+  two to three. RoMo adds nothing (and is worse in angular error).
+- TotalCapture after joint training: 11.84 for the 421 h model, again at least as good as 918 h (12.00 / 12.09).
+- So Embody 3D's 497 h show up on DIP-IMU test (a little) and not on TotalCapture; BONES-SEED's 141 h show up on both
+  in position. Both readings rest on single seeds of the 280 h and 421 h rungs; their second seeds are training.
+
+**10.7 M pair under joint training** (`jt_d384x6_noTC_90k` finished).
+
+| DIP-IMU test, joint training | AMASS, 48 h | 918 h with tokens | difference (SIP ° / position cm / mesh cm) |
+|---|---|---|---|
+| 0.8 M | 14.18 / 6.76 / 4.80 / 5.68 | 12.92 / 6.41 / 4.40 / 5.19 | −1.26 / −0.40 / −0.49 |
+| 4.8 M (2 seeds a side) | 13.14 / 6.34 / 4.41 / 5.26 | 12.49 / 6.19 / 4.11 / 4.89 | −0.65 / −0.30 / −0.37 |
+| 10.7 M | 13.10 / 6.25 / 4.31 / 5.15 | 12.14 / 6.09 / 4.05 / 4.83 | **−0.96 / −0.26 / −0.32** |
+| 25 M | 13.09 / 6.19 / 4.27 / 5.12 | 12.34 / 6.12 / 4.05 / 4.82 | −0.75 / −0.22 / −0.30 |
+
+- Same picture at 10.7 M as at the other sizes, with the standing caveat: the AMASS models were pretrained without
+  dataset vectors and lose 0.4–0.7° SIP in the joint phase (10.7 M: 12.62 fine-tuned → 13.10 joint), so the SIP gap
+  overstates the data; position and mesh are not affected that way and there the 918 h models are 0.2–0.3 cm ahead at
+  every size from 4.8 M. TotalCapture after joint training: 12.60 against 11.86.
+- The 10.7 M row is complete: before adaptation −0.83° on held-out TotalCapture, level after the fine-tune
+  (12.62 / 12.60), −0.26 cm position under joint training.
+
+**Started on GPU 3:** `s6_d384x6_noTC_ANBER_tok_90k` — 10.7 M on the five-set mix (918 h + RoMo = 1,876 h), tokens,
+90,000 steps, then fine-tune and joint training. RoMo added nothing at 4.8 M; this asks whether a model larger than
+4.8 M can use it (reference: 10.7 M on 918 h, 11.79 on TotalCapture, 12.14 / 4.05 / 4.83 joint). The second seed of the
+421 h rung started on GPU 1 at 06:48 ET.
