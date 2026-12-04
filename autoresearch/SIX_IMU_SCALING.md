@@ -2382,3 +2382,24 @@ DIP-IMU train. SIP ° / angular ° / positional cm / mesh cm.
 **Started on GPU 5:** `s6_d256x6_noTC_causal_90k` — the AMASS-only online model at the same schedule (4.8 M, AMASS
 without TotalCapture's motions, 90,000 steps), then its fine-tune and joint run. It gives the data effect in the online
 setting, which the earlier online run (AMASS, 30,000 steps) could not separate from the schedule.
+
+### Update 08:32 ET, 4 Dec — 57 M on AMASS alone, 90,000 steps: 12.29 on held-out TotalCapture
+
+`s6_d768x8_noTC_90k` (d768 × 8, 56.8 M, AMASS without TotalCapture's motions, 90,000 steps) finished. AMASS alone,
+not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+| AMASS, 48 h, 90,000 steps | AMASS validation ° | DIP-IMU, not adapted | TotalCapture, not adapted | jitter |
+|---|---|---|---|---|
+| 0.8 M | 3.44 | 24.90 / 9.53 / 6.36 / 7.35 | 12.71 / 11.52 / 5.58 / 6.30 | 20.5 |
+| 4.8 M (2 seeds) | 2.96 | 24.27 / 9.45 / 6.17 / 7.14 | 12.63 / 11.58 / 5.47 / 6.21 | 15.1 |
+| 10.7 M | 2.78 | 24.21 / 9.40 / 6.11 / 7.06 | 12.62 / 11.61 / 5.50 / 6.25 | 14.5 |
+| 25 M | 2.71 | 24.32 / 9.49 / 6.28 / 7.29 | 12.54 / 11.59 / 5.44 / 6.15 | 12.9 |
+| 57 M | 2.68 | 24.12 / 9.40 / 6.15 / 7.15 | **12.29 / 11.52 / 5.33 / 6.05** | 11.9 |
+
+- **Correction to "AMASS alone is flat with size":** from 25 M to 57 M it gains 0.25° SIP and 0.10 cm in position and
+  mesh on held-out TotalCapture — two seed spreads (seeds of the 4.8 M model are 0.12° and 0.02–0.05 cm apart), one
+  run. Over the whole range it is 0.42° for seventy times the parameters (12.71 → 12.29), against more than a degree
+  for the 918 h mix from 0.8 M to 25 M (12.89 → 11.74). The fit to held-out AMASS has saturated (2.71 → 2.68°).
+- The 57 M AMASS model is still 0.5° behind every 918 h model from 4.8 M up (11.74–11.91). Its 918 h partner is at step
+  75,000 (11.70 mid-schedule) and finishes this afternoon.
+- Its fine-tune is running (12.52 on DIP-IMU test at step 1,000 of 1,500).

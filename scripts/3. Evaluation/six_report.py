@@ -197,6 +197,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         + ("" if not done("jt_d256x6_noTC_AN_tok_90k") else f"On DIP-IMU test after joint training the later sets do add something: {f2(val('jt_d256x6_noTC_AN_tok_90k'))}° → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k')))}° SIP and "
            f"{f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'pos_cm'))} → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} cm in position from 280 h to 918 h, two to three times the difference between seeds. ")
         + "Runs that add BONES-SEED or Embody 3D alone to AMASS are training.</li>")
+    amass_size = ("AMASS alone does not improve with size there." if not done("s6_d768x8_noTC_90k") else
+                  f"AMASS alone improves little with size there: {f2(val('s6_d128x4_noTC_90k', 'tc'))}° at 0.8 M, {f2(val('s6_d512x8_noTC_90k', 'tc'))}° at 25 M and {f2(val('s6_d768x8_noTC_90k', 'tc'))}° at 57 M.")
     best_li = (f"<li><b>Best model so far, usable on both test sets:</b> 25 M on 918 h with dataset tokens, 90,000 steps, joint training: {quad('jt_d512x8_noTC_ANBE_tok_90k')} on DIP-IMU test (SIP ° / angular ° / position cm / mesh cm) and {quad('jt_d512x8_noTC_ANBE_tok_90k', 'tc')} on TotalCapture. "
                if not done("jt_d384x6_noTC_ANBE_tok_90k") else
                f"<li><b>Best models so far, usable on both test sets:</b> 918 h with dataset tokens, 90,000 steps, joint training. 10.7 M: {quad('jt_d384x6_noTC_ANBE_tok_90k')} on DIP-IMU test (SIP ° / angular ° / position cm / mesh cm) and {quad('jt_d384x6_noTC_ANBE_tok_90k', 'tc')} on TotalCapture; "
@@ -205,7 +207,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">More data pays once the model is large enough to use it, and only shows after adaptation if the adaptation does not overwrite the model.</p>
 <ul>
-<li><b>Data against model size, on TotalCapture (never seen in training):</b> at 0.8 M parameters the 918 h mix is level with AMASS alone ({f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d128x4_noTC_90k', 'tc'))}°); at 4.8 M it is {f2(a90 - m90)}° better ({f2(m90)}° against {f2(a90)}°, two seeds a side) and at 25 M {f2(val('s6_d512x8_noTC_90k', 'tc') - val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d512x8_noTC_90k', 'tc'))}°). AMASS alone does not improve with size there.</li>
+<li><b>Data against model size, on TotalCapture (never seen in training):</b> at 0.8 M parameters the 918 h mix is level with AMASS alone ({f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d128x4_noTC_90k', 'tc'))}°); at 4.8 M it is {f2(a90 - m90)}° better ({f2(m90)}° against {f2(a90)}°, two seeds a side) and at 25 M {f2(val('s6_d512x8_noTC_90k', 'tc') - val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d512x8_noTC_90k', 'tc'))}°). {amass_size}</li>
 {which}
 <li><b>Model size and training length, AMASS alone, DIP-IMU test after fine-tune:</b> {f2(val('ft_d128x4_noTC_90k'))}° at 0.8 M, {f2(val('ft_d256x6_90k'))}° at 4.8 M, {f2(val('ft_d512x8_noTC_90k'))}° at 25 M, all at 90,000 steps. At 30,000 steps the same models were at {f2(val('ft_d128x4'))}°, {f2(ref_mean)}° and {f2(val('ft_d512x8'))}°.</li>
 {best_li}
@@ -368,7 +370,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         return None if not l or l[4] is None or l[0] < 30000 else (m, l[4], f"{name}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
     sa = [q for q in (tcpoint(t, m, False, "AMASS alone") for _, m, t in SZ) if q]; sm = [q for q in (tcpoint(t, m, True, "918 h with tokens") for _, m, t in SZ) if q]
     A("<p>The same comparison across model sizes: AMASS alone against the 918 h mix with dataset tokens, 90,000 steps, TotalCapture's motions held out. "
-      "On TotalCapture, which none of these models saw, AMASS alone does not improve with model size, and the mix does. "
+      + ("On TotalCapture, which none of these models saw, AMASS alone does not improve with model size, and the mix does. " if not done("s6_d768x8_noTC_90k") else
+         f"On TotalCapture, which none of these models saw, AMASS alone improves little with model size ({f2(val('s6_d128x4_noTC_90k', 'tc') - val('s6_d768x8_noTC_90k', 'tc'))}° over seventy times the parameters, most of it in the last step to 57 M), while the mix improves by more than a degree. ") +
       "The gap between them is nothing at 0.8 M and about three quarters of a degree at 4.8 M and at 25 M: more data pays once the model is large enough to use it, and a larger model pays once it has the data. "
       "On AMASS alone, training three times longer makes TotalCapture slightly worse (12.28° at 30,000 steps, 12.69° at 90,000, 4.8 M), while its fit to held-out AMASS keeps improving.</p>")
     A(chart_xy([{"name": "AMASS, 48 h", "slot": 2, "pts": sa}, {"name": "918 h, tokens", "slot": 1, "pts": sm}],
