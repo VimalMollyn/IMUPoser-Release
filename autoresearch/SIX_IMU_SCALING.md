@@ -2424,3 +2424,20 @@ positional cm / mesh cm.
 - The 0.25° that 57 M gained on held-out TotalCapture before adaptation does not carry to DIP-IMU test after the
   fine-tune.
 - Its joint run has started (GPU 4, on the GPU).
+
+### Update 09:32 ET, 4 Dec — two launches on GPU 4 (no new results)
+
+GPU 4 had 5.6 GB free beside the 57 M joint run (5.1 GB with `--accum 4`).
+
+- **Started:** `s6_d384x6_noTC_ANBE_tok_causal_90k` — the online (past-only) recipe at 10.7 M on 918 h, then fine-tune
+  and joint training. With the 4.8 M online model (13.22 on TotalCapture before adaptation, 13.69 / 13.01 after joint
+  training) it gives the size slope of the online model; offline, 4.8 M → 10.7 M was worth 0.12° on TotalCapture and
+  0.35° on DIP-IMU test under joint training.
+- **Queued behind the 57 M joint run:** `s6_d512x8_noTC_ANBER_tok_90k` — 25 M on the five-set mix with RoMo (1,876 h),
+  the partner of the 25 M 918 h model (11.74 on TotalCapture; 12.34 / 4.05 / 4.82 joint). Together with the 10.7 M run
+  on the same data (GPU 3) it answers whether RoMo, neutral at 4.8 M, helps a larger model.
+- `tools/q_chain.sh <gpu> <name> "<model args>" <N|NB|NBE|NBER> <accum> [log to wait for]` launches a token-model chain
+  (pretraining, fine-tune, joint training) in one line.
+
+Interim, not to be read: 57 M mix 11.64 on TotalCapture at step 80,000; 57 M AMASS joint 13.13 on DIP-IMU test at
+step 1,500 of 7,500; AMASS + Embody 3D 11.88 at step 80,000; AMASS + BONES-SEED 11.92 at step 45,000.
