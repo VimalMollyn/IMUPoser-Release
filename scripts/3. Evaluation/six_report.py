@@ -191,7 +191,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     n90 = val("s6_d256x6_noTC_AN_tok_90k", "tc"); r90 = val("s6_d256x6_noTC_ANBER_tok_90k", "tc")
     which = "" if n90 is None else (f"<li><b>Which data:</b> at 4.8 M almost all of that gain comes with the first addition. AMASS + Nymeria (280 h) reaches {f2(n90)}°; "
         f"BONES-SEED and Embody 3D add {f2(n90 - m90)}° on top and RoMo {f2(m90 - r90)}° more, both less than the 0.1° between seeds. "
-        "Runs that add BONES-SEED or Embody 3D alone to AMASS are training or queued.</li>")
+        + ("" if not done("jt_d256x6_noTC_AN_tok_90k") else f"On DIP-IMU test after joint training the later sets do add something: {f2(val('jt_d256x6_noTC_AN_tok_90k'))}° → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k')))}° SIP and "
+           f"{f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'pos_cm'))} → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} cm in position from 280 h to 918 h, two to three times the difference between seeds. ")
+        + "Runs that add BONES-SEED or Embody 3D alone to AMASS are training.</li>")
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">More data pays once the model is large enough to use it, and only shows after adaptation if the adaptation does not overwrite the model.</p>
 <ul>
@@ -320,7 +322,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A(f"<p class='muted'>SIP ° / angular ° / position cm / mesh cm; jitter is on TotalCapture; the last column is DIP-IMU test after joint training. AMASS and the 918 h row are means of two seeds (0.09–0.12° and 0.02–0.05 cm apart on TotalCapture); the other rows are one seed. "
           f"On TotalCapture the 280 h model has {f2(a90 - n90)}° of the 918 h model's {f2(a90 - m90)}° gain; in position and mesh error the later sets add {f2(dp)} and {f2(dm)} cm, two to three times the difference between seeds, so possibly real but small. "
           "DIP-IMU without adaptation keeps improving to 918 h; that score is dominated by DIP-IMU's own labelling of the upper arms, so it is the weaker evidence. "
-          "After the standard fine-tune the rungs are within 0.2° of each other, with AMASS alone slightly ahead. RoMo makes the output less smooth.</p>")
+          "After the standard fine-tune the rungs are within 0.2° of each other, with AMASS alone slightly ahead. "
+          + ("" if not done("jt_d256x6_noTC_AN_tok_90k") else "Under joint training the order on DIP-IMU test follows the ladder to 918 h: the 918 h model is ahead of the 280 h model by "
+             f"{f2(val('jt_d256x6_noTC_AN_tok_90k') - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k')))}° SIP, {f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'pos_cm') - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} cm in position and "
+             f"{f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'mesh_cm') - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'mesh_cm'))} cm in mesh error (both had dataset vectors from the start; the AMASS row did not, which costs it 0.4–0.7° SIP under joint training). ")
+          + "RoMo makes the output less smooth.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
@@ -427,8 +433,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(table(["run", "progress", "AMASS validation °", "DIP-IMU SIP °", "TotalCapture SIP °"],
             [[f"<span class='mono'>{esc(r)}</span>", f"step {l[0]:,} of {l[1]:,}", f2(l[2]), f2(l[3]), f2(l[4])] for r, l in run], num=(2, 3, 4)) if run else "<p>Nothing is training.</p>")
     A("<p class='muted'>All training is on fig3, cards 1 to 5. Each pretraining run is followed by its fine-tune and its joint training. "
-      "Training: the 10.7 M and 57 M pairs (AMASS against the 918 h mix), the 421 h rung at 90,000 steps, AMASS + Embody 3D alone, and an online (no look-ahead) version of the 918 h recipe. "
-      "Queued: AMASS + BONES-SEED alone.</p>")
+      "Training: the 10.7 M and 57 M pairs (AMASS against the 918 h mix), the 421 h rung at 90,000 steps, AMASS + Embody 3D alone, AMASS + BONES-SEED alone, and an online (no look-ahead) version of the 918 h recipe.</p>")
 
     # ---------------- setting
     A("""<h2>Setting and caveats</h2>
