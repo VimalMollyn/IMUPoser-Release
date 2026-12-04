@@ -48,6 +48,7 @@ def last(run):
 
 
 def done(run): return fin(run) is not None
+def seeds(run): return [r for r in (run, run + "_s2") if done(r)] or [run]      # finished seeds of a run (second seed: <name>_s2)
 
 
 # ------------------------------------------------------------------ svg
@@ -101,7 +102,7 @@ def chart_xy(series, xlabel, ylabel, xticks, w=600, h=340, logx=True, ymin=None,
     for y, name, xe in ends:
         g.append(f"<text x='{xe + 9:.1f}' y='{y + 4:.1f}' class='endlab'>{esc(name)}</text>")
     g.append("</svg>")
-    leg = "" if len(series) < 2 else "<div class='legend'>" + "".join(f"<span class='leg'><i style='background:var(--s{s['slot']})'></i>{esc(s['name'])}</span>" for s in series) + "</div>"
+    leg = "" if len(series) < 2 else "<div class='legend'>" + "".join(f"<span class='leg'><i style='background:var(--s{s['slot']})'></i>{esc(s.get('long', s['name']))}</span>" for s in series) + "</div>"
     return "<div class='chartwrap'>" + "".join(g) + "</div>" + leg
 
 
@@ -161,7 +162,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0 0 .35em} h1{font-
 p{max-width:76ch;margin:.6em 0} .muted{color:var(--muted)} .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .headline{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);padding:16px 20px;margin:18px 0 8px} .headline .big{font-family:var(--display);font-size:1.3rem;font-weight:700;margin:0 0 6px;max-width:none}
 table{border-collapse:collapse;width:100%;font-size:.9rem;margin:10px 0} th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top} th{font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .nw{white-space:nowrap;font-variant-numeric:tabular-nums} .tablewrap{overflow-x:auto} .mono{font-family:var(--mono);font-size:.82rem}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .nw{white-space:nowrap;font-variant-numeric:tabular-nums} td:first-child{white-space:nowrap} .tablewrap{overflow-x:auto} .mono{font-family:var(--mono);font-size:.82rem}
 .chip{display:inline-block;font-size:.7rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;white-space:nowrap}
 .chip.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)} .chip.run{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)} .chip.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)} .chip.wait{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
 .chartwrap{overflow-x:auto} .chart{width:100%;min-width:500px;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:4px}
@@ -185,10 +186,17 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
       "All models here see up to two seconds of future; the published TransPose and PIP numbers are for online use, so they are not directly comparable.</p>")
 
     best_ft = val("ft_d768x8"); jm = mval(JT_M); ja = mval(JT_A)
+    # 4.8 M, 90,000 steps, TotalCapture held out: AMASS and the 918 h mix (two seeds each), AMASS + Nymeria, and the mix + RoMo
+    A90 = seeds("s6_d256x6_noTC_90k"); M90 = seeds("s6_d256x6_noTC_ANBE_tok_90k"); a90 = mval(A90, "tc"); m90 = mval(M90, "tc")
+    n90 = val("s6_d256x6_noTC_AN_tok_90k", "tc"); r90 = val("s6_d256x6_noTC_ANBER_tok_90k", "tc")
+    which = "" if n90 is None else (f"<li><b>Which data:</b> at 4.8 M almost all of that gain comes with the first addition. AMASS + Nymeria (280 h) reaches {f2(n90)}°; "
+        f"BONES-SEED and Embody 3D add {f2(n90 - m90)}° on top and RoMo {f2(m90 - r90)}° more, both less than the 0.1° between seeds. "
+        "Runs that add BONES-SEED or Embody 3D alone to AMASS are training or queued.</li>")
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">More data pays once the model is large enough to use it, and only shows after adaptation if the adaptation does not overwrite the model.</p>
 <ul>
-<li><b>Data against model size, on TotalCapture (never seen in training):</b> at 0.8 M parameters the 918 h mix is level with AMASS alone ({f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d128x4_noTC_90k', 'tc'))}°); at 4.8 M it is {f2(val('s6_d256x6_noTC_90k', 'tc') - val('s6_d256x6_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d256x6_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d256x6_noTC_90k', 'tc'))}°) and at 25 M {f2(val('s6_d512x8_noTC_90k', 'tc') - val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d512x8_noTC_90k', 'tc'))}°). AMASS alone does not improve with size there.</li>
+<li><b>Data against model size, on TotalCapture (never seen in training):</b> at 0.8 M parameters the 918 h mix is level with AMASS alone ({f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d128x4_noTC_90k', 'tc'))}°); at 4.8 M it is {f2(a90 - m90)}° better ({f2(m90)}° against {f2(a90)}°, two seeds a side) and at 25 M {f2(val('s6_d512x8_noTC_90k', 'tc') - val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d512x8_noTC_90k', 'tc'))}°). AMASS alone does not improve with size there.</li>
+{which}
 <li><b>Model size and training length, AMASS alone, DIP-IMU test after fine-tune:</b> {f2(val('ft_d128x4_noTC_90k'))}° at 0.8 M, {f2(val('ft_d256x6_90k'))}° at 4.8 M, {f2(val('ft_d512x8_noTC_90k'))}° at 25 M, all at 90,000 steps. At 30,000 steps the same models were at {f2(val('ft_d128x4'))}°, {f2(ref_mean)}° and {f2(val('ft_d512x8'))}°.</li>
 <li><b>Best model so far, usable on both test sets:</b> 25 M on 918 h with dataset tokens, 90,000 steps, joint training: {quad('jt_d512x8_noTC_ANBE_tok_90k')} on DIP-IMU test (SIP ° / angular ° / position cm / mesh cm) and {quad('jt_d512x8_noTC_ANBE_tok_90k', 'tc')} on TotalCapture. The best fine-tuned model (25 M on AMASS) is level on DIP-IMU at {quad('ft_d512x8_noTC_90k')} and at {f2(val('ft_d512x8_noTC_90k', 'tc'), 1)}° on TotalCapture.</li>
 <li><b>More data after adaptation, 4.8 M:</b> no gain under the standard fine-tune; {f2(ja - jm)}° SIP and {f2(mval(JT_A, 'dip', 'pos_cm') - mval(JT_M, 'dip', 'pos_cm'))} cm under joint training (three seeds a side, no overlap in position). RoMo, a further 958 h, adds nothing in accuracy even at 90,000 steps and makes the output less smooth.</li>
@@ -207,7 +215,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         ("Training length, 30,000 → 90,000 steps", f"{f2(ref_mean)}° → {f2(val('ft_d256x6_90k'))}°", chip("ok", "clear"), "AMASS only, 4.8 M; invisible before adaptation"),
         ("Dataset tokens on mixed data", f"TotalCapture {f2(val('s6_d256x6_noTC_ANBE', 'tc'))}° → {f2(val('s6_d256x6_noTC_ANBE_tok', 'tc'))}°", chip("ok", "large"), "918 h mix; the sets label the same motion differently"),
         ("Joint training instead of fine-tuning", f"TotalCapture {f2(val('ft_d256x6_noTC_ANBE_tok', 'tc'), 1)}° → {f2(val('jt_d256x6_noTC_ANBE_tok', 'tc'), 1)}°", chip("ok", "large"), "the fine-tuned model is unusable on anything but DIP-IMU"),
-        ("More data sources, 48 h → 918 h, on TotalCapture", f"0.8 M: {f2(val('s6_d128x4_noTC_90k', 'tc'))}° → {f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}°; 4.8 M: {f2(val('s6_d256x6_noTC_90k', 'tc'))}° → {f2(val('s6_d256x6_noTC_ANBE_tok_90k', 'tc'))}°; 25 M: {f2(val('s6_d512x8_noTC_90k', 'tc'))}° → {f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}°", chip("ok", "from 4.8 M up"), "not adapted, never seen; 90,000 steps, tokens"),
+        ("More data sources, 48 h → 918 h, on TotalCapture", f"0.8 M: {f2(val('s6_d128x4_noTC_90k', 'tc'))}° → {f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}°; 4.8 M: {f2(a90)}° → {f2(m90)}°; 25 M: {f2(val('s6_d512x8_noTC_90k', 'tc'))}° → {f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}°", chip("ok", "from 4.8 M up"), "not adapted, never seen; 90,000 steps, tokens; 4.8 M is the mean of two seeds a side"),
+        ("Nymeria alone, 48 h → 280 h, on TotalCapture", f"4.8 M: {f2(a90)}° → {f2(n90)}°", chip("ok", "most of it"), f"the further 638 h of BONES-SEED and Embody 3D add {f2(None if n90 is None else n90 - m90)}°; one seed"),
         ("More data sources, on DIP-IMU test, 4.8 M", f"fine-tune {f2(ref_mean)}° → {f2(mval(FT_M))}°; joint {f2(ja)}° → {f2(jm)}°", chip("run", "small"), "about one seed spread in SIP; clearer in position (−0.12 to −0.29 cm)"),
         ("Adding RoMo (video-estimated, 958 h)", f"joint {f2(jm)}° → {f2(val('jt_d256x6_noTC_ANBER_tok'))}°", chip("wait", "none"), f"at 90,000 steps level with the 918 h mix on TotalCapture ({f2(val('s6_d256x6_noTC_ANBER_tok_90k', 'tc'))}° against {f2(val('s6_d256x6_noTC_ANBE_tok_90k', 'tc'))}°) and less smooth (jitter {f2(val('s6_d256x6_noTC_ANBER_tok_90k', 'tc', 'jitter'), 1)} against {f2(val('s6_d256x6_noTC_ANBE_tok_90k', 'tc', 'jitter'), 1)}); worse at 30,000 steps"),
         ("Intermediate joint positions (three ways)", f"{f2(val('ft_a6_tf_e2e'))}° / {f2(val('ft_a6_tf_auxpos'))}° / {f2(val('ft_a6_tf_casc'))}°", chip("wait", "none"), f"reference {f2(ref_mean)}°; separate stages are worse"),
@@ -252,8 +261,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
 
     # ---------------- data ladder
     A("<h2>Adding data sources</h2>")
-    A("<p>The ladder you asked for: AMASS, then Nymeria, BONES-SEED, Embody 3D and RoMo. 4.8 M transformer, 30,000 steps, one learned vector per dataset, "
-      "TotalCapture's motions removed from AMASS so that TotalCapture is a clean test. Before adaptation both test sets are asked with the AMASS vector.</p>")
+    A("<p>The ladder you asked for: AMASS, then Nymeria, BONES-SEED, Embody 3D and RoMo. 4.8 M transformer, one learned vector per dataset, "
+      "TotalCapture's motions removed from AMASS so that TotalCapture is a clean test. Before adaptation both test sets are asked with the AMASS vector. "
+      "The first chart and table are at 30,000 steps; the TotalCapture chart and the second table add the same ladder at 90,000 steps.</p>")
     lad = [("AMASS", 48, "s6_d256x6_noTC", REF, JT_A), ("+ Nymeria", 280, "s6_d256x6_noTC_AN_tok", ["ft_d256x6_noTC_AN"], ["jt_d256x6_noTC_AN_tok"]),
            ("+ BONES-SEED", 421, "s6_d256x6_noTC_ANB_tok", [], ["jt_d256x6_noTC_ANB_tok"]),
            ("+ Embody 3D", 918, ["s6_d256x6_noTC_ANBE_tok", "s6_d256x6_noTC_ANBE_tok_s2"], FT_M, JT_M),
@@ -274,10 +284,19 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A("<div><h4>TotalCapture before adaptation (never seen in training)</h4>")
     tok = [p for p in (pt(z, h, n, "tc") for n, h, z, _, _ in lad) if p]
     plain = [p for p in (pt(z, h, n, "tc") for n, h, z in [("AMASS", 48, "s6_d256x6_noTC"), ("+ Nymeria", 280, "s6_d256x6_noTC_AN"), ("+ BONES-SEED + Embody 3D", 918, "s6_d256x6_noTC_ANBE")]) if p]
-    A(chart_xy([{"name": "with tokens", "slot": 1, "pts": tok}, {"name": "without", "slot": 2, "pts": plain}],
+    lad90 = [("AMASS", 48, A90, seeds("ft_d256x6_noTC_90k"), seeds("jt_d256x6_noTC_90k")),
+             ("+ Nymeria", 280, ["s6_d256x6_noTC_AN_tok_90k"], ["ft_d256x6_noTC_AN_tok_90k"], ["jt_d256x6_noTC_AN_tok_90k"]),
+             ("+ BONES-SEED", 421, ["s6_d256x6_noTC_ANB_tok_90k"], ["ft_d256x6_noTC_ANB_tok_90k"], ["jt_d256x6_noTC_ANB_tok_90k"]),
+             ("+ Embody 3D", 918, M90, seeds("ft_d256x6_noTC_ANBE_tok_90k"), seeds("jt_d256x6_noTC_ANBE_tok_90k")),
+             ("+ RoMo", 1876, ["s6_d256x6_noTC_ANBER_tok_90k"], ["ft_d256x6_noTC_ANBER_tok_90k"], ["jt_d256x6_noTC_ANBER_tok_90k"])]
+    tok90 = [pt(z, h, n, "tc") for n, h, z, _, _ in lad90 if any(done(r) for r in z)]          # finished rungs only: mid-schedule scores of the mixes swing
+    A(chart_xy([{"name": "90,000 steps", "long": "tokens, 90,000 steps", "slot": 3, "pts": tok90}, {"name": "30,000 steps", "long": "tokens, 30,000 steps", "slot": 1, "pts": tok},
+                {"name": "no tokens", "long": "no tokens, 30,000 steps", "slot": 2, "pts": plain}],
                "hours of training data (log scale)", "TotalCapture SIP, °", xt, w=540, right=96))
-    A("<p>With tokens, TotalCapture is flat from 48 h to 918 h at this model size and schedule, and worse with RoMo. "
-      "Without them the 918 h mix costs 2°: the sets label the same motion differently, and a plain model has to average them.</p></div></div>")
+    A("<p>At 30,000 steps, with tokens, TotalCapture is flat from 48 h to 918 h and worse with RoMo: the mixes were under-trained. "
+      + ("" if n90 is None else f"At 90,000 steps the mixes improve while AMASS alone gets slightly worse, and almost all of the gain arrives with the first addition: "
+         f"Nymeria takes TotalCapture from {f2(a90)}° to {f2(n90)}°; BONES-SEED and Embody 3D add {f2(n90 - m90)}° and RoMo {f2(m90 - r90)}° more. ")
+      + "Without tokens the 918 h mix costs 2°: the sets label the same motion differently, and a plain model has to average them.</p></div></div>")
     rows = []
     for n, h, z, f, j in lad:
         zs = [z] if isinstance(z, str) else z; jd = [r for r in j if done(r)]
@@ -286,6 +305,22 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(table(["training data", "hours", "validation °", "DIP-IMU, not adapted", "TotalCapture, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint training", "TotalCapture after joint, SIP °"], rows, num=(1, 2, 7)))
     A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; validation is the angular error on held-out AMASS. AMASS and the 918 h rows are seed means (three and two seeds) where more than one run exists; the AMASS fine-tune column uses the models that include TotalCapture's motions, which changes DIP-IMU by 0.02°. "
       "The validation error on AMASS rises along the ladder because the same 4.8 M parameters and 30,000 steps have to cover more motion; that is the argument for testing data together with model size (below).</p>")
+
+    def cell(runs, s="dip", bold=False):
+        ok = [r for r in runs if done(r)]
+        if ok:
+            return f"<b>{quad(ok, s)}</b>" if bold else quad(ok, s)
+        l = last(runs[0]) if runs else None
+        return chip("run", f"step {l[0]:,}") if l else chip("wait", "queued")
+    A("<h4>The same ladder at 90,000 steps</h4>")
+    A(table(["training data", "hours", "TotalCapture, not adapted", "jitter", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint"],
+            [[n, f"{h:,}", cell(z, "tc", True), f2(mval([r for r in z if done(r)], "tc", "jitter"), 1), cell(z), cell(f), cell(j)] for n, h, z, f, j in lad90], num=(1, 3)))
+    if n90 is not None:
+        dp = val("s6_d256x6_noTC_AN_tok_90k", "tc", "pos_cm") - mval(M90, "tc", "pos_cm"); dm = val("s6_d256x6_noTC_AN_tok_90k", "tc", "mesh_cm") - mval(M90, "tc", "mesh_cm")
+        A(f"<p class='muted'>SIP ° / angular ° / position cm / mesh cm; jitter is on TotalCapture; the last column is DIP-IMU test after joint training. AMASS and the 918 h row are means of two seeds (0.09–0.12° and 0.02–0.05 cm apart on TotalCapture); the other rows are one seed. "
+          f"On TotalCapture the 280 h model has {f2(a90 - n90)}° of the 918 h model's {f2(a90 - m90)}° gain; in position and mesh error the later sets add {f2(dp)} and {f2(dm)} cm, two to three times the difference between seeds, so possibly real but small. "
+          "DIP-IMU without adaptation keeps improving to 918 h; that score is dominated by DIP-IMU's own labelling of the upper arms, so it is the weaker evidence. "
+          "After the standard fine-tune the rungs are within 0.2° of each other, with AMASS alone slightly ahead. RoMo makes the output less smooth.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
@@ -308,17 +343,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     def tcpoint(tag, m, mix, name):
         r = arm(tag, mix); l = last(r)
         if done(r):
-            return (m, val(r, "tc"), f"{name}, {m} M parameters\nTotalCapture {quad(r, 'tc')}\nAMASS validation {f2(val(r, 'val', 'ang'))}°")
+            rs = seeds(r)
+            return (m, mval(rs, "tc"), f"{name}, {m} M parameters\nTotalCapture {quad(rs, 'tc')}" + ("\nmean of 2 seeds" if len(rs) > 1 else "") + f"\nAMASS validation {f2(mval(rs, 'val', 'ang'))}°")
         if tag == "d256x6" and not mix and done("s6_d256x6_noTC"):       # the 90,000-step control is still training: show the 30,000-step run
             return (m, val("s6_d256x6_noTC", "tc"), f"{name}, {m} M parameters\n30,000-step run: {quad('s6_d256x6_noTC', 'tc')}" + (f"\n90,000-step control at step {l[0]:,}: {f2(l[4])}°" if l else ""), True)
         return None if not l or l[4] is None or l[0] < 30000 else (m, l[4], f"{name}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
     sa = [q for q in (tcpoint(t, m, False, "AMASS alone") for _, m, t in SZ) if q]; sm = [q for q in (tcpoint(t, m, True, "918 h with tokens") for _, m, t in SZ) if q]
-    A("<p>The same comparison at three model sizes: AMASS alone against the 918 h mix with dataset tokens, 90,000 steps, TotalCapture's motions held out. "
+    A("<p>The same comparison across model sizes: AMASS alone against the 918 h mix with dataset tokens, 90,000 steps, TotalCapture's motions held out. "
       "On TotalCapture, which none of these models saw, AMASS alone does not improve with model size, and the mix does. "
       "The gap between them is nothing at 0.8 M and about three quarters of a degree at 4.8 M and at 25 M: more data pays once the model is large enough to use it, and a larger model pays once it has the data. "
       "On AMASS alone, training three times longer makes TotalCapture slightly worse (12.28° at 30,000 steps, 12.69° at 90,000, 4.8 M), while its fit to held-out AMASS keeps improving.</p>")
     A(chart_xy([{"name": "AMASS, 48 h", "slot": 2, "pts": sa}, {"name": "918 h, tokens", "slot": 1, "pts": sm}],
-               "parameters, millions (log scale)", "TotalCapture SIP, not adapted, °", [(1, "1"), (5, "5"), (25, "25")] + ([(57, "57")] if any(q[0] > 50 for q in sa + sm) else []), w=680, h=330, right=120))
+               "parameters, millions (log scale)", "TotalCapture SIP, not adapted, °", [(1, "1"), (5, "5")] + ([(10.7, "11")] if any(9 < q[0] < 12 for q in sa + sm) else []) + [(25, "25")] + ([(57, "57")] if any(q[0] > 50 for q in sa + sm) else []), w=680, h=330, right=120))
     rows = []
     for n, m, t in SZ:
         ra, rm = arm(t, False), arm(t, True)
@@ -326,13 +362,13 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             continue
         def c(r, fb=None):
             if done(r):
-                return quad(r, "tc")
+                return quad(seeds(r), "tc")
             l = last(r)
             if fb and done(fb):
                 return quad(fb, "tc") + " <span class='muted'>(30,000 steps; 90,000-step run at step " + (f"{l[0]:,}" if l else "0") + ")</span>"
             return chip("run", f"step {l[0]:,}") if l else chip("wait", "queued")
-        fa = "s6_d256x6_noTC" if t == "d256x6" else None; va = val(ra, "tc") if done(ra) else (val(fa, "tc") if fa else None); vm = val(rm, "tc") if done(rm) else None
-        ma = val(ra, "tc", "mesh_cm") if done(ra) else (val(fa, "tc", "mesh_cm") if fa else None); mm = val(rm, "tc", "mesh_cm") if done(rm) else None
+        fa = "s6_d256x6_noTC" if t == "d256x6" else None; va = mval(seeds(ra), "tc") if done(ra) else (val(fa, "tc") if fa else None); vm = mval(seeds(rm), "tc") if done(rm) else None
+        ma = mval(seeds(ra), "tc", "mesh_cm") if done(ra) else (val(fa, "tc", "mesh_cm") if fa else None); mm = mval(seeds(rm), "tc", "mesh_cm") if done(rm) else None
         rows.append([n, c(ra, fa), c(rm), "–" if va is None or vm is None else f"{vm - va:+.2f}", "–" if ma is None or mm is None else f"{mm - ma:+.2f}"])
     A("<h4>TotalCapture, not adapted: SIP ° / angular ° / position cm / mesh cm</h4>")
     A(table(["model", "AMASS, 48 h", "918 h with tokens", "SIP difference °", "mesh difference cm"], rows, num=(3, 4)))
@@ -342,7 +378,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         for pre in ("ft", "jt"):
             for mix in (False, True):
                 r = arm(t, mix, pre); l = last(r)
-                cells.append(quad(r) if done(r) else (chip("run", f"step {l[0]:,}") if l else chip("wait", "queued")))
+                cells.append(quad(seeds(r)) if done(r) else (chip("run", f"step {l[0]:,}") if l else chip("wait", "queued")))
         if any(done(arm(t, mix, pre)) for pre in ("ft", "jt") for mix in (False, True)):
             rows.append([n] + cells)
     A("<h4>DIP-IMU test after adaptation: SIP ° / angular ° / position cm / mesh cm</h4>")
@@ -350,7 +386,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A("<p>Under the standard fine-tune the two are level at every size: what separates them on TotalCapture does not survive rewriting the model on DIP-IMU train. "
       "Joint training keeps TotalCapture usable and shows a difference, but it flatters the 918 h models in SIP: they already had dataset vectors, while the AMASS models have to learn them during the short joint phase. "
       "A control with vectors on both sides from the first step put the data effect on DIP-IMU test at about 0.4° and 0.2 cm at 4.8 M. "
-      "The 57 M pair is queued behind the 25 M joint runs; a 10.7 M mix, the 4.8 M AMASS control at 90,000 steps and a second seed of the 4.8 M mix are training.</p>")
+      "The 4.8 M rows are means of two seeds a side. The 10.7 M and 57 M pairs are still training; their rows fill in as they finish, and the open points in the chart are their latest mid-schedule scores, which swing by more than the gap and are not to be read yet.</p>")
 
     # ---------------- model types
     A("<h2>Model types</h2>")
@@ -390,7 +426,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     run = [(r, last(r)) for r in sorted(R) if not done(r) and last(r)]
     A(table(["run", "progress", "AMASS validation °", "DIP-IMU SIP °", "TotalCapture SIP °"],
             [[f"<span class='mono'>{esc(r)}</span>", f"step {l[0]:,} of {l[1]:,}", f2(l[2]), f2(l[3]), f2(l[4])] for r, l in run], num=(2, 3, 4)) if run else "<p>Nothing is training.</p>")
-    A("<p class='muted'>All training is on fig3, cards 1 to 5. Next after the 25 M pair: its fine-tune and joint training, the third seed of the 918 h model, and the 0.8 M pair, which together give the data effect at three model sizes.</p>")
+    A("<p class='muted'>All training is on fig3, cards 1 to 5. Each pretraining run is followed by its fine-tune and its joint training. "
+      "Training: the 10.7 M and 57 M pairs (AMASS against the 918 h mix), the 421 h rung at 90,000 steps, AMASS + Embody 3D alone, and an online (no look-ahead) version of the 918 h recipe. "
+      "Queued: AMASS + BONES-SEED alone.</p>")
 
     # ---------------- setting
     A("""<h2>Setting and caveats</h2>

@@ -2080,8 +2080,9 @@ standard fine-tune finished. One seed. SIP ° / angular ° / positional cm / mes
 | + BONES-SEED + Embody 3D (mean of 2 seeds) | 918 | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 | 22.75 / 8.80 / 5.47 / 6.29 | 12.77 & 12.71 / 6.40 / 4.38 / 5.19 |
 | + RoMo (1 seed) | 1,876 | 11.88 / 11.15 / 5.06 / 5.68 | 16.8 | 22.57 / 8.89 / 5.45 / 6.36 | 12.72 |
 
-- **Held-out TotalCapture: Nymeria accounts for 0.66° of the 0.72° SIP gain of the 918 h mix** (angular 0.33 of 0.39°,
-  position 0.29 of 0.38 cm, mesh 0.37 of 0.48 cm). What BONES-SEED and Embody 3D add on top is 0.06° SIP — inside the
+- **Held-out TotalCapture: Nymeria accounts for 0.66° of the 0.73° SIP gain of the 918 h mix** (0.726 unrounded; the
+  0.72 in the 18:02 update of 3 December came from rounded per-seed numbers; angular 0.33 of 0.39°, position 0.29 of
+  0.38 cm, mesh 0.37 of 0.48 cm). What BONES-SEED and Embody 3D add on top is 0.07° SIP — inside the
   0.09–0.12° between seeds — and about 0.1 cm in position and mesh, which is two to three times the seed-to-seed
   difference on those measures (0.02–0.05 cm), so possibly real but small. One seed of the 280 h model; a second seed is
   needed before calling the 0.1 cm.
