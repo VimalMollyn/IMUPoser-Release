@@ -2252,3 +2252,29 @@ mesh cm.
   as a two-seed mean), inside the 0.23° seed range of this measure.
 
 Joint training of both 10.7 M models is running (mix at step 4,500 of 7,500: 12.14 on DIP-IMU test, mid-run).
+
+### Update 05:32 ET, 4 Dec — 10.7 M on 918 h under joint training: 12.14, level with the 25 M model
+
+`jt_d384x6_noTC_ANBE_tok_90k` finished. 918 h with tokens, 90,000 steps, then joint training with DIP-IMU train.
+SIP ° / angular ° / positional cm / mesh cm.
+
+| model | DIP-IMU test | jitter | TotalCapture afterwards | jitter |
+|---|---|---|---|---|
+| 0.8 M | 12.92 / 6.41 / 4.40 / 5.19 | 10.4 | 13.12 / 11.54 / 5.57 / 6.22 | 19.9 |
+| 4.8 M (2 seeds) | 12.49 / 6.19 / 4.11 / 4.89 | 7.3 | 12.05 / 11.22 / 5.10 / 5.74 | 12.7 |
+| 10.7 M | **12.14 / 6.09 / 4.05 / 4.83** | 6.5 | 11.86 / 11.22 / 5.04 / 5.68 | 10.9 |
+| 25 M | 12.34 / 6.12 / 4.05 / 4.82 | 5.5 | 11.68 / 11.25 / 5.02 / 5.68 | 9.4 |
+
+- 12.14 is the lowest DIP-IMU test SIP of the study, but it is level with the 25 M model, not better: 0.20° apart in
+  SIP (inside the 0.23° between seeds on this measure), equal in position and mesh (4.05 / 4.83 against 4.05 / 4.82),
+  and 0.18° behind it on TotalCapture. Both are usable on both test sets.
+- Under joint training on 918 h the size curve is 0.8 M → 4.8 M → 10.7 M → 25 M = 12.92 → 12.49 → 12.14 → 12.34 in SIP
+  and 5.19 → 4.89 → 4.83 → 4.82 cm in mesh error: most of the gain is in by 4.8 M, a little more by 10.7 M, nothing
+  after that. Smoothness keeps improving with size (jitter 7.3 → 6.5 → 5.5).
+
+**421 h rung, standard fine-tune.** `ft_d256x6_noTC_ANB_tok_90k`: 13.05 / 6.46 / 4.55 / 5.37 on DIP-IMU test. The
+other rungs fine-tune to 12.58 (AMASS), 12.79 (280 h), 12.74 (918 h) and 12.72 (1,876 h); 13.05 is 0.3° above them, at
+the edge of the 0.23° seed range of this measure, and position and mesh are 0.05 cm above the 280 h rung. One seed; the
+second seed of this rung (queued) will say whether it is a property of the rung. Its joint run has started.
+
+Started on GPU 3: `s6_d256x6_noTC_AN_tok_90k_s2` (second seed of the 280 h rung), on the GPU.
