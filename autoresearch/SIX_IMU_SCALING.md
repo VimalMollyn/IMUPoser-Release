@@ -2468,3 +2468,35 @@ steps; one seed) and its standard fine-tune finished. SIP ° / angular ° / posi
 - Fine-tuned on DIP-IMU, 12.64: level with every other rung, as always under the standard fine-tune.
 - Still open: BONES-SEED alone (188 h; 12.09 at step 55,000, mid-schedule) and the joint run of this model, which
   says whether Embody 3D alone also carries the positional gain on DIP-IMU test (918 h: 4.11 cm; Nymeria alone: 4.25).
+
+### Update 13:02 ET, 4 Dec — AMASS + Embody 3D under joint training; dose-response runs started
+
+`jt_d256x6_noTC_AE_tok_90k` finished. 4.8 M, 90,000 steps, joint training with DIP-IMU train; SIP ° / angular ° /
+positional cm / mesh cm.
+
+| pretraining data | hours | DIP-IMU test | TotalCapture afterwards (SIP °) |
+|---|---|---|---|
+| AMASS (2 seeds; no dataset vectors in pretraining) | 48 | 13.14 / 6.34 / 4.41 / 5.26 | 12.71 |
+| AMASS + Nymeria | 280 | 12.66 / 6.29 / 4.25 / 5.11 | 12.00 |
+| AMASS + Embody 3D | 545 | **12.70 / 6.36 / 4.26 / 5.10** | 12.12 |
+| AMASS + Nymeria + BONES-SEED | 421 | 12.65 / 6.21 / 4.16 / 4.98 | 11.84 |
+| all four (2 seeds) | 918 | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 |
+
+- **One added set, whichever it is, gives the same model on DIP-IMU test too:** Nymeria alone and Embody 3D alone land
+  on 12.66 / 4.25 / 5.11 and 12.70 / 4.26 / 5.10 — identical to the second decimal in position and mesh.
+- **Here the sets are slightly cumulative, unlike on TotalCapture:** with two or three added sets the position goes from
+  4.25 to 4.16 and 4.11 cm and the mesh error from 5.10 to 4.98 and 4.89 cm (the 918 h seeds are 0.05–0.08 cm apart),
+  SIP from 12.7 to 12.5. So "more sources" is worth about 0.15 cm and 0.2 cm of mesh on DIP-IMU test beyond the first
+  one, and nothing on held-out TotalCapture.
+- TotalCapture after joint training: 12.12, in the 11.84–12.12 band of all the mixed models.
+
+**Dose-response of the second source** (new). The single additions say the first few hundred hours carry the gain; these
+runs ask how few. Same 4.8 M recipe, tokens, 90,000 steps, then fine-tune and joint training:
+
+- `s6_d256x6_noTC_AN56_tok_90k` — AMASS + the first quarter of Nymeria (22 files, 55.9 h; 104 h in all). Started on
+  GPU 5.
+- `s6_d256x6_noTC_AN15_tok_90k` — AMASS + 6 Nymeria files (14.8 h; 63 h in all). Queued on GPU 2 behind the 57 M mix's
+  chain.
+- With AMASS alone (12.63 on TotalCapture) and all 232 h of Nymeria (11.97; second seed at step 45,000) this gives four
+  points on the hours axis of the second source. The subsets are prefixes of the file list, so they also hold fewer
+  recordings.

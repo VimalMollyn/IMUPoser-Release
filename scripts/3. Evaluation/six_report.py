@@ -355,7 +355,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A(table(["training data", "hours", "TotalCapture, not adapted", "jitter", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint"],
                 [[n, f"{h:,}", cell(z, "tc", True), f2(mval([r for r in z if done(r)], "tc", "jitter"), 1), cell(z), cell(f), cell(j)] for n, h, z, f, j in sing], num=(1, 3)))
         A(f"<p class='muted'>SIP ° / angular ° / position cm / mesh cm; AMASS and the four-set row are means of two seeds, the others one seed. Nymeria (232 h, everyday activity captured with an inertial suit) and Embody 3D (497 h, multi-camera tracking) each take TotalCapture from {f2(a90)}° to about {f2((n90 + e90) / 2, 1)}°, "
-          "which is where the four sets together land. The sets are interchangeable for this gain rather than cumulative; the Embody 3D model is the less smooth of the two.</p>")
+          "which is where the four sets together land. The sets are interchangeable for this gain rather than cumulative; the Embody 3D model is the less smooth of the two. "
+          + ("" if not done("jt_d256x6_noTC_AE_tok_90k") else "On DIP-IMU test after joint training the two single additions are again the same model, and the four sets together are a little better than either "
+             f"({f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} against {f2(val('jt_d256x6_noTC_AE_tok_90k', 'dip', 'pos_cm'))} cm in position, {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'mesh_cm'))} against {f2(val('jt_d256x6_noTC_AE_tok_90k', 'dip', 'mesh_cm'))} cm in mesh error).") + "</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
@@ -481,7 +483,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(table(["run", "progress", "AMASS validation °", "DIP-IMU SIP °", "TotalCapture SIP °"],
             [[f"<span class='mono'>{esc(r)}</span>", f"step {l[0]:,} of {l[1]:,}", f2(l[2]), f2(l[3]), f2(l[4])] for r, l in run], num=(2, 3, 4)) if run else "<p>Nothing is training.</p>")
     A("<p class='muted'>All training is on fig3, cards 1 to 5. Each pretraining run is followed by its fine-tune and its joint training. "
-      "New since 4 December: second seeds of the 280 h and 421 h rungs, a 10.7 M model on the five-set mix with RoMo, and an AMASS-only online model.</p>")
+      "New since 4 December: second seeds of the 280 h and 421 h rungs, 10.7 M and 25 M models on the five-set mix with RoMo, online models (AMASS only at 4.8 M, 918 h at 10.7 M), and AMASS with 15 h and 56 h of Nymeria (how few hours of a second source carry the gain).</p>")
 
     # ---------------- setting
     A("""<h2>Setting and caveats</h2>
