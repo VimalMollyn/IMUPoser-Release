@@ -2193,3 +2193,24 @@ the upgrade; it restarted itself with the matching libraries and is training on 
   (AMASS validation 3.70 → 3.39 → 3.24°) more than its held-out accuracy, as seen on the AMASS-only models.
 - The AMASS arm at 10.7 M is at step 85,000; the pair is compared when it and its fine-tune finish. Joint training of
   the 10.7 M mix is running (started by the pre-upgrade chain, on the GPU).
+
+### Update 04:02 ET, 4 Dec — the 10.7 M pair before adaptation: 0.83° between AMASS and the 918 h mix
+
+`s6_d384x6_noTC_90k` (10.7 M, AMASS without TotalCapture's motions, 90,000 steps) finished. Held-out TotalCapture,
+not adapted, 90,000 steps; SIP ° / angular ° / positional cm / mesh cm.
+
+| model | AMASS, 48 h | 918 h with tokens | difference (SIP ° / mesh cm) |
+|---|---|---|---|
+| 0.8 M | 12.71 / 11.52 / 5.58 / 6.30 | 12.89 / 11.47 / 5.53 / 6.18 | +0.17 / −0.12 |
+| 4.8 M (2 seeds a side) | 12.63 / 11.58 / 5.47 / 6.20 | 11.91 / 11.19 / 5.09 / 5.73 | −0.73 / −0.48 |
+| 10.7 M | 12.62 / 11.61 / 5.50 / 6.25 | 11.79 / 11.22 / 5.03 / 5.67 | **−0.83 / −0.57** |
+| 25 M | 12.54 / 11.59 / 5.44 / 6.15 | 11.74 / 11.26 / 5.02 / 5.67 | −0.79 / −0.49 |
+
+- A fourth size with the same picture: AMASS alone is flat on held-out TotalCapture from 0.8 M to 25 M (12.71, 12.63,
+  12.62, 12.54) although its fit to held-out AMASS keeps improving (3.44 → 2.96 → 2.78 → 2.71°); the 918 h mix is
+  0.7–0.8° and 0.5–0.6 cm better from 4.8 M up. The gap does not keep growing with size: it appears between 0.8 M and
+  4.8 M and stays.
+- DIP-IMU without adaptation: 24.21 / 9.40 / 6.11 / 7.06 for AMASS at 10.7 M against 23.16 / 8.85 / 5.58 / 6.32.
+
+The fine-tune of the 10.7 M AMASS model and the joint run of the 10.7 M mix are running (both started by pre-upgrade
+chains, both on the GPU).
