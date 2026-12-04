@@ -2576,3 +2576,12 @@ steps; one seed) finished. Held-out TotalCapture, not adapted; SIP ° / angular 
 - All four differences among the mixed models are within about two seed spreads of each other except BONES-SEED's
   position and mesh, which are 0.1 cm behind Nymeria's (seeds differ by 0.02–0.05 cm).
 - Its fine-tune is running; its joint run follows.
+
+### Update 17:32 ET, 4 Dec — AMASS + BONES-SEED, standard fine-tune: 12.64
+
+`ft_d256x6_noTC_AB_tok_90k`: 12.64 / 6.33 / 4.38 / 5.20 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+The single additions after the standard fine-tune are 12.64 (BONES-SEED), 12.79 (Nymeria) and 12.64 (Embody 3D), against
+12.58 for AMASS alone and 12.74 for all four: level, as at every rung and size. The 13.05 of the 421 h rung
+(Nymeria + BONES-SEED) is the one value outside this band; its second seed is at step 60,000.
+
+Its joint run is at step 1,500 of 7,500 (13.11 on DIP-IMU test, mid-run).
