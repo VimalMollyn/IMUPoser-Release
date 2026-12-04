@@ -2532,3 +2532,23 @@ alone under joint training is flat from 4.8 M: 13.14, 13.10, 13.09, 13.09 (0.8 M
 **Started:** the 57 M mix's fine-tune (GPU 2); `s6_d512x8_noTC_ANBER_tok_90k` (25 M on the five-set mix, GPU 4, as
 queued); `s6_d256x6_noTC_AN15_tok_90k` (AMASS + 14.8 h of Nymeria) moved up to GPU 2 now, which had room, instead of
 waiting for the 57 M chain.
+
+### Update 15:02 ET, 4 Dec — 57 M on the 918 h mix, standard fine-tune: 12.48, level with AMASS again
+
+`ft_d768x8_noTC_ANBE_tok_90k` finished. DIP-IMU test after the standard fine-tune, 90,000-step pretraining; SIP ° /
+angular ° / positional cm / mesh cm.
+
+| model | AMASS, 48 h | 918 h with tokens |
+|---|---|---|
+| 0.8 M | 13.57 / 6.70 / 4.69 / 5.58 | 13.46 / 6.64 / 4.63 / 5.44 |
+| 4.8 M (2 seeds a side) | 12.58 / 6.28 / 4.35 / 5.20 | 12.74 / 6.40 / 4.38 / 5.19 |
+| 10.7 M | 12.62 / 6.23 / 4.39 / 5.24 | 12.60 / 6.31 / 4.35 / 5.14 |
+| 25 M | 12.35 / 6.08 / 4.17 / 4.97 | 12.35 / 6.20 / 4.24 / 5.02 |
+| 57 M | 12.52 / 6.13 / 4.25 / 5.08 | **12.48 / 6.22 / 4.23 / 4.98** |
+
+- Level at the fifth size too (12.52 against 12.48): under the standard fine-tune the two training sets have never
+  been more than 0.16° apart at any size, with AMASS slightly ahead in angular error every time (0.06–0.12°) and the
+  mix slightly ahead in mesh error at the larger sizes.
+- The fine-tuned curve is spent at 25 M for both training sets (12.35 → 12.5 at 57 M), as on held-out TotalCapture.
+- The fine-tuned 57 M mix is the smoothest fine-tuned model (jitter 5.5 on DIP-IMU test).
+- Its joint run has started; that completes the 57 M row.
