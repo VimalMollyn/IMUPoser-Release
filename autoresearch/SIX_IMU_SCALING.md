@@ -2441,3 +2441,30 @@ GPU 4 had 5.6 GB free beside the 57 M joint run (5.1 GB with `--accum 4`).
 
 Interim, not to be read: 57 M mix 11.64 on TotalCapture at step 80,000; 57 M AMASS joint 13.13 on DIP-IMU test at
 step 1,500 of 7,500; AMASS + Embody 3D 11.88 at step 80,000; AMASS + BONES-SEED 11.92 at step 45,000.
+
+### Update 11:32 ET, 4 Dec — AMASS + Embody 3D alone: 11.85 on held-out TotalCapture. The gain is not Nymeria's
+
+`s6_d256x6_noTC_AE_tok_90k` (AMASS without TotalCapture's motions + Embody 3D only, 545 h, 4.8 M, tokens, 90,000
+steps; one seed) and its standard fine-tune finished. SIP ° / angular ° / positional cm / mesh cm.
+
+| training data | hours | TotalCapture, not adapted | jitter | DIP-IMU, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|---|
+| AMASS (2 seeds) | 48 | 12.63 / 11.58 / 5.47 / 6.21 | 15.1 | 24.27 / 9.45 / 6.17 / 7.14 | 12.58 / 6.28 / 4.35 / 5.20 |
+| AMASS + Nymeria | 280 | 11.97 / 11.25 / 5.18 / 5.84 | 11.8 | 23.69 / 9.04 / 5.77 / 6.58 | 12.79 / 6.41 / 4.50 / 5.33 |
+| AMASS + Embody 3D | 545 | **11.85 / 11.19 / 5.12 / 5.75** | 14.9 | 23.42 / 9.04 / 5.59 / 6.37 | 12.64 / 6.41 / 4.36 / 5.17 |
+| AMASS + Nymeria + BONES-SEED | 421 | 11.77 / 11.19 / 5.09 / 5.72 | 13.2 | 23.48 / 8.92 / 5.61 / 6.40 | 13.05 / 6.46 / 4.55 / 5.37 |
+| all four (2 seeds) | 918 | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 | 22.75 / 8.80 / 5.47 / 6.29 | 12.74 / 6.40 / 4.38 / 5.19 |
+
+- **Correction to the reading of 00:02 and 05:02 ET.** "Nymeria gives almost all of the held-out gain" and "Embody 3D
+  adds nothing" were statements about the ladder's order and were worded as if they were about the sets. Embody 3D
+  added to AMASS by itself gives the whole gain too: 0.78° SIP, 0.39° angular, 0.35 cm position and 0.46 cm mesh, level
+  with Nymeria alone (0.66° / 0.29 cm / 0.37 cm) and with all four sets together (0.73° / 0.38 cm / 0.48 cm); the
+  differences among the four mixed rows (11.77–11.97) are of the size of the seed spread (0.09–0.12°).
+- **So on held-out TotalCapture, at 4.8 M, the sets are interchangeable and not cumulative:** the first few hundred
+  hours of a second source of real motion beyond AMASS's 48 h carry the 0.7–0.8°, whichever source it is (232 h of
+  inertial-suit capture of everyday activity, or 497 h of multi-camera tracking), and stacking the sources does not
+  add to it. This is a saturation with respect to what TotalCapture measures, not evidence that one set is better.
+- The Embody 3D model is less smooth on TotalCapture (jitter 14.9 against 11.8 with Nymeria), close to AMASS alone.
+- Fine-tuned on DIP-IMU, 12.64: level with every other rung, as always under the standard fine-tune.
+- Still open: BONES-SEED alone (188 h; 12.09 at step 55,000, mid-schedule) and the joint run of this model, which
+  says whether Embody 3D alone also carries the positional gain on DIP-IMU test (918 h: 4.11 cm; Nymeria alone: 4.25).

@@ -190,13 +190,15 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A90 = seeds("s6_d256x6_noTC_90k"); M90 = seeds("s6_d256x6_noTC_ANBE_tok_90k"); a90 = mval(A90, "tc"); m90 = mval(M90, "tc")
     n90 = val("s6_d256x6_noTC_AN_tok_90k", "tc"); r90 = val("s6_d256x6_noTC_ANBER_tok_90k", "tc")
     b90 = val("s6_d256x6_noTC_ANB_tok_90k", "tc")
-    which = "" if n90 is None else ("<li><b>Which data:</b> at 4.8 M the gain comes with the first additions. "
+    e90 = val("s6_d256x6_noTC_AE_tok_90k", "tc")
+    which = "" if n90 is None else ("<li><b>Which data:</b> " + ("at 4.8 M the gain comes with the first additions. " if e90 is None else "at 4.8 M the gain comes with the first few hundred hours added to AMASS, whichever set they come from. ")
         + (f"AMASS + Nymeria (280 h) reaches {f2(n90)}°; BONES-SEED and Embody 3D add {f2(n90 - m90)}° on top and RoMo {f2(m90 - r90)}° more, both less than the 0.1° between seeds. " if b90 is None else
            f"Along the ladder TotalCapture reads {f2(a90)}° (AMASS, 48 h), {f2(n90)}° (+ Nymeria, 280 h), {f2(b90)}° (+ BONES-SEED, 421 h), {f2(m90)}° (+ Embody 3D, 918 h) and {f2(r90)}° (+ RoMo, 1,876 h): "
-           "Nymeria gives most of it, BONES-SEED a little more, and nothing after 421 h improves on it (seeds differ by about 0.1°). ")
+           + ("Nymeria gives most of it, BONES-SEED a little more, and nothing after 421 h improves on it (seeds differ by about 0.1°). " if e90 is None else
+              f"nothing after 421 h improves on it. But it is not Nymeria in particular: AMASS + Embody 3D without the other sets (545 h) reaches {f2(e90)}°. Either set alone gives about the whole gain, and the sets do not add up (seeds differ by about 0.1°). "))
         + ("" if not done("jt_d256x6_noTC_AN_tok_90k") else f"On DIP-IMU test after joint training the later sets do add something: {f2(val('jt_d256x6_noTC_AN_tok_90k'))}° → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k')))}° SIP and "
            f"{f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'pos_cm'))} → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} cm in position from 280 h to 918 h, two to three times the difference between seeds. ")
-        + "Runs that add BONES-SEED or Embody 3D alone to AMASS are training.</li>")
+        + ("Runs that add BONES-SEED or Embody 3D alone to AMASS are training.</li>" if e90 is None else "AMASS + BONES-SEED alone is training.</li>"))
     amass_size = ("AMASS alone does not improve with size there." if not done("s6_d768x8_noTC_90k") else
                   f"AMASS alone improves little with size there: {f2(val('s6_d128x4_noTC_90k', 'tc'))}° at 0.8 M, {f2(val('s6_d512x8_noTC_90k', 'tc'))}° at 25 M and {f2(val('s6_d768x8_noTC_90k', 'tc'))}° at 57 M.")
     best_li = (f"<li><b>Best model so far, usable on both test sets:</b> 25 M on 918 h with dataset tokens, 90,000 steps, joint training: {quad('jt_d512x8_noTC_ANBE_tok_90k')} on DIP-IMU test (SIP ° / angular ° / position cm / mesh cm) and {quad('jt_d512x8_noTC_ANBE_tok_90k', 'tc')} on TotalCapture. "
@@ -309,7 +311,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
       + ("" if n90 is None else f"At 90,000 steps the mixes improve while AMASS alone gets slightly worse, and almost all of the gain arrives with the first addition: "
          f"Nymeria takes TotalCapture from {f2(a90)}° to {f2(n90)}°; "
          + (f"BONES-SEED and Embody 3D add {f2(n90 - m90)}° and RoMo {f2(m90 - r90)}° more. " if b90 is None else
-            f"BONES-SEED takes it to {f2(b90)}°, and neither Embody 3D ({f2(m90)}°) nor RoMo ({f2(r90)}°) improves on that. "))
+            f"BONES-SEED takes it to {f2(b90)}°, and neither Embody 3D ({f2(m90)}°) nor RoMo ({f2(r90)}°) improves on that. "
+            + ("" if e90 is None else f"The order of the ladder is not what matters: Embody 3D added to AMASS by itself gives {f2(e90)}° (table of single additions below). ")))
       + "Without tokens the 918 h mix costs 2°: the sets label the same motion differently, and a plain model has to average them.</p></div></div>")
     rows = []
     for n, h, z, f, j in lad:
@@ -333,7 +336,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         dp = val("s6_d256x6_noTC_AN_tok_90k", "tc", "pos_cm") - mval(M90, "tc", "pos_cm"); dm = val("s6_d256x6_noTC_AN_tok_90k", "tc", "mesh_cm") - mval(M90, "tc", "mesh_cm")
         A(f"<p class='muted'>SIP ° / angular ° / position cm / mesh cm; jitter is on TotalCapture; the last column is DIP-IMU test after joint training. AMASS and the 918 h row are means of two seeds (0.09–0.12° and 0.02–0.05 cm apart on TotalCapture); the other rows are one seed. "
           f"On TotalCapture the 280 h model has {f2(a90 - n90)}° of the 918 h model's {f2(a90 - m90)}° gain; in position and mesh error the later sets add {f2(dp)} and {f2(dm)} cm, two to three times the difference between seeds. "
-          + ("" if b90 is None else f"That remainder comes with BONES-SEED: the 421 h model is at least as good as the 918 h model on all four measures ({quad('s6_d256x6_noTC_ANB_tok_90k', 'tc')} against {quad(M90, 'tc')}), so Embody 3D's 497 h add nothing on TotalCapture at this model size. The 280 h and 421 h rows are one seed each; second seeds are queued. ")
+          + ("" if b90 is None else f"That remainder comes with BONES-SEED: the 421 h model is at least as good as the 918 h model on all four measures ({quad('s6_d256x6_noTC_ANB_tok_90k', 'tc')} against {quad(M90, 'tc')}), so Embody 3D's 497 h add nothing on top of the first two sets here, although by themselves they give the whole gain (next table). The 280 h and 421 h rows are one seed each; second seeds are training. ")
           +
           "DIP-IMU without adaptation keeps improving to 918 h; that score is dominated by DIP-IMU's own labelling of the upper arms, so it is the weaker evidence. "
           "After the standard fine-tune the rungs are within 0.2° of each other, with AMASS alone slightly ahead. "
@@ -341,6 +344,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
              f"{f2(val('jt_d256x6_noTC_AN_tok_90k') - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k')))}° SIP, {f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'pos_cm') - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} cm in position and "
              f"{f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'mesh_cm') - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'mesh_cm'))} cm in mesh error (both had dataset vectors from the start; the AMASS row did not, which costs it 0.4–0.7° SIP under joint training). ")
           + "RoMo makes the output less smooth.</p>")
+
+    if e90 is not None:
+        A("<h4>One set added to AMASS at a time, 90,000 steps</h4>")
+        sing = [("AMASS", 48, A90, seeds("ft_d256x6_noTC_90k"), seeds("jt_d256x6_noTC_90k")),
+                ("AMASS + BONES-SEED", 188, ["s6_d256x6_noTC_AB_tok_90k"], ["ft_d256x6_noTC_AB_tok_90k"], ["jt_d256x6_noTC_AB_tok_90k"]),
+                ("AMASS + Nymeria", 280, ["s6_d256x6_noTC_AN_tok_90k"], ["ft_d256x6_noTC_AN_tok_90k"], ["jt_d256x6_noTC_AN_tok_90k"]),
+                ("AMASS + Embody 3D", 545, ["s6_d256x6_noTC_AE_tok_90k"], ["ft_d256x6_noTC_AE_tok_90k"], ["jt_d256x6_noTC_AE_tok_90k"]),
+                ("all four sets", 918, M90, seeds("ft_d256x6_noTC_ANBE_tok_90k"), seeds("jt_d256x6_noTC_ANBE_tok_90k"))]
+        A(table(["training data", "hours", "TotalCapture, not adapted", "jitter", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint"],
+                [[n, f"{h:,}", cell(z, "tc", True), f2(mval([r for r in z if done(r)], "tc", "jitter"), 1), cell(z), cell(f), cell(j)] for n, h, z, f, j in sing], num=(1, 3)))
+        A(f"<p class='muted'>SIP ° / angular ° / position cm / mesh cm; AMASS and the four-set row are means of two seeds, the others one seed. Nymeria (232 h, everyday activity captured with an inertial suit) and Embody 3D (497 h, multi-camera tracking) each take TotalCapture from {f2(a90)}° to about {f2((n90 + e90) / 2, 1)}°, "
+          "which is where the four sets together land. The sets are interchangeable for this gain rather than cumulative; the Embody 3D model is the less smooth of the two.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
