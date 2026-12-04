@@ -2178,3 +2178,18 @@ step 85,000 (12.61 on TotalCapture there). SIP ° / angular ° / positional cm /
 
 Driver workaround, first real case: the fine-tune `ft_d384x6_noTC_ANBE_tok_90k` was started by a chain launched before
 the upgrade; it restarted itself with the matching libraries and is training on GPU 3 (no CUDA warning in its log).
+
+### Update 03:32 ET, 4 Dec — 10.7 M on the 918 h mix, standard fine-tune: 12.60
+
+| 918 h with tokens, 90,000 steps, standard fine-tune | DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm) | jitter |
+|---|---|---|
+| 0.8 M | 13.46 / 6.64 / 4.63 / 5.44 | 11.0 |
+| 4.8 M (2 seeds) | 12.74 / 6.40 / 4.38 / 5.19 | 7.6 |
+| 10.7 M | **12.60 / 6.31 / 4.35 / 5.14** | 6.5 |
+| 25 M | 12.35 / 6.20 / 4.24 / 5.02 | 5.5 |
+
+- After the fine-tune the size curve keeps going where it had flattened on TotalCapture: 4.8 M → 10.7 M → 25 M is
+  12.74 → 12.60 → 12.35 in SIP and 5.19 → 5.14 → 5.02 cm in mesh error. The fine-tuned score follows the model's fit
+  (AMASS validation 3.70 → 3.39 → 3.24°) more than its held-out accuracy, as seen on the AMASS-only models.
+- The AMASS arm at 10.7 M is at step 85,000; the pair is compared when it and its fine-tune finish. Joint training of
+  the 10.7 M mix is running (started by the pre-upgrade chain, on the GPU).
