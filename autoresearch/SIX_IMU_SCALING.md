@@ -2299,3 +2299,21 @@ transformer, so every frame is predicted from the past only. SIP ° / angular °
 
 Also running since 05:32 ET: the second seed of the 280 h rung (GPU 3); the second seed of the 421 h rung waits for
 the 10.7 M AMASS joint run on GPU 1 (step 4,500 of 7,500).
+
+### Update 06:32 ET, 4 Dec — online model on 918 h, standard fine-tune: 13.80
+
+`ft_d256x6_noTC_ANBE_tok_causal_90k` finished. DIP-IMU test after the standard fine-tune; SIP ° / angular ° /
+positional cm / mesh cm.
+
+| 4.8 M | DIP-IMU test, fine-tuned | jitter |
+|---|---|---|
+| offline, 918 h with tokens, 90,000 steps (2 seeds) | 12.74 / 6.40 / 4.38 / 5.19 | 7.6 |
+| online, 918 h with tokens, 90,000 steps | **13.80 / 6.73 / 4.78 / 5.66** | 11.7 |
+| online, AMASS 49 h, 30,000 steps (earlier run) | 14.26 / 7.00 / 5.03 / 5.94 | 10.6 |
+
+- After the fine-tune the online model is 1.06° SIP, 0.33° angular, 0.40 cm and 0.47 cm behind the offline one — the
+  same cost as before adaptation on TotalCapture (1.31°, 0.62 cm) within a few tenths, and the "about 1°" of the
+  model-type study.
+- Against the earlier online model (AMASS only, short schedule) it is 0.46° and 0.25 cm better; that difference mixes
+  data and schedule and is not attributed here.
+- Its joint run is at step 1,500 of 7,500 (13.84 on DIP-IMU test, 13.23 on TotalCapture, mid-run).
