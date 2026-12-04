@@ -2403,3 +2403,24 @@ not adapted; SIP ° / angular ° / positional cm / mesh cm.
 - The 57 M AMASS model is still 0.5° behind every 918 h model from 4.8 M up (11.74–11.91). Its 918 h partner is at step
   75,000 (11.70 mid-schedule) and finishes this afternoon.
 - Its fine-tune is running (12.52 on DIP-IMU test at step 1,000 of 1,500).
+
+### Update 09:02 ET, 4 Dec — 57 M on AMASS alone, standard fine-tune: 12.52
+
+`ft_d768x8_noTC_90k` finished. AMASS alone, 90,000 steps, standard fine-tune; DIP-IMU test, SIP ° / angular ° /
+positional cm / mesh cm.
+
+| model | DIP-IMU test, fine-tuned | jitter |
+|---|---|---|
+| 0.8 M | 13.57 / 6.70 / 4.69 / 5.58 | 10.4 |
+| 4.8 M (2 seeds) | 12.58 / 6.28 / 4.35 / 5.20 | 8.1 |
+| 10.7 M | 12.62 / 6.23 / 4.39 / 5.24 | 7.7 |
+| 25 M | 12.35 / 6.08 / 4.17 / 4.97 | 7.0 |
+| 57 M | **12.52 / 6.13 / 4.25 / 5.08** | 6.6 |
+
+- After the fine-tune the 57 M model is not better than the 25 M one (12.52 against 12.35; 5.08 against 4.97 cm mesh),
+  inside the 0.23° seed range of this measure. With AMASS alone the fine-tuned curve is spent at about 25 M: 0.8 M →
+  4.8 M is worth 1.0°, 4.8 M → 25 M 0.2°, 25 M → 57 M nothing. (At 30,000 steps 57 M still led, 12.47 against 12.74:
+  the size curve at the short schedule overstated the size effect, as noted for the small models.)
+- The 0.25° that 57 M gained on held-out TotalCapture before adaptation does not carry to DIP-IMU test after the
+  fine-tune.
+- Its joint run has started (GPU 4, on the GPU).
