@@ -429,6 +429,24 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         f2(mval([r.replace("ft_", "") for r in m[2]][:1] if m[2] != REF else ["s6_d256x6", "s6_d256x6_s2", "s6_d256x6_s3"], "tc", "jitter"), 1), f"<b>{quad(m[2])}</b>"] for m in mt], num=(3,)) +
       "<p class='muted'>SIP ° / angular ° / position cm / mesh cm. TotalCapture's motions are in AMASS for these runs.</p></details>")
 
+    # ---------------- online version of the 918 h recipe
+    ON = "d256x6_noTC_ANBE_tok_causal_90k"
+    if done("s6_" + ON):
+        OFF = "d256x6_noTC_ANBE_tok_90k"; jit = lambda runs, s: f2(mval([r for r in runs if done(r)], s, "jitter"), 1)
+        A("<h3>The online version of the 918 h recipe</h3>")
+        A("<p>TransPose and PIP run online. The same 4.8 M model, data, tokens and 90,000 steps, but with a causal transformer: every frame is predicted from the past only.</p>")
+        rows = [["offline, 918 h, up to 2 s of future (2 seeds)", cell(seeds("s6_" + OFF), "tc"), jit(seeds("s6_" + OFF), "tc"), cell(seeds("ft_" + OFF)), cell(seeds("jt_" + OFF), bold=True), cell(seeds("jt_" + OFF), "tc"), jit(seeds("jt_" + OFF), "tc")],
+                ["online, 918 h, past only", cell(["s6_" + ON], "tc"), jit(["s6_" + ON], "tc"), cell(["ft_" + ON]), cell(["jt_" + ON], bold=True), cell(["jt_" + ON], "tc"), jit(["jt_" + ON], "tc")]]
+        if last("s6_d256x6_noTC_causal_90k"):
+            C = "d256x6_noTC_causal_90k"; rows.append(["online, AMASS only (control)", cell(["s6_" + C], "tc"), jit(["s6_" + C], "tc"), cell(["ft_" + C]), cell(["jt_" + C], bold=True), cell(["jt_" + C], "tc"), jit(["jt_" + C], "tc")])
+        A(table(["4.8 M model, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint", "jitter"], rows, num=(2, 6)))
+        if done("jt_" + ON):
+            d = lambda k, s="dip": f2(val("jt_" + ON, s, k) - mval(seeds("jt_" + OFF), s, k))
+            A(f"<p>SIP ° / angular ° / position cm / mesh cm. Giving up the future costs {f2(val('s6_' + ON, 'tc') - mval(seeds('s6_' + OFF), 'tc'))}° SIP on held-out TotalCapture before adaptation and, after joint training, "
+              f"{d('sip')}° and {d('pos_cm')} cm on DIP-IMU test and {d('sip', 'tc')}° on TotalCapture. The online output is also about twice as jittery. "
+              f"For orientation only, since the pipelines differ: TransPose reports about 16.7° / 8.9° / 6.0 cm and PIP about 15.0° / 8.7° / 5.0 cm on DIP-IMU test (SIP / angular / position), both online and both far smoother than this model. "
+              "An AMASS-only online model at the same schedule is training, to separate the data from the schedule in the online setting.</p>")
+
     # ---------------- adaptation
     A("<h2>Adapting to DIP-IMU: fine-tune or joint training</h2>")
     A("<p>DIP-IMU's labels follow a different convention from AMASS's (upper arms 20–30° apart), so some adaptation is needed. "
@@ -445,7 +463,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(table(["run", "progress", "AMASS validation °", "DIP-IMU SIP °", "TotalCapture SIP °"],
             [[f"<span class='mono'>{esc(r)}</span>", f"step {l[0]:,} of {l[1]:,}", f2(l[2]), f2(l[3]), f2(l[4])] for r, l in run], num=(2, 3, 4)) if run else "<p>Nothing is training.</p>")
     A("<p class='muted'>All training is on fig3, cards 1 to 5. Each pretraining run is followed by its fine-tune and its joint training. "
-      "Queued behind the runs above: second seeds of the 280 h and 421 h rungs.</p>")
+      "New since 4 December: second seeds of the 280 h and 421 h rungs, a 10.7 M model on the five-set mix with RoMo, and an AMASS-only online model.</p>")
 
     # ---------------- setting
     A("""<h2>Setting and caveats</h2>

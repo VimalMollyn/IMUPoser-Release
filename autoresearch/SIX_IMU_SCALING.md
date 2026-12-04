@@ -2359,3 +2359,26 @@ with DIP-IMU train. SIP ° / angular ° / positional cm / mesh cm.
 90,000 steps, then fine-tune and joint training. RoMo added nothing at 4.8 M; this asks whether a model larger than
 4.8 M can use it (reference: 10.7 M on 918 h, 11.79 on TotalCapture, 12.14 / 4.05 / 4.83 joint). The second seed of the
 421 h rung started on GPU 1 at 06:48 ET.
+
+### Update 07:32 ET, 4 Dec — the online model under joint training: 13.69 on DIP-IMU test, 13.01 on TotalCapture
+
+`jt_d256x6_noTC_ANBE_tok_causal_90k` finished: the online (past-only) 4.8 M model on 918 h, continued jointly with
+DIP-IMU train. SIP ° / angular ° / positional cm / mesh cm.
+
+| 4.8 M, 918 h with tokens, 90,000 steps | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| offline, up to 2 s of future (2 seeds) | 11.91 / 11.19 / 5.09 / 5.73 | 12.74 / 6.40 / 4.38 / 5.19 | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 / 11.22 / 5.10 / 5.74 |
+| online, past only | 13.22 / 11.58 / 5.71 / 6.38 | 13.80 / 6.73 / 4.78 / 5.66 | **13.69 / 6.59 / 4.65 / 5.54** | **13.01 / 11.49 / 5.57 / 6.26** |
+
+- One online model usable on both test sets: 13.69 / 6.59 / 4.65 / 5.54 on DIP-IMU test and 13.01 on TotalCapture.
+  Against the offline model the future is worth 1.20° SIP and 0.54 cm on DIP-IMU test and 0.97° on TotalCapture.
+- Joint training is slightly better than the fine-tune for the online model too (13.69 against 13.80; 4.65 against
+  4.78 cm) and keeps TotalCapture (13.01 against 26.9 after the fine-tune).
+- For orientation only (different pipelines, no controlled comparison): TransPose reports about 16.7° / 8.9° / 6.0 cm
+  and PIP about 15.0° / 8.7° / 5.0 cm on DIP-IMU test, both online. This model is far less smooth than either
+  (jitter 13.0 on DIP-IMU test and 24.1 on TotalCapture in 100 m/s³, against about 0.2–1.5 reported), and it does
+  not output global translation.
+
+**Started on GPU 5:** `s6_d256x6_noTC_causal_90k` — the AMASS-only online model at the same schedule (4.8 M, AMASS
+without TotalCapture's motions, 90,000 steps), then its fine-tune and joint run. It gives the data effect in the online
+setting, which the earlier online run (AMASS, 30,000 steps) could not separate from the schedule.
