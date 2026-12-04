@@ -2500,3 +2500,35 @@ runs ask how few. Same 4.8 M recipe, tokens, 90,000 steps, then fine-tune and jo
 - With AMASS alone (12.63 on TotalCapture) and all 232 h of Nymeria (11.97; second seed at step 45,000) this gives four
   points on the hours axis of the second source. The subsets are prefixes of the file list, so they also hold fewer
   recordings.
+
+### Update 13:32 ET, 4 Dec — 57 M on the 918 h mix: 11.64 on held-out TotalCapture. All five size pairs complete
+
+`s6_d768x8_noTC_ANBE_tok_90k` (56.8 M, 918 h with tokens, 90,000 steps) and `jt_d768x8_noTC_90k` (the 57 M AMASS
+model under joint training) finished. Held-out TotalCapture, not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+| model | AMASS, 48 h | 918 h with tokens | difference (SIP ° / position cm / mesh cm) | jitter, AMASS / mix |
+|---|---|---|---|---|
+| 0.8 M | 12.71 / 11.52 / 5.58 / 6.30 | 12.89 / 11.47 / 5.53 / 6.18 | +0.17 / −0.05 / −0.12 | 20.5 / 20.1 |
+| 4.8 M (2 seeds a side) | 12.63 / 11.58 / 5.47 / 6.21 | 11.91 / 11.19 / 5.09 / 5.73 | −0.73 / −0.38 / −0.48 | 15.1 / 12.9 |
+| 10.7 M | 12.62 / 11.61 / 5.50 / 6.25 | 11.79 / 11.22 / 5.03 / 5.67 | −0.83 / −0.47 / −0.57 | 14.5 / 11.4 |
+| 25 M | 12.54 / 11.59 / 5.44 / 6.15 | 11.74 / 11.26 / 5.02 / 5.67 | −0.79 / −0.42 / −0.49 | 12.9 / 10.3 |
+| 57 M | 12.29 / 11.52 / 5.33 / 6.05 | **11.64 / 11.36 / 5.01 / 5.64** | −0.65 / −0.32 / −0.41 | 11.9 / 10.0 |
+
+- **The data gap is 0.65–0.83° at every size from 4.8 M to 57 M and does not grow with the model.** It appears between
+  0.8 M and 4.8 M and stays; at 57 M it is the smallest of the four, because AMASS alone gained 0.25° there and the
+  mix 0.10°.
+- **Size on the 918 h mix:** 12.89 → 11.91 → 11.79 → 11.74 → 11.64. One degree from 0.8 M to 4.8 M, then 0.27° and
+  0.08 cm of mesh error for twelve times the parameters. Angular error does not improve at all above 4.8 M (11.19 →
+  11.36); what larger models buy is smoothness (jitter 12.9 → 10.0). The fit to held-out AMASS improves to 25 M
+  (3.70 → 3.39 → 3.24°) and not beyond (3.32° at 57 M). Caveat for the 57 M pair: it was trained at learning rate
+  2e-4, the other sizes at 3e-4, so its last step is not a pure size comparison.
+- 11.64 is the best held-out TotalCapture score of the study, by 0.10° over the 25 M model — one seed spread.
+- So the hypothesis "a larger model would use more data" is not supported up to 57 M and 918 h: neither axis moves
+  held-out accuracy much once the model has 4.8 M parameters and a second source of data.
+
+**57 M AMASS under joint training:** 13.09 / 6.16 / 4.29 / 5.14 on DIP-IMU test, TotalCapture 12.28 afterwards. AMASS
+alone under joint training is flat from 4.8 M: 13.14, 13.10, 13.09, 13.09 (0.8 M: 14.18).
+
+**Started:** the 57 M mix's fine-tune (GPU 2); `s6_d512x8_noTC_ANBER_tok_90k` (25 M on the five-set mix, GPU 4, as
+queued); `s6_d256x6_noTC_AN15_tok_90k` (AMASS + 14.8 h of Nymeria) moved up to GPU 2 now, which had room, instead of
+waiting for the 57 M chain.
