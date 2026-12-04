@@ -2585,3 +2585,41 @@ The single additions after the standard fine-tune are 12.64 (BONES-SEED), 12.79 
 (Nymeria + BONES-SEED) is the one value outside this band; its second seed is at step 60,000.
 
 Its joint run is at step 1,500 of 7,500 (13.11 on DIP-IMU test, mid-run).
+
+### Update 18:32 ET, 4 Dec — BONES-SEED alone under joint training; how much motion data can give on TotalCapture
+
+**Single additions under joint training** (`jt_d256x6_noTC_AB_tok_90k` finished). 4.8 M, 90,000 steps; SIP ° /
+angular ° / positional cm / mesh cm.
+
+| pretraining data | DIP-IMU test | TotalCapture afterwards |
+|---|---|---|
+| AMASS (2 seeds; no dataset vectors in pretraining) | 13.14 / 6.34 / 4.41 / 5.26 | 12.71 |
+| AMASS + BONES-SEED | **12.85 / 6.25 / 4.25 / 5.07** | 12.16 / 11.40 / 5.29 / 5.99 |
+| AMASS + Nymeria | 12.66 / 6.29 / 4.25 / 5.11 | 12.00 / 11.27 / 5.20 / 5.86 |
+| AMASS + Embody 3D | 12.70 / 6.36 / 4.26 / 5.10 | 12.12 / 11.25 / 5.16 / 5.80 |
+| all four (2 seeds) | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 / 11.22 / 5.10 / 5.74 |
+
+- On DIP-IMU test all three single additions give the same position and mesh error (4.25–4.26 cm, 5.07–5.11 cm);
+  BONES-SEED is 0.15–0.19° behind the other two in SIP (two seed spreads). On TotalCapture it stays the weakest of the
+  three (12.16; position 5.29 against 5.16–5.20), as before adaptation.
+- The four sets together remain 0.14 cm and 0.2 cm of mesh ahead of any single addition on DIP-IMU test.
+
+**How much is left on TotalCapture.** The early 4.8 M runs had TotalCapture's own motions in the training set (as
+synthetic sensors; they are part of AMASS). At 90,000 steps that model scores 11.03 / 10.93 / 4.79 / 5.43 on
+TotalCapture's real sensors; without those motions AMASS gives 12.63 / 11.58 / 5.47 / 6.21.
+
+- 11.03 is what this model reaches when it has seen the exact motions and only the sensors differ (synthetic in
+  training, real in the test). So better motion coverage can be worth at most 1.60° SIP, 0.68 cm in position and
+  0.78 cm in mesh error on this test at 4.8 M; the rest (11.0°, 4.8 cm) is the difference between synthetic and real
+  sensors — noise, mounting, calibration, the labels — which motion data does not address.
+- The mixes (11.77–11.97) recover 0.66–0.86° of the 1.60°, and 0.29–0.38 cm of the 0.68 cm: about half. So the
+  data axis looks flat after the first addition partly because there was only 1.6° to gain; what is left of it would
+  need motion closer to TotalCapture's (range-of-motion, acting, walking and freestyle takes), not more hours of the
+  same kinds.
+- With larger models the seen-motions reference is lower (30,000-step runs: 10.81 at 25 M, 10.59 at 57 M), so larger
+  models memorise those takes better; the held-out numbers do not follow (11.74, 11.64).
+- For the question "does more data help": on these two real-sensor tests the larger lever is now the sensor side
+  (realistic sensor simulation, or real-sensor training data at these six placements), not more motion.
+
+**Started on GPU 1:** `s6_d256x6_noTC_AE_tok_90k_s2`, a second seed of AMASS + Embody 3D (the single additions are one
+seed each; Nymeria's second seed is at step 80,000).

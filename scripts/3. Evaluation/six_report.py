@@ -367,6 +367,14 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + ("" if not done("jt_d256x6_noTC_AE_tok_90k") else "On DIP-IMU test after joint training the two single additions are again the same model, and the four sets together are a little better than either "
              f"({f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} against {f2(val('jt_d256x6_noTC_AE_tok_90k', 'dip', 'pos_cm'))} cm in position, {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'mesh_cm'))} against {f2(val('jt_d256x6_noTC_AE_tok_90k', 'dip', 'mesh_cm'))} cm in mesh error).") + "</p>")
 
+    if e90 is not None and done("s6_d256x6_90k"):
+        seen = val("s6_d256x6_90k", "tc"); best_mix = min(v for v in (n90, b90, e90, m90, r90) if v is not None); worst_mix = max(v for v in (n90, e90, m90, r90) if v is not None)
+        A("<h4>How much is left on TotalCapture</h4>")
+        A(f"<p>One earlier run had TotalCapture's own motions in its training set (as synthetic sensors, part of AMASS). That 4.8 M model scores {quad('s6_d256x6_90k', 'tc')} on TotalCapture's real sensors. "
+          f"It is the most that better motion coverage can give this model: {f2(a90 - seen)}° below AMASS without those motions ({f2(a90)}°). The mixes, at {f2(best_mix)}–{f2(worst_mix)}°, recover {f2(a90 - worst_mix)}–{f2(a90 - best_mix)}° of it, about half. "
+          f"The remaining {f2(seen, 1)}° and {f2(val('s6_d256x6_90k', 'tc', 'pos_cm'), 1)} cm are there even when the model has seen the exact motions, so they come from the difference between synthetic and real sensors (noise, mounting, calibration, the labels themselves), which no amount of motion data addresses. "
+          "So motion data could never be worth more than about 1.6° on this test at this model size, and the mixes already have half of that.</p>")
+
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
     d = lambda a, b, k="sip": f2(mval(b, "dip", k) - mval(a, "dip", k))
@@ -492,7 +500,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(table(["run", "progress", "AMASS validation °", "DIP-IMU SIP °", "TotalCapture SIP °"],
             [[f"<span class='mono'>{esc(r)}</span>", f"step {l[0]:,} of {l[1]:,}", f2(l[2]), f2(l[3]), f2(l[4])] for r, l in run], num=(2, 3, 4)) if run else "<p>Nothing is training.</p>")
     A("<p class='muted'>All training is on fig3, cards 1 to 5. Each pretraining run is followed by its fine-tune and its joint training. "
-      "New since 4 December: second seeds of the 280 h and 421 h rungs, 10.7 M and 25 M models on the five-set mix with RoMo, online models (AMASS only at 4.8 M, 918 h at 10.7 M), and AMASS with 15 h and 56 h of Nymeria (how few hours of a second source carry the gain).</p>")
+      "New since 4 December: second seeds of the 280 h and 421 h rungs and of AMASS + Embody 3D, 10.7 M and 25 M models on the five-set mix with RoMo, online models (AMASS only at 4.8 M, 918 h at 10.7 M), and AMASS with 15 h and 56 h of Nymeria (how few hours of a second source carry the gain).</p>")
 
     # ---------------- setting
     A("""<h2>Setting and caveats</h2>
