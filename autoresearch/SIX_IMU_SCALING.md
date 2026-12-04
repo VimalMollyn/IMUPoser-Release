@@ -2552,3 +2552,27 @@ angular ° / positional cm / mesh cm.
 - The fine-tuned curve is spent at 25 M for both training sets (12.35 → 12.5 at 57 M), as on held-out TotalCapture.
 - The fine-tuned 57 M mix is the smoothest fine-tuned model (jitter 5.5 on DIP-IMU test).
 - Its joint run has started; that completes the 57 M row.
+
+### Update 17:02 ET, 4 Dec — AMASS + BONES-SEED alone: 12.08. The single additions are complete
+
+`s6_d256x6_noTC_AB_tok_90k` (AMASS without TotalCapture's motions + BONES-SEED only, 188 h, 4.8 M, tokens, 90,000
+steps; one seed) finished. Held-out TotalCapture, not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+| training data | added hours | TotalCapture, not adapted | gain over AMASS (SIP ° / position cm / mesh cm) | jitter | DIP-IMU, not adapted |
+|---|---|---|---|---|---|
+| AMASS (2 seeds) | – | 12.63 / 11.58 / 5.47 / 6.21 | – | 15.1 | 24.27 / 9.45 / 6.17 / 7.14 |
+| + BONES-SEED | 141 | **12.08 / 11.40 / 5.28 / 5.98** | 0.55 / 0.19 / 0.23 | 17.2 | 23.75 / 9.23 / 5.91 / 6.81 |
+| + Nymeria | 232 | 11.97 / 11.25 / 5.18 / 5.84 | 0.66 / 0.29 / 0.37 | 11.8 | 23.69 / 9.04 / 5.77 / 6.58 |
+| + Embody 3D | 497 | 11.85 / 11.19 / 5.12 / 5.75 | 0.78 / 0.35 / 0.46 | 14.9 | 23.42 / 9.04 / 5.59 / 6.37 |
+| all three | 870 | 11.91 / 11.19 / 5.09 / 5.73 | 0.73 / 0.38 / 0.48 | 12.9 | 22.75 / 8.80 / 5.47 / 6.29 |
+
+- **BONES-SEED alone gives a smaller step than the other two:** 0.55° SIP and about half of their gain in position and
+  mesh (0.19 / 0.23 cm against 0.29–0.35 / 0.37–0.46 cm), and the least smooth output (jitter 17.2, above AMASS alone).
+  So "any second source gives the whole gain" (11:32 ET) holds for Nymeria and Embody 3D and not for BONES-SEED.
+- Read as single additions ordered by hours, the gain rises with the hours added — 141 h: 0.55°, 232 h: 0.66°, 497 h:
+  0.78° — and then stops (870 h: 0.73°). That is three different sets, so hours and kind of motion are confounded
+  (BONES-SEED is animation capture: acted, stylised motion; the other two are everyday activity). The two runs with
+  15 h and 56 h of Nymeria vary the hours within one set and separate the two.
+- All four differences among the mixed models are within about two seed spreads of each other except BONES-SEED's
+  position and mesh, which are 0.1 cm behind Nymeria's (seeds differ by 0.02–0.05 cm).
+- Its fine-tune is running; its joint run follows.

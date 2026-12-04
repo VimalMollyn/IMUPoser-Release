@@ -198,7 +198,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               f"nothing after 421 h improves on it. But it is not Nymeria in particular: AMASS + Embody 3D without the other sets (545 h) reaches {f2(e90)}°. Either set alone gives about the whole gain, and the sets do not add up (seeds differ by about 0.1°). "))
         + ("" if not done("jt_d256x6_noTC_AN_tok_90k") else f"On DIP-IMU test after joint training the later sets do add something: {f2(val('jt_d256x6_noTC_AN_tok_90k'))}° → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k')))}° SIP and "
            f"{f2(val('jt_d256x6_noTC_AN_tok_90k', 'dip', 'pos_cm'))} → {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} cm in position from 280 h to 918 h, two to three times the difference between seeds. ")
-        + ("Runs that add BONES-SEED or Embody 3D alone to AMASS are training.</li>" if e90 is None else "AMASS + BONES-SEED alone is training.</li>"))
+        + ("Runs that add BONES-SEED or Embody 3D alone to AMASS are training.</li>" if e90 is None else
+           "AMASS + BONES-SEED alone is training.</li>" if not done("s6_d256x6_noTC_AB_tok_90k") else
+           f"BONES-SEED alone (141 h of animation capture) gives a smaller step, to {f2(val('s6_d256x6_noTC_AB_tok_90k', 'tc'))}° on TotalCapture, and about half of the positional gain.</li>"))
     d57 = done("s6_d768x8_noTC_ANBE_tok_90k") and done("s6_d768x8_noTC_90k")
     big = ("More data pays once the model is large enough to use it, and only shows after adaptation if the adaptation does not overwrite the model." if not d57 else
            "Adding a second source of real motion to AMASS is worth 0.7–0.8° on held-out sensors from 4.8 M parameters up. More sources, more hours and larger models add little beyond that, and the standard fine-tune hides the gain.")
@@ -360,6 +362,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 [[n, f"{h:,}", cell(z, "tc", True), f2(mval([r for r in z if done(r)], "tc", "jitter"), 1), cell(z), cell(f), cell(j)] for n, h, z, f, j in sing], num=(1, 3)))
         A(f"<p class='muted'>SIP ° / angular ° / position cm / mesh cm; AMASS and the four-set row are means of two seeds, the others one seed. Nymeria (232 h, everyday activity captured with an inertial suit) and Embody 3D (497 h, multi-camera tracking) each take TotalCapture from {f2(a90)}° to about {f2((n90 + e90) / 2, 1)}°, "
           "which is where the four sets together land. The sets are interchangeable for this gain rather than cumulative; the Embody 3D model is the less smooth of the two. "
+          + ("" if not done("s6_d256x6_noTC_AB_tok_90k") else f"BONES-SEED (141 h of animation capture) is the exception: alone it reaches {f2(val('s6_d256x6_noTC_AB_tok_90k', 'tc'))}°, with {f2(mval(A90, 'tc', 'pos_cm') - val('s6_d256x6_noTC_AB_tok_90k', 'tc', 'pos_cm'))} cm of the "
+             f"{f2(mval(A90, 'tc', 'pos_cm') - val('s6_d256x6_noTC_AN_tok_90k', 'tc', 'pos_cm'))}–{f2(mval(A90, 'tc', 'pos_cm') - val('s6_d256x6_noTC_AE_tok_90k', 'tc', 'pos_cm'))} cm that the other two give in position, and the least smooth output. Whether that is its fewer hours or its kind of motion is what the runs with 15 h and 56 h of Nymeria will show. ")
           + ("" if not done("jt_d256x6_noTC_AE_tok_90k") else "On DIP-IMU test after joint training the two single additions are again the same model, and the four sets together are a little better than either "
              f"({f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} against {f2(val('jt_d256x6_noTC_AE_tok_90k', 'dip', 'pos_cm'))} cm in position, {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'mesh_cm'))} against {f2(val('jt_d256x6_noTC_AE_tok_90k', 'dip', 'mesh_cm'))} cm in mesh error).") + "</p>")
 
