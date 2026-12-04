@@ -2046,3 +2046,24 @@ TotalCapture held out; SIP ° / angular ° / positional cm / mesh cm.
 
 57 M pace, measured over the last evaluations: AMASS arm 1.75 h per 5,000 steps (step 45,000; done about 08:00 ET on
 4 December), mix arm 2.03 h per 5,000 (step 40,000: validation 3.89, TotalCapture 11.48; done about 14:00 on 4 December).
+
+### Update 19:33 ET, 3 Dec — 4.8 M at 90,000 steps, joint training, two seeds a side
+
+| DIP-IMU test after joint training (SIP ° / angular ° / positional cm / mesh cm) | seed 1 | seed 2 | mean |
+|---|---|---|---|
+| AMASS, 48 h | 13.06 / 6.32 / 4.38 / 5.23 | 13.21 / 6.36 / 4.44 / 5.30 | 13.14 / 6.34 / 4.41 / 5.27 |
+| 918 h with tokens | 12.53 / 6.20 / 4.13 / 4.93 | 12.45 / 6.17 / 4.08 / 4.85 | 12.49 / 6.19 / 4.11 / 4.89 |
+
+- Two seeds a side under joint training: the 918 h model is ahead by 0.65° SIP, 0.15° angular, 0.30 cm in position and
+  0.38 cm in mesh error; the seeds within a side are 0.08–0.15° and 0.05–0.08 cm apart. TotalCapture after joint
+  training: AMASS 12.75 / 12.66, 918 h 12.00 / 12.09.
+- The standing caveat: the plain AMASS models are 0.4–0.7° worse under joint training than under their own fine-tune
+  (12.64 → 13.06; 12.53 → 13.21), so the SIP gap is partly the joint phase being harder for a model without dataset
+  vectors. Position and mesh are not affected that way (AMASS: 4.40 / 5.25 and 4.31 / 5.15 fine-tuned against 4.38 / 5.23
+  and 4.44 / 5.30 joint), and there the 918 h model's joint numbers (4.11 / 4.89) are also better than any fine-tuned
+  4.8 M model (4.31–4.40 / 5.15–5.25). **The positional gain from data on DIP-IMU test — about 0.25 cm and 0.3 cm in
+  mesh — is real and only reachable without overwriting the model.**
+
+Started on GPU 5: `s6_d256x6_noTC_AE_tok_90k` — AMASS + Embody 3D only (545 h), tokens, 90,000 steps, then fine-tune and
+joint training. The Nymeria rung alone is at 11.98–12.05 on TotalCapture at steps 60,000–65,000, close to the full mix;
+single additions say what each set contributes by itself.
