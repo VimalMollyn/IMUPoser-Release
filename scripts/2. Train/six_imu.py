@@ -18,6 +18,28 @@ Logs: <run dir>/log.jsonl (one line per evaluation), <run dir>/final.json (best-
 """
 import argparse, glob, json, math, os, sys, time
 from pathlib import Path
+
+
+def _driver_libs():
+    """New processes cannot initialise CUDA while the NVIDIA user-space libraries on disk are newer than the kernel module that is
+    loaded (fig3, 4 Dec 2026: an unattended upgrade without a reboot; a run then fell back to the CPU). If a private copy of the
+    libraries matching the loaded module exists under $B/tools/nvidia-libs/<module version>, start this script again with it first
+    on the library path. Does nothing once the two agree again (after a reboot). env.sh does the same for jobs launched after the
+    upgrade; this covers chains that were already running with the old environment."""
+    try:
+        kv = open("/sys/module/nvidia/version").read().strip()
+    except OSError:
+        return
+    d = os.path.join(os.environ.get("B", "/mnt/mx500-2/vimal_imuposer"), "tools", "nvidia-libs", kv); have = os.environ.get("LD_LIBRARY_PATH", "")
+    if os.path.exists(f"/usr/lib/x86_64-linux-gnu/libcuda.so.{kv}") or not os.path.isdir(d) or d in have.split(":"):
+        return
+    os.environ["LD_LIBRARY_PATH"] = d + (":" + have if have else "")
+    os.execv(sys.executable, [sys.executable] + sys.argv)
+
+
+if __name__ == "__main__":
+    _driver_libs()
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -460,6 +482,8 @@ class Evaluator:
 
 # ------------------------------------------------------------------ train / eval
 def train(a):
+    if os.environ.get("CUDA_VISIBLE_DEVICES") and not torch.cuda.is_available():      # never fall back to the CPU silently
+        sys.exit("CUDA_VISIBLE_DEVICES is set but CUDA cannot be initialised: not training on the CPU (set CUDA_VISIBLE_DEVICES='' to do that on purpose)")
     torch.manual_seed(a.seed); dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     files = sorted(sum([glob.glob(str(Path(a.data) / pat)) for pat in a.train.split(",")], []))

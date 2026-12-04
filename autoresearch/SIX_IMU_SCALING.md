@@ -2105,3 +2105,49 @@ step 60,000, AMASS + Embody 3D at 12.20 at step 25,000.
 
 Queued on GPU 1 behind that joint run: `s6_d256x6_noTC_AB_tok_90k` — AMASS + BONES-SEED only (about 190 h), tokens,
 90,000 steps, then fine-tune and joint training. With the Embody-only run on GPU 5 it completes the single additions.
+
+### Update 01:32 ET, 4 Dec — 280 h rung under joint training; fig3 driver upgrade broke new GPU jobs (worked around)
+
+**Result.** `jt_d256x6_noTC_AN_tok_90k` (the 280 h model continued on its data + DIP-IMU train) finished.
+SIP ° / angular ° / positional cm / mesh cm; 4.8 M, 90,000 steps, joint training.
+
+| pretraining data | DIP-IMU test | TotalCapture afterwards (SIP °) |
+|---|---|---|
+| AMASS, 48 h (2 seeds, pretrained without dataset vectors) | 13.14 / 6.34 / 4.41 / 5.26 | 12.75 / 12.66 |
+| + Nymeria, 280 h (1 seed) | **12.66 / 6.29 / 4.25 / 5.11** | 12.00 |
+| + BONES-SEED + Embody 3D, 918 h (2 seeds) | 12.49 / 6.19 / 4.11 / 4.89 | 12.00 / 12.09 |
+| + RoMo, 1,876 h (1 seed) | 12.56 / 6.38 / 4.16 / 5.00 | – |
+
+- **On DIP-IMU test the later sets do add something.** 280 h → 918 h: −0.17° SIP, −0.10° angular, −0.14 cm position,
+  −0.22 cm mesh. This is the clean comparison (both models had dataset vectors from the first step, unlike the AMASS
+  row). The 918 h seeds are 0.08° and 0.05–0.08 cm apart, so the SIP difference is about two seed spreads and the
+  positional and mesh differences about three. One seed of the 280 h model.
+- **TotalCapture after joint training is level** between 280 h and 918 h (12.00 against 12.00 / 12.09), as before it.
+- So the two test sets split the credit differently: on held-out TotalCapture, Nymeria gives nearly all of the gain; on
+  DIP-IMU test, where the model is adapted jointly, BONES-SEED and Embody 3D give roughly half of the positional gain
+  (AMASS → 280 h → 918 h: 4.41 → 4.25 → 4.11 cm; mesh 5.26 → 5.11 → 4.89 cm). DIP-IMU without adaptation said the
+  same (0.30 of the 0.70 cm came from the later sets). The single additions (Embody 3D alone, BONES-SEED alone) say
+  which of the two it is.
+
+**Incident.** At 01:18 ET Ubuntu's unattended upgrade on fig3 replaced the NVIDIA user-space libraries (580.178.04 →
+580.196.07) while the 580.178.04 kernel module stayed loaded (a reboot is pending). From then on `nvidia-smi` fails
+("Driver/library version mismatch") and every NEW process fails to initialise CUDA (error 804); processes that already
+held a GPU keep working.
+
+- The seven runs in progress were not affected. The BONES-SEED single addition started in the same minute, got no GPU,
+  and the trainer fell back to the CPU without saying so (35 cores of the shared machine for 15 minutes). Stopped,
+  step-0 files removed.
+- Fix without touching the system: the 580.178.04 packages were still in `/var/cache/apt/archives`; extracted (no
+  install) to `tools/nvidia-libs/580.178.04/` in our directory. `env.sh` puts that folder first on the library path
+  when the loaded module and the system libraries disagree and a matching private copy exists; `six_imu.py` restarts
+  itself with it in the same case, which covers the fine-tune and joint runs of the seven chains that were launched
+  with the old environment. Both do nothing once the versions agree again (after a reboot).
+- The trainer now refuses to run on the CPU when `CUDA_VISIBLE_DEVICES` is set and CUDA cannot be initialised.
+- Checked: a run launched from the old environment restarted itself and trains on card 1 (3.9 GB, 580.178.04
+  libraries mapped); `nvidia-smi` and CUDA work from a fresh `env.sh`; the guard exits with an error when the
+  private copy is absent.
+- Open: the machine needs a reboot by its owner to finish the upgrade, and a reboot stops whatever is running. The
+  trainer writes `best.pt` during a run but has no resume, so a run cut off there restarts from its best checkpoint
+  with a new optimiser. No automatic reboot is configured.
+
+`s6_d256x6_noTC_AB_tok_90k` (AMASS + BONES-SEED, 188 h) restarted on card 1 at 01:35 ET.
