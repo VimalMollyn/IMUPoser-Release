@@ -3304,3 +3304,26 @@ rotations (11.72 at the end); DIP-IMU's angular error is higher at this point (7
 TotalCapture, against 13.22 / 11.58 / 5.71 / 6.38 for the first seed. The two seeds agree to 0.01°. Started on GPU 2:
 the second seed of the AMASS-only online model (`s6_d256x6_noTC_causal_90k_s2`; first seed 14.28), so the online data
 comparison (1.06°) has two seeds a side.
+
+### Update 14:32 ET, 5 Dec — mounting rotations, both seeds: 11.26 and 11.22 on held-out TotalCapture
+
+`s6_d256x6_noTC_ANBE_tok_mount_90k` (seed 1) finished. Held-out TotalCapture, not adapted, 4.8 M, 918 h with tokens,
+90,000 steps; SIP ° / angular ° / positional cm / mesh cm.
+
+| | seed 1 | seed 2 | mean | jitter |
+|---|---|---|---|---|
+| as before | 11.95 / 11.20 / 5.11 / 5.74 | 11.86 / 11.18 / 5.06 / 5.71 | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 |
+| with mounting rotations | 11.26 / 10.50 / 4.85 / 5.55 | 11.22 / 10.51 / 4.84 / 5.52 | **11.24 / 10.51 / 4.85 / 5.54** | 15.1 |
+| difference of means | | | −0.67 / −0.68 / −0.24 / −0.19 | +2.2 |
+
+- The two seeds agree to 0.04° and 0.01 cm. With two seeds a side the option is worth 0.67° SIP, 0.68° angular,
+  0.24 cm position and 0.19 cm mesh on held-out TotalCapture, six to seven times the seed spread. This is the firmest
+  result of the study after the data effect, and of the same size.
+- DIP-IMU without adaptation, seed 1: 21.41 / 11.08 / 5.43 / 6.26 (seed 2: 21.48 / 11.21 / 5.62 / 6.45) against
+  22.75 / 8.80 / 5.47 / 6.29 without the option: SIP 1.3° lower, angular 2.3° higher, as for seed 2.
+- Its fine-tune is at 12.76 / 6.82 / 4.50 with a third to go (seed 2: 12.76 / 6.85 / 4.51 / 5.29).
+
+**Online 918 h model, second seed, standard fine-tune** (`ft_d256x6_noTC_ANBE_tok_causal_90k_s2`): 13.96 / 6.76 / 4.87 /
+5.74 on DIP-IMU test (first seed 13.80 / 6.73 / 4.78 / 5.66; mean 13.88 / 6.75 / 4.83 / 5.70). The AMASS-only online
+model's first seed fine-tuned to 14.39; its second seed has started, so the 0.59° gap is at present one seed against a
+two-seed mean (0.51°).
