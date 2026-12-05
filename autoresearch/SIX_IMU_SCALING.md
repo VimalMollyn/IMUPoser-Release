@@ -3437,3 +3437,25 @@ and the data are scored. No labels are used. TotalCapture, not adapted; SIP ° /
 
 **Started on GPU 1:** `s6_d256x6_noTC_mount_90k_s2`, a second seed of AMASS alone with mounting rotations (the first
 ended at 11.86 with a lucky reported checkpoint of 11.67).
+
+### Update 17:32 ET, 5 Dec — joint training with the rotations kept, both seeds
+
+`jt_d256x6_noTC_ANBE_tok_mount_90k_m` (seed 1) finished. Mounting models, joint phase with the rotations kept on the
+synthetic part; 4.8 M, 918 h; SIP ° / angular ° / positional cm / mesh cm.
+
+| joint phase | DIP-IMU test (seed 1, seed 2 → mean) | TotalCapture afterwards (mean) |
+|---|---|---|
+| model without the option | 12.53, 12.45 → 12.49 / 6.19 / 4.11 / 4.89 | 12.05 / 11.22 / 5.10 / 5.74 |
+| mounting model, rotations off | 12.49, 12.57 → 12.53 / 6.45 / 4.26 / 5.03 | 11.71 / 11.02 / 4.94 / 5.57 |
+| mounting model, rotations kept | 12.42, 12.60 → 12.51 / 7.17 / 4.39 / 5.16 | **11.46 / 10.58 / 4.86 / 5.53** |
+
+- Both seeds agree in both variants. SIP on DIP-IMU test is the same in all three rows (12.49–12.53). What moves is
+  DIP-IMU's angular error (6.19 → 6.45 → 7.17) and position (4.11 → 4.26 → 4.39 cm) one way, and TotalCapture
+  (12.05 → 11.71 → 11.46) the other.
+- So the three rows are three points on one trade-off between the two test sets, settled with two seeds each. The
+  middle row (rotations in pretraining only) gives up 0.26° of angular error and 0.15 cm on DIP-IMU test for 0.34° on
+  TotalCapture; the last row gives up a degree and 0.28 cm for 0.59°.
+
+**Started on GPU 3:** `s6_d384x6_noTC_ANBER_tok_mount_90k` — mounting rotations at 10.7 M on the five-set mix with RoMo
+(1,876 h). Without the option RoMo was worth 0.10° at this size; this asks whether more data pays more once the
+mounting is handled.
