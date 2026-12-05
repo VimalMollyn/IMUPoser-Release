@@ -3327,3 +3327,32 @@ comparison (1.06°) has two seeds a side.
 5.74 on DIP-IMU test (first seed 13.80 / 6.73 / 4.78 / 5.66; mean 13.88 / 6.75 / 4.83 / 5.70). The AMASS-only online
 model's first seed fine-tuned to 14.39; its second seed has started, so the 0.59° gap is at present one seed against a
 two-seed mean (0.51°).
+
+### Update 15:02 ET, 5 Dec — mounting rotations on AMASS alone; the wrist-twist run; both add up with the data
+
+Finished: `s6_d256x6_noTC_mount_90k` and its fine-tune, `s6_d256x6_noTC_wtwist_90k`, and
+`ft_d256x6_noTC_ANBE_tok_mount_90k`. Held-out TotalCapture, not adapted, 4.8 M, 90,000 steps; SIP ° / angular ° /
+positional cm / mesh cm.
+
+| training | TotalCapture, not adapted | jitter | DIP-IMU, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| AMASS (2 seeds) | 12.63 / 11.58 / 5.47 / 6.21 | 15.1 | 24.27 / 9.45 / 6.17 / 7.14 | 12.58 / 6.28 / 4.35 / 5.20 |
+| AMASS, forearm sensors with the wrist's twist | 12.45 / 11.17 / 5.42 / 6.15 | 15.4 | 24.29 / 13.07 / 5.76 / 6.67 | running |
+| AMASS, mounting rotations | 11.67 / 10.89 / 5.08 / 5.77 (see note) | 16.7 | 22.67 / 12.52 / 6.00 / 6.85 | 12.87 / 6.90 / 4.50 / 5.29 |
+| 918 h (2 seeds) | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 | 22.75 / 8.80 / 5.47 / 6.29 | 12.74 / 6.40 / 4.38 / 5.19 |
+| 918 h, mounting rotations (2 seeds) | **11.24 / 10.51 / 4.85 / 5.54** | 15.1 | 21.45 / 11.15 / 5.53 / 6.36 | 12.77 / 6.83 / 4.51 / 5.29 |
+
+- **Note on the AMASS mounting row.** The reported checkpoint is the one with the best synthetic validation error,
+  which is flat for this run (5.55–5.60° from step 45,000 on) and fell on step 45,000, by chance the run's best
+  TotalCapture evaluation. The last nine evaluations (steps 50,000–90,000) are 11.77–11.95, mean 11.86, and the last
+  step is 11.86. **11.86 is the number to use**; 11.67 is a lucky pick. (The 918 h mounting runs do not have this
+  problem: their reported checkpoints are at steps 85,000 and 90,000 and match the neighbouring evaluations.)
+- **The option and the data add up.** AMASS 12.63 → with rotations 11.86 (−0.77); 918 h 11.91 → with rotations 11.24
+  (−0.67). Data without rotations −0.72, with rotations −0.62. Total 1.39° from AMASS to 918 h with rotations, close
+  to the sum (0.72 + 0.67). With the rotations, AMASS alone (11.86) is level with 918 h without them (11.91).
+- **Wrist twist:** 12.45 / 11.17 against 12.63 / 11.58: 0.18° SIP and 0.41° angular error, what the fixed-twist scan
+  predicted and a quarter of what the rotations give; and DIP-IMU's angular error before adaptation is 3.6° worse.
+  As a way to fix the forearm offset it is dominated by the rotations and stays shelved.
+- **Fine-tuned:** the mounting models are at 12.77 (918 h, two seeds: 12.78, 12.76) and 12.87 (AMASS) on DIP-IMU
+  test, with angular error 0.4–0.6° above their partners (6.83 against 6.40; 6.90 against 6.28) and position
+  0.13–0.15 cm above. The cost on DIP-IMU is the same with and without the added data.
