@@ -3025,3 +3025,23 @@ are ahead of both partner seeds at equal steps. Wrist twist, AMASS, step 15,000:
 mesh cm), against 13.80 / 6.73 / 4.78 / 5.66 for the 4.8 M online model. The larger online model is 0.2° and 0.16 cm
 behind after the fine-tune, inside the 0.23° seed range in SIP; no gain from size in either protocol so far. Its joint
 run is at step 1,500 of 7,500 (13.65 on DIP-IMU test, 12.80 on TotalCapture, mid-run).
+
+### Update 04:32 ET, 5 Dec — online model at 10.7 M under joint training; AMASS-only mounting-rotation control started
+
+**Online, 918 h, joint training** (`jt_d384x6_noTC_ANBE_tok_causal_90k` finished). SIP ° / angular ° / positional cm /
+mesh cm.
+
+| online, 918 h with tokens | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 4.8 M | 13.22 / 11.58 / 5.71 / 6.38 | 13.80 / 6.73 / 4.78 / 5.66 | 13.69 / 6.59 / 4.65 / 5.54 | 13.01 / 11.49 / 5.57 / 6.26 |
+| 10.7 M | 13.19 / 11.57 / 5.65 / 6.32 | 14.00 / 6.82 / 4.94 / 5.82 | **13.53 / 6.55 / 4.70 / 5.59** | 12.92 / 11.51 / 5.53 / 6.22 |
+
+- The online 10.7 M row is complete: level with 4.8 M under all three protocols (−0.03°, +0.20°, −0.16° SIP; position
+  within 0.06–0.16 cm either way). Size does not help the online model.
+
+**Started on GPU 4:** `s6_d256x6_noTC_mount_90k` — AMASS alone with random mounting rotations (same sizes as the 918 h
+run), then fine-tune and joint training. It tells whether the option works without the added data, i.e. whether the
+two levers add up in training as they did in the diagnostic. Partner: 12.63 / 11.58 / 5.47 (two seeds).
+
+Interim on the sensor-side runs (mid-schedule): mounting rotations, 918 h, seed 1 at step 30,000: 11.44 / 10.62 / 5.01
+on TotalCapture; seed 2 at step 25,000: 12.07 / 10.78 / 5.26; wrist twist, AMASS, step 25,000: 12.24 / 10.94 / 5.36.
