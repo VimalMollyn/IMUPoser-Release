@@ -2810,3 +2810,82 @@ the six rotations are fitted on the other four TotalCapture subjects and applied
   synthesise the forearm and shank sensors with the twist built in (a change to the synthetic-sensor convention, to be
   checked against DIP-IMU train, which is training data); a label-free per-subject estimator.
 - The same diagnostic on the AMASS-only model, the joint-trained model and the 57 M model is still running.
+
+### Update 23:32 ET, 4 Dec — online joint runs; the mounting offset measured directly: a forearm twist that exists in TotalCapture and not in DIP-IMU
+
+**Online (past-only) models under joint training** (`jt_d256x6_noTC_causal_90k` finished). 4.8 M, 90,000 steps.
+
+| online, 4.8 M | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|
+| AMASS, 48 h | 14.39 / 6.80 / 4.98 / 5.87 | 14.74 / 6.81 / 5.20 / 6.14 | 14.00 / 11.95 / 5.97 / 6.80 |
+| 918 h with tokens | 13.80 / 6.73 / 4.78 / 5.66 | **13.69 / 6.59 / 4.65 / 5.54** | 13.01 / 11.49 / 5.57 / 6.26 |
+| difference | −0.59 / −0.07 / −0.20 / −0.21 | −1.05 / −0.22 / −0.55 / −0.60 | −0.99 / −0.46 / −0.40 / −0.54 |
+
+- Online, the 918 h model is ahead by about 1° and 0.5 cm under joint training on both test sets, and by 0.6° and
+  0.2 cm after the standard fine-tune. (The joint-training SIP gap carries the usual caveat: the AMASS model had no
+  dataset vectors in pretraining and loses 0.35° in the joint phase, 14.39 → 14.74.) One seed a side; a second seed of
+  the online 918 h model has started on GPU 5.
+
+**Mounting diagnostic on two more models** (per subject, one rotation per sensor, fitted with labels).
+
+| model, test | as is | rotations from the other subjects | from the subject's other sequences | ceiling |
+|---|---|---|---|---|
+| 4.8 M, 918 h, TotalCapture | 11.95 / 11.20 / 5.11 | 11.41 / 10.69 / 5.13 | 11.04 / 10.31 / 4.87 | 10.71 / 9.86 / 4.69 |
+| 4.8 M, AMASS, TotalCapture | 12.69 / 11.57 / 5.46 | 12.52 / 11.13 / 5.57 | 11.96 / 10.78 / 5.29 | 11.58 / 10.29 / 5.09 |
+| 4.8 M, 918 h, joint-trained, DIP-IMU test (DIP vector) | 12.53 / 6.20 / 4.13 | – | 12.55 / 7.02 / 4.25 | 12.28 / 6.73 / 4.12 |
+
+- **The two levers add up on TotalCapture.** Data alone: 12.69 → 11.95. Per-subject rotations alone: 12.69 → 11.96.
+  Both: 11.04. The AMASS-only model gains less from the rotations the subjects share (0.17° against 0.54°).
+- **On DIP-IMU test the joint-trained model gains nothing from rotations** (12.53 → 12.55 cross-fitted), as expected
+  from the next point.
+
+**The offset measured without any model.** For every frame, the rotation from the label's bone (elbow, knee, head,
+relative to the pelvis) to the real sensor's orientation (relative to the pelvis sensor), averaged per subject, in the
+sensor's frame (axis-angle, degrees):
+
+| | left forearm | right forearm | left lower leg | right lower leg |
+|---|---|---|---|---|
+| TotalCapture s1 | (−8.1, 0.1, −0.6) | (−2.1, 1.7, −0.2) | (−5.8, −3.2, −1.1) | (0.9, 5.6, −1.2) |
+| TotalCapture s2 | (−10.5, −1.0, 5.4) | (−9.5, 0.2, −2.7) | (−2.2, −0.4, 0.5) | (−4.9, 4.6, 1.1) |
+| TotalCapture s3 | (−14.5, −1.7, 2.2) | (−9.4, 2.0, 1.2) | (1.2, −2.1, 1.0) | (−2.1, 0.3, −2.1) |
+| TotalCapture s4 | (−6.1, −2.6, 4.1) | (−7.6, 4.1, −2.1) | (0.7, −8.8, −1.4) | (−2.1, 4.6, 1.4) |
+| TotalCapture s5 | (−15.4, 4.1, 2.3) | (−6.3, 2.6, 2.7) | (−0.1, 5.7, −0.1) | (−0.2, 2.5, 1.3) |
+| DIP-IMU test s_09, s_10 | under 0.5 | under 1 | under 1 | under 1.2 |
+
+- **TotalCapture's real forearm sensors are twisted about the arm's axis against the label elbows by about −11° (left)
+  and −7° (right), in every subject.** The model-based fit had found +12° and +8° as the correction: the exact inverse.
+  So the diagnostic was measuring a real property of the data, not an artefact of the model.
+- **DIP-IMU has no such offset** (all sensors within about 1° of the label bones), because its labels were computed
+  from the sensors themselves. This is why the rotations do nothing on DIP-IMU test and why DIP-IMU train cannot
+  teach a model TotalCapture's offset. It also means part of what has been read as "TotalCapture is harder" is this
+  disagreement between TotalCapture's optical labels and its inertial sensors.
+- **A possible label-free source for the forearm number:** in AMASS the wrist joint carries a mean twist about the
+  forearm's axis of −10° to −14° (left) and −8° to −12° (right) (ACCAD, CMU), the same sign and size as the offset. A
+  sensor worn near the wrist turns with the distal forearm, the synthetic sensor with the elbow joint. For the lower
+  legs the ankle's mean twist (about ±8°) does not match the small sensor offset, so this would be a forearm-only
+  correction.
+- Running now: TotalCapture with one fixed twist on both forearm sensors (0, 4, 8, 10, 12, 16°) for four existing
+  models, no fitting. If about 10° gives most of the 0.54°, the correction can be stated as "the synthetic forearm
+  sensor should carry the wrist's twist" and built into the synthetic data instead of fitted on test labels. It would
+  still be a choice made after looking at the test set and must be reported as such.
+
+**Fixed forearm twist, nothing fitted** (`scripts/3. Evaluation/six_twist_scan.py`): the same twist about the arm's axis
+on both forearm sensors' orientations, TotalCapture, not adapted; SIP ° / angular ° / positional cm.
+
+| twist | 4.8 M, 918 h, seed 1 | 4.8 M, 918 h, seed 2 | 4.8 M, AMASS |
+|---|---|---|---|
+| 0° | 11.95 / 11.20 / 5.11 | 11.86 / 11.18 / 5.06 | 12.69 / 11.57 / 5.46 |
+| 4° | 11.82 / 10.75 / 5.10 | 11.73 / 10.73 / 5.05 | 12.54 / 11.11 / 5.43 |
+| 8° | 11.75 / 10.57 / 5.10 | 11.67 / 10.55 / 5.06 | 12.49 / 10.92 / 5.43 |
+| 10° | 11.75 / 10.58 / 5.11 | 11.67 / 10.56 / 5.07 | 12.51 / 10.93 / 5.44 |
+| 12° | 11.76 / 10.66 / 5.13 | 11.68 / 10.64 / 5.08 | 12.56 / 11.02 / 5.46 |
+| 16° | 11.86 / 11.01 / 5.17 | 11.78 / 10.98 / 5.12 | 12.75 / 11.38 / 5.53 |
+
+- One number, 8–10°, the same for three models, is worth 0.20° SIP and 0.62° angular error on TotalCapture; position
+  does not move. The optimum sits where the direct measurement (7–11°) and AMASS's mean wrist twist (8–14°) put it.
+  In angular error this is more than the whole data effect (0.39°).
+- It is 0.2° of the 0.54° that the six rotations fitted on other subjects gave; the rest is in the lower legs and in
+  the non-twist components.
+- Status: evidence for the cause (wrist-worn sensor against an elbow-placed synthetic sensor). The angle was chosen
+  after looking at TotalCapture, so 11.7 is not a held-out number. The clean version is to synthesise the forearm
+  sensors with the wrist's twist in the training data and retrain; then nothing is tuned on the test set.

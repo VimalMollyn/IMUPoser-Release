@@ -396,7 +396,14 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               + ("" if "across" not in t else f"Rotations fitted on the other four subjects and applied to the one left out still give {f2(t['across']['sip'])}° ({f2(t['base']['sip'] - t['across']['sip'])}° of the {f2(t['base']['sip'] - t['fold']['sip'])}°): "
                  "most of it is shared by all five subjects. The shared part is a twist about the limb's long axis, about 12° and 8° on the left and right forearm sensors and about 4° on the lower-leg sensors, mirrored left to right; head and pelvis show nothing shared. "
                  "A likely cause, not tested: a sensor worn near the wrist follows the forearm's twist, while the synthetic sensor takes its orientation from the elbow joint of the body model, which carries only part of it. ")
-              + "This uses the labels, so it measures what there is to gain, not a method. A run that trains with random mounting rotations is in progress; estimating the rotations without labels is the step after.</p>")
+              + "This uses the labels, so it measures what there is to gain, not a method. A run that trains with random mounting rotations is in progress.</p>")
+            ts = D.get("twist_scan", {}); two = [ts[k] for k in ("s6_d256x6_noTC_ANBE_tok_90k", "s6_d256x6_noTC_ANBE_tok_90k_s2") if k in ts]
+            if len(two) == 2:
+                tv = lambda tw, k: sum(x[tw][k] for x in two) / 2
+                A(f"<p>Measured directly, without a model, the real forearm sensors of TotalCapture are twisted about the arm's axis against the label elbows by about 11° (left) and 7° (right) in every subject; DIP-IMU shows no such offset (under 1°), because its labels were computed from the sensors. "
+                  f"In AMASS the wrist joint carries a mean twist of the same sign and size (8–14°), which a sensor worn near the wrist would follow and the synthetic sensor, placed on the elbow joint, does not. "
+                  f"With one fixed twist of 10° on both forearm sensors and nothing fitted, the two 4.8 M 918 h models go from {f2(tv('0.0', 'sip'))}° / {f2(tv('0.0', 'ang'))}° to {f2(tv('10.0', 'sip'))}° / {f2(tv('10.0', 'ang'))}° (SIP / angular) on TotalCapture; 8° to 12° give the same. "
+                  "The angle was chosen after looking at the test set, so this is evidence for the cause, not a result to report as held-out.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
