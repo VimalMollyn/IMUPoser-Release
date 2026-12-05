@@ -2707,3 +2707,43 @@ ways round, so every sequence is scored by rotations that did not see it). "Ceil
   sensors, or training with random mounting rotations.
 
 **Started on GPU 2:** `s6_d256x6_noTC_AB_tok_90k_s2` (second seed of AMASS + BONES-SEED).
+
+### Update 22:02 ET, 4 Dec — online model on AMASS alone: the data is worth more online; second joint seed of the 280 h rung; mounting-rotation training started
+
+**Online (past-only) model, AMASS against 918 h** (`s6_d256x6_noTC_causal_90k` and its fine-tune finished). 4.8 M,
+90,000 steps; SIP ° / angular ° / positional cm / mesh cm.
+
+| online, 4.8 M | TotalCapture, not adapted | jitter | DIP-IMU, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| AMASS, 48 h | 14.28 / 12.02 / 6.11 / 6.93 | 22.4 | 25.65 / 9.93 / 7.09 / 8.27 | 14.39 / 6.80 / 4.98 / 5.87 |
+| 918 h with tokens | 13.22 / 11.58 / 5.71 / 6.38 | 28.0 | 24.09 / 9.36 / 6.18 / 7.20 | 13.80 / 6.73 / 4.78 / 5.66 |
+| difference | **−1.06 / −0.44 / −0.40 / −0.55** | | −1.56 / −0.57 / −0.91 / −1.07 | **−0.59 / −0.07 / −0.20 / −0.21** |
+| (offline difference, 2 seeds a side) | −0.73 / −0.39 / −0.38 / −0.48 | | −1.52 / −0.65 / −0.70 / −0.86 | +0.15 / +0.12 / +0.02 / −0.01 |
+
+- **More data is worth more to the online model:** 1.06° on held-out TotalCapture against 0.73° offline, and the
+  online model on 918 h is less far behind its offline twin (1.31°) than on AMASS alone (1.65°: 14.28 against 12.63).
+- **For the online model the standard fine-tune does not erase the data:** 0.59° SIP and 0.2 cm remain on DIP-IMU test
+  (offline: none). A model without look-ahead has less to work with, so what it learned from the broader data
+  survives the rewrite. This is the first protocol in which the published-style number (fine-tuned, DIP-IMU test)
+  improves with more data. One seed a side.
+- The earlier online model on AMASS at 30,000 steps fine-tuned to 14.26; at 90,000 steps it is 14.39. So the 0.46°
+  between that run and the 918 h online model (13.80) was the data, not the schedule.
+- The mix makes the online output less smooth before adaptation (jitter 28.0 against 22.4).
+
+**280 h rung, joint training, second seed** (`jt_d256x6_noTC_AN_tok_90k_s2`): 12.81 / 6.33 / 4.34 / 5.18 on DIP-IMU
+test, TotalCapture 11.97 afterwards (first seed 12.66 / 6.29 / 4.25 / 5.11; 12.00). Mean 12.74 / 6.31 / 4.30 / 5.15.
+The two seeds are 0.15° and 0.09 cm apart, more than the 918 h seeds (0.08°, 0.05 cm). Against the four-set mix
+(12.49 / 6.19 / 4.11 / 4.89, two seeds) the 280 h rung is 0.25° SIP, 0.19 cm position and 0.26 cm mesh behind under
+joint training, now two seeds against two: on DIP-IMU test the further sets do add, about as much again in position
+as the first one did (AMASS 4.41 → 280 h 4.30 → 918 h 4.11 cm).
+
+**Mounting, next steps started.**
+- The diagnostic is running on four more models (GPU 3; the first batch stopped on a reporting bug of mine after the
+  first subject and was restarted): leave-one-subject-out rotations, the AMASS-only and 57 M models, and the
+  joint-trained model on both test sets.
+- `s6_d256x6_noTC_ANBE_tok_mount_90k` started on GPU 3: the 4.8 M 918 h recipe, every training window with its own
+  constant rotation per sensor (`--mount 8,8,4.5,4.5,2.5,1.5`: per-axis standard deviation in degrees for forearms,
+  lower legs, head, pelvis; mean rotation 12.8°, 7.2°, 4.0°, 2.4°, the sizes the diagnostic found). The rotation is
+  applied to the cached normalised input and checked against the definition (rotating the sensor's global orientation
+  before normalising): equal to 2e-7. The model cannot know a window's rotation, so this tests whether robustness to
+  it is worth some of the 0.9° on TotalCapture; reference 11.91 (two seeds without it).

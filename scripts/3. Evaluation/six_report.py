@@ -501,7 +501,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             A(f"<p>SIP ° / angular ° / position cm / mesh cm. Giving up the future costs {f2(val('s6_' + ON, 'tc') - mval(seeds('s6_' + OFF), 'tc'))}° SIP on held-out TotalCapture before adaptation and, after joint training, "
               f"{d('sip')}° and {d('pos_cm')} cm on DIP-IMU test and {d('sip', 'tc')}° on TotalCapture. The online output is also about twice as jittery. "
               f"For orientation only, since the pipelines differ: TransPose reports about 16.7° / 8.9° / 6.0 cm and PIP about 15.0° / 8.7° / 5.0 cm on DIP-IMU test (SIP / angular / position), both online and both far smoother than this model. "
-              "An AMASS-only online model at the same schedule is training, to separate the data from the schedule in the online setting.</p>")
+              + ("An AMASS-only online model at the same schedule is training, to separate the data from the schedule in the online setting.</p>" if not done("s6_d256x6_noTC_causal_90k") else
+                 f"The same online model trained on AMASS alone scores {quad('s6_d256x6_noTC_causal_90k', 'tc')} on TotalCapture before adaptation, so the 918 h mix is worth {f2(val('s6_d256x6_noTC_causal_90k', 'tc') - val('s6_' + ON, 'tc'))}° to the online model, "
+                 f"more than the {f2(a90 - m90)}° it is worth offline. Its adaptation runs are in progress.</p>"))
 
     # ---------------- adaptation
     A("<h2>Adapting to DIP-IMU: fine-tune or joint training</h2>")
@@ -519,7 +521,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A(table(["run", "progress", "AMASS validation °", "DIP-IMU SIP °", "TotalCapture SIP °"],
             [[f"<span class='mono'>{esc(r)}</span>", f"step {l[0]:,} of {l[1]:,}", f2(l[2]), f2(l[3]), f2(l[4])] for r, l in run], num=(2, 3, 4)) if run else "<p>Nothing is training.</p>")
     A("<p class='muted'>All training is on fig3, cards 1 to 5. Each pretraining run is followed by its fine-tune and its joint training. "
-      "New since 4 December: second seeds of the 280 h and 421 h rungs and of AMASS + Embody 3D, 10.7 M and 25 M models on the five-set mix with RoMo, online models (AMASS only at 4.8 M, 918 h at 10.7 M), and AMASS with 15 h and 56 h of Nymeria (how few hours of a second source carry the gain).</p>")
+      "New since 4 December: the 918 h recipe trained with random mounting rotations of the sensors, second seeds of the 421 h rung and of the single additions, 10.7 M and 25 M models on the five-set mix with RoMo, online models (AMASS only at 4.8 M, 918 h at 10.7 M), and AMASS with 15 h and 56 h of Nymeria (how few hours of a second source carry the gain).</p>")
 
     # ---------------- setting
     A("""<h2>Setting and caveats</h2>

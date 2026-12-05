@@ -95,6 +95,21 @@ def normalize_input(acc, ori):
     return torch.cat([a.flatten(1), o.flatten(1)], 1)
 
 
+def mount_apply(x, R):
+    """Mounting rotations on normalised input: x (B,T,72), R (B,6,3,3).  Equal to normalize_input(acc, ori @ R), i.e. R[s] multiplied
+    on the right of sensor s's global orientation (the sensor sits rotated on its bone); accelerations are global and only turn with the root."""
+    B, T, _ = x.shape; a = x[..., :18].view(B, T, 6, 3); o = x[..., 18:].view(B, T, 6, 3, 3); Rr = R[:, 5].unsqueeze(1)
+    leaf = Rr.transpose(-1, -2).unsqueeze(2) @ o[:, :, :5] @ R[:, None, :5]; root = o[:, :, 5:] @ Rr.unsqueeze(2)
+    return torch.cat([(a @ Rr).flatten(2), torch.cat([leaf, root], 2).flatten(2)], -1)
+
+
+def mount_sample(B, sig, dev):
+    """(B,6,3,3) random rotations: axis-angle with independent normal components, standard deviation sig[s] (radians) per axis of sensor s."""
+    q = torch.randn(B, 6, 3, device=dev) * sig.view(1, 6, 1); K = torch.zeros(B, 6, 3, 3, device=dev)
+    K[..., 0, 1], K[..., 0, 2], K[..., 1, 0], K[..., 1, 2], K[..., 2, 0], K[..., 2, 1] = -q[..., 2], q[..., 1], q[..., 2], -q[..., 0], -q[..., 1], q[..., 0]
+    return torch.matrix_exp(K)
+
+
 def target_of(pose_aa):
     """(T,24,3) axis-angle -> (T,90): 6D rotations of the reduced joints relative to the root."""
     Rl = M.axis_angle_to_rotation_matrix(pose_aa.reshape(-1, 3)).view(-1, 24, 3, 3); G = global_rot(Rl)
@@ -527,9 +542,12 @@ def train(a):
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=a.lr, weight_decay=a.wd, betas=(0.9, 0.98))
     sched = lambda s: min(1.0, (s + 1) / a.warmup) * (a.lr_min + (1 - a.lr_min) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
     ev = Evaluator(dev); gen = np.random.default_rng(a.seed); best = (1e9, -1); t0 = time.time(); run = 0.0
+    msig = None
+    if a.mount:                                                   # per-axis standard deviation in degrees: one value, or six (forearms, lower legs, head, pelvis)
+        v = [float(t) for t in a.mount.split(",")]; msig = torch.deg2rad(torch.tensor(v * 6 if len(v) == 1 else v, device=dev)); assert len(msig) == 6
     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
                 seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "",
-                train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
+                mount=a.mount, train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
     log = open(out / "log.jsonl", "a"); start = 0
     if (out / "state.pt").exists():                               # an interrupted run of the same name continues from its last evaluation
@@ -560,6 +578,8 @@ def train(a):
         for _ in range(a.accum):                                  # --bs windows per step in --accum equal parts (memory of the large models)
             x, y, g, z = W.batch_z(a.bs // a.accum, gen) if need_z else W.batch(a.bs // a.accum, gen) + (None,)
             x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
+            if msig is not None:                                  # optional: every window gets its own constant mounting rotation per sensor
+                x = mount_apply(x, mount_sample(len(x), msig, dev))
             if a.noise > 0:                                       # optional input noise (off by default: clean synthetic sensors as TransPose)
                 x = x + a.noise * torch.randn_like(x)
             loss = model.loss(x, y, g.to(dev) if a.tok else None, z.to(dev) if need_z else None) / a.accum; loss.backward(); lv += loss.item()
@@ -607,6 +627,7 @@ if __name__ == "__main__":
     t.add_argument("--aux", default="", choices=["", "pos", "posvel"], help="direct models: auxiliary heads, joint positions / + joint velocities and foot contacts"); t.add_argument("--aux_w", type=float, default=1.0, help="weight of the position losses (--aux, --arch e2e)")
     t.add_argument("--vel_w", type=float, default=0.2, help="--aux posvel: weight of the velocity loss"); t.add_argument("--con_w", type=float, default=0.01, help="--aux posvel: weight of the contact loss")
     t.add_argument("--causal", type=int, default=0, help="1: direct transformer without look-ahead, evaluated as it would run online")
+    t.add_argument("--mount", default="", help="random constant mounting rotation per training window and sensor: per-axis standard deviation in degrees, one value or six (L forearm, R forearm, L lower leg, R lower leg, head, pelvis)")
     t.add_argument("--train_only", default="", help="comma-separated parameter-name prefixes to train (e.g. inp.bias,out.); all other parameters stay fixed")
     t.add_argument("--share", default="", help="--tok: fraction of every batch per dataset group, e.g. dip:0.2 (the other groups split the rest by size)")
     t.add_argument("--dip_token", default="", help="--tok: group asked for on the DIP-IMU test set (e.g. dip when DIP-IMU train is one of the training sets); default --eval_token")

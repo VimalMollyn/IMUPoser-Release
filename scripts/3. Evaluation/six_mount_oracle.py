@@ -86,7 +86,7 @@ if __name__ == "__main__":
                 R, deg, l0, l1, qs["across"] = fit(model, [s for k2, v in by.items() if k2 != sj for s in v], T, g, dev, a.steps, a.bs, a.lr, seed=3); add(st["across"], score(ev, model, ss, R, T, g))
                 print(f"{name} {sj} from the other subjects: rotations (deg) " + ", ".join(f"{s} {d:.1f}" for s, d in zip(SENSORS, deg)), flush=True)
             per[sj] = {m: mean(st[m]) for m in st if st[m]["frames"]} | {"frames": st["base"]["frames"], "deg": [sum(d[i] for d in degs) / len(degs) for i in range(6)], "q_deg": qs}
-            print(f"{name} {sj}: " + " | ".join(f"{m} sip {v['sip']:.2f} ang {v['ang']:.2f} pos {v['pos_cm']:.2f}" for m, v in per[sj].items() if isinstance(v, dict)), flush=True)
+            print(f"{name} {sj}: " + " | ".join(f"{m} sip {v['sip']:.2f} ang {v['ang']:.2f} pos {v['pos_cm']:.2f}" for m, v in per[sj].items() if isinstance(v, dict) and "sip" in v), flush=True)
             for m in st:
                 add(tot[m], st[m])
         res["sets"][name] = {m: mean(tot[m]) for m in tot if tot[m]["frames"]} | {"frames": tot["base"]["frames"], "subjects": per}
