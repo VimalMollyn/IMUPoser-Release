@@ -3018,3 +3018,10 @@ Interim on the sensor-side runs (same step as the partners' two seeds; mid-sched
 20,000: 12.01 / 10.73 / 5.30; its second seed, step 10,000: 12.69 / 11.06 / 5.57 (first seed at that step 12.67 / 11.16 /
 5.49; partners 13.19 / 11.83 and 12.96 / 11.62). The two seeds of the mounting-rotation run agree with each other and
 are ahead of both partner seeds at equal steps. Wrist twist, AMASS, step 15,000: 12.63 / 11.04 / 5.54.
+
+### Update 03:32 ET, 5 Dec — online model at 10.7 M, standard fine-tune: 14.00
+
+`ft_d384x6_noTC_ANBE_tok_causal_90k`: 14.00 / 6.82 / 4.94 / 5.82 on DIP-IMU test (SIP ° / angular ° / positional cm /
+mesh cm), against 13.80 / 6.73 / 4.78 / 5.66 for the 4.8 M online model. The larger online model is 0.2° and 0.16 cm
+behind after the fine-tune, inside the 0.23° seed range in SIP; no gain from size in either protocol so far. Its joint
+run is at step 1,500 of 7,500 (13.65 on DIP-IMU test, 12.80 on TotalCapture, mid-run).
