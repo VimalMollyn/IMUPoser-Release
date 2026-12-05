@@ -3100,3 +3100,14 @@ tolerance of the mounting offset; this asks whether size matters once the model 
 Interim on the sensor-side runs (mid-schedule, TotalCapture SIP ° / angular ° / positional cm): mounting rotations,
 918 h, both seeds at step 40,000: 11.29 / 10.63 / 5.01 and 11.66 / 10.63 / 5.00; AMASS only, step 15,000: 11.83 / 10.83 /
 5.18 (partner at that step 12.3–12.5; its final 12.63); wrist twist, AMASS, step 35,000: 12.25 / 11.15 / 5.34.
+
+### Update 07:32 ET, 5 Dec — second seed of AMASS + BONES-SEED: 12.15 (first 12.08)
+
+`s6_d256x6_noTC_AB_tok_90k_s2` and its fine-tune finished. Held-out TotalCapture, not adapted: 12.15 / 11.43 / 5.27 /
+5.99 (first seed 12.08 / 11.40 / 5.28 / 5.98; mean 12.12 / 11.42 / 5.28 / 5.99; jitter 16.2 and 17.2). Fine-tuned on
+DIP-IMU: 12.77 / 6.34 / 4.35 / 5.17 (first seed 12.64 / 6.33 / 4.38 / 5.20).
+
+- BONES-SEED's single-addition result holds with two seeds 0.07° apart: 0.51° SIP, 0.19 cm position and 0.22 cm mesh
+  over AMASS, between the 56 h and the 232 h Nymeria points, as its 141 h would put it. It remains the least smooth
+  of the single additions.
+- Two seeds now on AMASS, + BONES-SEED, + Nymeria and all four; + Embody 3D's second seed is at step 75,000.
