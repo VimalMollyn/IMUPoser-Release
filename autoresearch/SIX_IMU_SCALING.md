@@ -3156,3 +3156,24 @@ angular ° / positional cm / mesh cm.
 + BONES-SEED 12.71, + Nymeria 12.77, + Embody 3D 12.79, + Nymeria + BONES-SEED 13.03, all four 12.74. Every mix is
 0.1–0.45° behind AMASS alone after the standard fine-tune, none ahead; seed pairs spread up to 0.3°. The standard
 fine-tune mildly favours the model pretrained on AMASS only. Its joint run has started.
+
+### Update 11:02 ET, 5 Dec — RoMo at 10.7 M: a small gain on held-out TotalCapture
+
+`s6_d384x6_noTC_ANBER_tok_90k` (10.7 M, the five-set mix with RoMo, 1,876 h, tokens, 90,000 steps) finished. Held-out
+TotalCapture, not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+| model | 918 h (four sets) | 1,876 h (with RoMo) | difference | jitter, without / with |
+|---|---|---|---|---|
+| 4.8 M | 11.91 / 11.19 / 5.09 / 5.73 (2 seeds) | 11.88 / 11.15 / 5.06 / 5.68 | −0.03 / −0.04 / −0.03 / −0.05 | 12.9 / 16.8 |
+| 10.7 M | 11.79 / 11.22 / 5.03 / 5.67 | **11.69 / 11.12 / 4.95 / 5.56** | −0.10 / −0.10 / −0.08 / −0.11 | 11.4 / 12.1 |
+| 25 M | 11.74 / 11.26 / 5.02 / 5.67 | training (11.55 at step 55,000) | | |
+
+- At 10.7 M RoMo is worth 0.10° SIP and about 0.1 cm in position and mesh: one seed spread in SIP, two to three in
+  position and mesh, one run a side. At 4.8 M it was worth nothing. 4.95 cm is the lowest position error on
+  TotalCapture of any model trained without the mounting option.
+- The loss of smoothness that RoMo caused at 4.8 M (jitter 16.8 against 12.9) is nearly gone at 10.7 M (12.1 against
+  11.4): the larger model absorbs the video-estimated motion's jitter.
+- So the 958 h of video-estimated motion start to pay, a little, once the model is larger than 4.8 M — the first sign
+  in this study of "more data needs a bigger model". The 25 M run on the same data (11.43–11.55 over its last three
+  evaluations, against 11.74 for its partner) will say whether the effect grows with size.
+- Its fine-tune is running (12.63 on DIP-IMU test at the halfway point).
