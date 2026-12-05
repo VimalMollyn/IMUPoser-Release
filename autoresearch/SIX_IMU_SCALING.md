@@ -2623,3 +2623,23 @@ TotalCapture's real sensors; without those motions AMASS gives 12.63 / 11.58 / 5
 
 **Started on GPU 1:** `s6_d256x6_noTC_AE_tok_90k_s2`, a second seed of AMASS + Embody 3D (the single additions are one
 seed each; Nymeria's second seed is at step 80,000).
+
+### Update 20:02 ET, 4 Dec — second seed of AMASS + Nymeria: 11.91 (first seed 11.97)
+
+`s6_d256x6_noTC_AN_tok_90k_s2` finished. Held-out TotalCapture, not adapted; SIP ° / angular ° / positional cm /
+mesh cm.
+
+| 4.8 M, tokens, 90,000 steps | seed 1 | seed 2 | mean |
+|---|---|---|---|
+| AMASS, 48 h | 12.69 / 11.57 / 5.46 / 6.18 | 12.57 / 11.59 / 5.48 / 6.23 | 12.63 / 11.58 / 5.47 / 6.21 |
+| AMASS + Nymeria, 280 h | 11.97 / 11.25 / 5.18 / 5.84 | 11.91 / 11.28 / 5.15 / 5.79 | **11.94 / 11.27 / 5.17 / 5.82** |
+| all four sets, 918 h | 11.95 / 11.20 / 5.11 / 5.74 | 11.86 / 11.18 / 5.06 / 5.71 | 11.91 / 11.19 / 5.09 / 5.73 |
+
+- The single-addition result holds with two seeds: Nymeria alone gives 0.69° of SIP against 0.73° for all four sets;
+  the two seeds of each row are 0.06–0.12° apart, so in SIP the 280 h and 918 h models are the same.
+- In position and mesh the four sets keep a small lead that is now two seeds against two: 5.09 against 5.17 cm and
+  5.73 against 5.82 cm (0.08 and 0.09 cm; seeds within a row differ by 0.02–0.05 cm). Small, but outside the seed
+  spread: stacking sources is worth about 0.1 cm on TotalCapture, nothing in SIP.
+- DIP-IMU without adaptation, second seed: 23.32 / 9.03 / 5.64 / 6.50 (first: 23.69 / 9.04 / 5.77 / 6.58).
+
+Its fine-tune has started; the joint run follows.
