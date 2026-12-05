@@ -3406,3 +3406,34 @@ seed 13.69 / 6.59 / 4.65 / 5.54; 13.01). The two seeds give the same SIP to 0.00
   a twist. If it carries the gain, the per-sensor sizes are not needed.
 - Uniform rotations so far: 6° on every sensor is at 11.94 at step 65,000 (no better than no option); 3° is at 12.46
   at step 25,000.
+
+### Update 17:02 ET, 5 Dec — wrist-twist model under joint training; a label-free calibration test (weak)
+
+**Wrist-twist model, joint training with the option kept** (`jt_d256x6_noTC_wtwist_90k`): 12.87 / 7.24 / 4.37 / 5.17 on
+DIP-IMU test, TotalCapture 12.55 / 11.18 / 5.43 / 6.16 afterwards (AMASS alone: 13.14 / 6.34 / 4.41 / 5.26; 12.71). The
+same pattern as the mounting model with the rotations kept in the joint phase: SIP better (0.27°), DIP-IMU's angular
+error 0.9° worse. Whenever the synthetic forearm sensors of the joint phase differ from the bone, DIP-IMU's angular
+error pays about a degree.
+
+**Label-free mounting calibration** (`scripts/3. Evaluation/six_selfcal.py`). Idea: the model trained with mounting
+rotations predicts the bones without trusting the sensors' mounting, so for each test subject the mean rotation
+between the bone orientation it predicts and the orientation the sensor measures estimates how the sensor sits on the
+bone (five sensors; the pelvis is the reference). The inverse is applied to that subject's sensor data, twice over,
+and the data are scored. No labels are used. TotalCapture, not adapted; SIP ° / angular ° / positional cm.
+
+| scored model (4.8 M, 918 h, seed 1) | as is | after label-free calibration | with rotations fitted on labels, other sequences (for reference) |
+|---|---|---|---|
+| trained as before | 11.95 / 11.20 / 5.11 | 11.72 / 10.97 / 4.95 | 11.04 / 10.31 / 4.87 |
+| trained with mounting rotations | 11.26 / 10.50 / 4.85 | **11.18 / 10.51 / 4.83** | – |
+
+- The calibration recovers a quarter of what the labels could (0.23° of 0.91° for the plain model) and adds 0.08° to
+  the mounting model (inside its seed spread). The rotations it finds are in the right direction but too small:
+  forearms 3–11° where the label-based fit found 10–20°. The mounting model follows the sensors partway, so its
+  predictions only partly reveal the offset.
+- Training for unknown mounting (11.26) is far better than calibrating a plain model with this estimate (11.72).
+  11.18 is the lowest label-free TotalCapture number so far, but the calibration's part in it is not significant.
+- A stronger label-free estimator would have to be trained for the purpose (regressing the rotation from long
+  windows, as MountNet did for three sensors); not started.
+
+**Started on GPU 1:** `s6_d256x6_noTC_mount_90k_s2`, a second seed of AMASS alone with mounting rotations (the first
+ended at 11.86 with a lucky reported checkpoint of 11.67).
