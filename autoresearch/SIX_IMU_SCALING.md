@@ -2926,3 +2926,28 @@ it alone, and on ACCAD the option adds a mean twist of −14° (left) and −12�
 about the size of the −11° / −7° measured on TotalCapture's real sensors. Partner without the option: 12.63 / 11.58 /
 5.47 on TotalCapture (two seeds); the fixed-twist scan predicts about 12.45 / 10.95. If it holds, the 918 h version
 follows.
+
+### Update 00:32 ET, 5 Dec — dose-response, first point: 15 h of Nymeria give 0.28° of the 0.69°
+
+`s6_d256x6_noTC_AN15_tok_90k` (AMASS + 6 Nymeria files, 14.8 h; 63 h in all; 4.8 M, tokens, 90,000 steps; one seed)
+and its fine-tune finished. Held-out TotalCapture, not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+| training data | hours of Nymeria | TotalCapture, not adapted | gain over AMASS (SIP ° / position cm / mesh cm) | jitter | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|---|
+| AMASS (2 seeds) | 0 | 12.63 / 11.58 / 5.47 / 6.21 | – | 15.1 | 12.58 / 6.28 / 4.35 / 5.20 |
+| + 15 h | 14.8 | **12.35 / 11.54 / 5.37 / 6.09** | 0.28 / 0.10 / 0.12 | 14.8 | 13.05 / 6.36 / 4.42 / 5.22 |
+| + 56 h | 55.9 | training (12.45 at step 65,000) | | | |
+| + all (2 seeds) | 232 | 11.94 / 11.27 / 5.17 / 5.82 | 0.69 / 0.30 / 0.39 | 12.4 | 12.77 / 6.40 / 4.49 / 5.32 |
+
+- **6 % of Nymeria gives 40 % of its SIP gain and a third of its position and mesh gain.** So the gain from a second
+  source does depend on its amount, steeply at first: the first 15 h are worth 0.28°, the next 217 h a further 0.41°.
+  Angular error hardly moves with 15 h (11.58 → 11.54) and needs the full set (11.27).
+- This puts BONES-SEED's smaller step (141 h: 0.55°, 0.19 cm) in the range that hours alone could explain; the 56 h
+  point will say whether Nymeria at a comparable amount is ahead of it.
+- **The fine-tune is worse with the 15 h added (13.05 against 12.58 for AMASS alone).** With the 421 h rung (13.05 and
+  13.00, two seeds) this is the second mix that fine-tunes about 0.4° worse than AMASS, while the 280 h, 545 h and 918 h
+  mixes sit at 12.6–12.8. The models pretrained with dataset vectors are all at or above AMASS here; the standard
+  fine-tune (everything rewritten, DIP-IMU train as "amass") does not suit them. One seed.
+- Its joint run has started.
+
+Correction to the 00:02 ET report: ten training runs were going then, not twelve (I counted two diagnostic jobs).

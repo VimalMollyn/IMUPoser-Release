@@ -365,7 +365,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     if e90 is not None:
         A("<h4>One set added to AMASS at a time, 90,000 steps</h4>")
         sing = [("AMASS", 48, A90, seeds("ft_d256x6_noTC_90k"), seeds("jt_d256x6_noTC_90k")),
-                ("AMASS + BONES-SEED", 188, ["s6_d256x6_noTC_AB_tok_90k"], ["ft_d256x6_noTC_AB_tok_90k"], ["jt_d256x6_noTC_AB_tok_90k"]),
+                ("AMASS + 15 h of Nymeria", 63, ["s6_d256x6_noTC_AN15_tok_90k"], ["ft_d256x6_noTC_AN15_tok_90k"], ["jt_d256x6_noTC_AN15_tok_90k"]),
+                ("AMASS + 56 h of Nymeria", 104, ["s6_d256x6_noTC_AN56_tok_90k"], ["ft_d256x6_noTC_AN56_tok_90k"], ["jt_d256x6_noTC_AN56_tok_90k"]),
+                ("AMASS + BONES-SEED", 188, seeds("s6_d256x6_noTC_AB_tok_90k"), seeds("ft_d256x6_noTC_AB_tok_90k"), seeds("jt_d256x6_noTC_AB_tok_90k")),
                 ("AMASS + Nymeria", 280, seeds("s6_d256x6_noTC_AN_tok_90k"), seeds("ft_d256x6_noTC_AN_tok_90k"), seeds("jt_d256x6_noTC_AN_tok_90k")),
                 ("AMASS + Embody 3D", 545, seeds("s6_d256x6_noTC_AE_tok_90k"), seeds("ft_d256x6_noTC_AE_tok_90k"), seeds("jt_d256x6_noTC_AE_tok_90k")),
                 ("all four sets", 918, M90, seeds("ft_d256x6_noTC_ANBE_tok_90k"), seeds("jt_d256x6_noTC_ANBE_tok_90k"))]
@@ -374,7 +376,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A(f"<p class='muted'>SIP ° / angular ° / position cm / mesh cm; means of two seeds where two have finished ({", ".join(n for n, _, z, _, _ in sing if len([r for r in z if done(r)]) > 1)}), one seed otherwise. Nymeria (232 h, everyday activity captured with an inertial suit) and Embody 3D (497 h, multi-camera tracking) each take TotalCapture from {f2(a90)}° to about {f2((n90 + e90) / 2, 1)}°, "
           "which is where the four sets together land. The sets are interchangeable for this gain rather than cumulative; the Embody 3D model is the less smooth of the two. "
           + ("" if not done("s6_d256x6_noTC_AB_tok_90k") else f"BONES-SEED (141 h of animation capture) is the exception: alone it reaches {f2(val('s6_d256x6_noTC_AB_tok_90k', 'tc'))}°, with {f2(mval(A90, 'tc', 'pos_cm') - val('s6_d256x6_noTC_AB_tok_90k', 'tc', 'pos_cm'))} cm of the "
-             f"{f2(mval(A90, 'tc', 'pos_cm') - mval(seeds('s6_d256x6_noTC_AN_tok_90k'), 'tc', 'pos_cm'))}–{f2(mval(A90, 'tc', 'pos_cm') - mval(seeds('s6_d256x6_noTC_AE_tok_90k'), 'tc', 'pos_cm'))} cm that the other two give in position, and the least smooth output. Whether that is its fewer hours or its kind of motion is what the runs with 15 h and 56 h of Nymeria will show. ")
+             f"{f2(mval(A90, 'tc', 'pos_cm') - mval(seeds('s6_d256x6_noTC_AN_tok_90k'), 'tc', 'pos_cm'))}–{f2(mval(A90, 'tc', 'pos_cm') - mval(seeds('s6_d256x6_noTC_AE_tok_90k'), 'tc', 'pos_cm'))} cm that the other two give in position, and the least smooth output. ")
+          + ("Whether that is its fewer hours or its kind of motion is what the runs with 15 h and 56 h of Nymeria will show. " if not done("s6_d256x6_noTC_AN15_tok_90k") else
+             f"Hours matter too: 15 h of Nymeria (6 % of it) take TotalCapture to {f2(val('s6_d256x6_noTC_AN15_tok_90k', 'tc'))}°, {f2(a90 - val('s6_d256x6_noTC_AN15_tok_90k', 'tc'))}° of the {f2(a90 - n90)}° that all 232 h give"
+             + (f", and 56 h to {f2(val('s6_d256x6_noTC_AN56_tok_90k', 'tc'))}°. " if done("s6_d256x6_noTC_AN56_tok_90k") else "; the 56 h run is still training. "))
           + ("" if not done("jt_d256x6_noTC_AE_tok_90k") else "On DIP-IMU test after joint training the two single additions are again the same model, and the four sets together are a little better than either "
              f"({f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} against {f2(mval(seeds('jt_d256x6_noTC_AE_tok_90k'), 'dip', 'pos_cm'))} cm in position, {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'mesh_cm'))} against {f2(mval(seeds('jt_d256x6_noTC_AE_tok_90k'), 'dip', 'mesh_cm'))} cm in mesh error).") + "</p>")
 
