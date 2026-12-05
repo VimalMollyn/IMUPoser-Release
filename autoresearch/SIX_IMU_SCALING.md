@@ -3128,3 +3128,23 @@ by the test set. This variant uses no such information; if it does as well, the 
 Interim (mid-schedule, TotalCapture SIP ° / angular ° / positional cm): mounting rotations, 918 h, seed 1 at 55,000:
 11.41 / 10.61 / 4.92; seed 2 at 60,000: 11.40 / 10.56 / 4.94; AMASS only at 35,000: 11.90 / 10.95 / 5.16; 10.7 M at
 5,000: 13.31 / 11.63 / 5.81.
+
+### Update 09:32 ET, 5 Dec — second seed of AMASS + Embody 3D: 12.01 (first 11.85). Single additions complete with two seeds
+
+`s6_d256x6_noTC_AE_tok_90k_s2` finished. Held-out TotalCapture, not adapted, 4.8 M, tokens, 90,000 steps; SIP ° /
+angular ° / positional cm / mesh cm.
+
+| added to AMASS | hours added | seed 1 | seed 2 | mean | gain over AMASS (SIP ° / position cm / mesh cm) |
+|---|---|---|---|---|---|
+| nothing | 0 | 12.69 / 11.57 / 5.46 / 6.18 | 12.57 / 11.59 / 5.48 / 6.23 | 12.63 / 11.58 / 5.47 / 6.21 | – |
+| BONES-SEED | 141 | 12.08 / 11.40 / 5.28 / 5.98 | 12.15 / 11.43 / 5.27 / 5.99 | 12.12 / 11.42 / 5.28 / 5.99 | 0.51 / 0.19 / 0.22 |
+| Nymeria | 232 | 11.97 / 11.25 / 5.18 / 5.84 | 11.91 / 11.28 / 5.15 / 5.79 | 11.94 / 11.27 / 5.17 / 5.82 | 0.69 / 0.30 / 0.39 |
+| Embody 3D | 497 | 11.85 / 11.19 / 5.12 / 5.75 | 12.01 / 11.22 / 5.15 / 5.82 | **11.93 / 11.21 / 5.14 / 5.79** | 0.70 / 0.33 / 0.42 |
+| all three | 870 | 11.95 / 11.20 / 5.11 / 5.74 | 11.86 / 11.18 / 5.06 / 5.71 | 11.91 / 11.19 / 5.09 / 5.73 | 0.73 / 0.38 / 0.48 |
+
+- With two seeds everywhere (0.06–0.16° apart): Nymeria alone, Embody 3D alone and all three together give the same
+  SIP (11.94, 11.93, 11.91); BONES-SEED alone is 0.2° behind, in line with its fewer hours. In position and mesh the
+  three sets together are 0.05–0.08 cm ahead of the best single addition, about one seed spread.
+- So the data result on held-out TotalCapture is settled at 4.8 M: 0.7° from adding one large second source, nothing
+  from stacking them, and the curve by hours added (15, 56, 141, 232, 497, 870 h: 0.28, 0.15, 0.51, 0.69, 0.70,
+  0.73°) rises to about 250 h and is flat after.
