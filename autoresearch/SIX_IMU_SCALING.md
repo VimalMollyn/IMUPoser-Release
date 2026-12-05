@@ -3177,3 +3177,32 @@ TotalCapture, not adapted; SIP ° / angular ° / positional cm / mesh cm.
   in this study of "more data needs a bigger model". The 25 M run on the same data (11.43–11.55 over its last three
   evaluations, against 11.74 for its partner) will say whether the effect grows with size.
 - Its fine-tune is running (12.63 on DIP-IMU test at the halfway point).
+
+### Update 11:32 ET, 5 Dec — RoMo at 10.7 M fine-tuned; Embody 3D alone, joint training, second seed; uniform 3° mounting run started
+
+**10.7 M with RoMo, standard fine-tune** (`ft_d384x6_noTC_ANBER_tok_90k`): 12.63 / 6.36 / 4.35 / 5.15 on DIP-IMU test
+(SIP ° / angular ° / positional cm / mesh cm), level with the 10.7 M 918 h model (12.60 / 6.31 / 4.35 / 5.14). The 0.1°
+and 0.1 cm that RoMo added on held-out TotalCapture do not show after the fine-tune, as with every other data
+comparison.
+
+**AMASS + Embody 3D, joint training, second seed** (`jt_d256x6_noTC_AE_tok_90k_s2`): 13.09 / 6.49 / 4.42 / 5.21,
+TotalCapture 12.16 afterwards (first seed 12.70 / 6.36 / 4.26 / 5.10; 12.12). The two seeds are 0.39° and 0.16 cm apart,
+the widest pair yet. Single additions under joint training, two-seed means on DIP-IMU test:
+
+| pretraining data | DIP-IMU test, joint (mean of 2 seeds) | seeds apart (SIP °, position cm) |
+|---|---|---|
+| AMASS | 13.14 / 6.34 / 4.41 / 5.26 | 0.15, 0.06 |
+| + BONES-SEED | 12.71 / 6.22 / 4.21 / 5.03 | 0.29, 0.09 |
+| + Nymeria | 12.74 / 6.31 / 4.30 / 5.15 | 0.15, 0.09 |
+| + Embody 3D | 12.90 / 6.43 / 4.34 / 5.16 | 0.39, 0.16 |
+| + Nymeria + BONES-SEED | 12.71 / 6.24 / 4.21 / 5.03 | 0.11, 0.10 |
+| all four | 12.49 / 6.19 / 4.11 / 4.89 | 0.08, 0.05 |
+
+- The seed spread under joint training is wider than I had assumed from the 918 h pair (0.08°): up to 0.4° in SIP and
+  0.16 cm in position for the single additions. With that, the three single additions are not distinguishable from
+  one another on DIP-IMU test (12.7–12.9, 4.2–4.3 cm); the four sets together (12.49 / 4.11) remain ahead of each of
+  them by more than their spread in position and mesh. Earlier statements that leaned on a 0.08° spread for joint
+  results on single seeds were too confident; the two-seed means above are what stands.
+
+**Started on GPU 1:** `s6_d256x6_noTC_ANBE_tok_mount3_90k` — mounting rotations with 3° per axis on every sensor, to
+bracket the uniform 6° run and see how much the gain depends on the sizes.
