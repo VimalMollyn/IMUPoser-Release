@@ -3111,3 +3111,20 @@ DIP-IMU: 12.77 / 6.34 / 4.35 / 5.17 (first seed 12.64 / 6.33 / 4.38 / 5.20).
   over AMASS, between the 56 h and the 232 h Nymeria points, as its 141 h would put it. It remains the least smooth
   of the single additions.
 - Two seeds now on AMASS, + BONES-SEED, + Nymeria and all four; + Embody 3D's second seed is at step 75,000.
+
+### Update 08:32 ET, 5 Dec — BONES-SEED alone under joint training, second seed; uniform mounting-rotation variant started
+
+**AMASS + BONES-SEED, joint training, second seed** (`jt_d256x6_noTC_AB_tok_90k_s2`): 12.56 / 6.18 / 4.16 / 4.98 on
+DIP-IMU test, TotalCapture 12.14 afterwards (first seed 12.85 / 6.25 / 4.25 / 5.07; 12.16). Mean 12.71 / 6.22 / 4.21 /
+5.03. The two seeds are 0.29° and 0.09 cm apart, the widest pair so far under joint training; with the mean, BONES-SEED
+alone is level with Nymeria alone (12.74 / 6.31 / 4.30 / 5.15) on DIP-IMU test and behind it on TotalCapture (12.15
+against 11.99), as before adaptation.
+
+**Started on GPU 2:** `s6_d256x6_noTC_ANBE_tok_mount6_90k` — mounting rotations with one size for every sensor
+(`--mount 6`: 6° per axis, mean rotation 9.6°). The first runs took their sizes per sensor (forearms 13°, lower legs
+7°, head 4°, pelvis 2.4°) from what the diagnostic measured on TotalCapture with labels, which is a setting informed
+by the test set. This variant uses no such information; if it does as well, the result does not depend on it.
+
+Interim (mid-schedule, TotalCapture SIP ° / angular ° / positional cm): mounting rotations, 918 h, seed 1 at 55,000:
+11.41 / 10.61 / 4.92; seed 2 at 60,000: 11.40 / 10.56 / 4.94; AMASS only at 35,000: 11.90 / 10.95 / 5.16; 10.7 M at
+5,000: 13.31 / 11.63 / 5.81.
