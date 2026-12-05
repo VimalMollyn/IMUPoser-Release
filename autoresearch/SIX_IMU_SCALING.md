@@ -2643,3 +2643,11 @@ mesh cm.
 - DIP-IMU without adaptation, second seed: 23.32 / 9.03 / 5.64 / 6.50 (first: 23.69 / 9.04 / 5.77 / 6.58).
 
 Its fine-tune has started; the joint run follows.
+
+### Update 20:32 ET, 4 Dec — second seed of AMASS + Nymeria, standard fine-tune: 12.74
+
+`ft_d256x6_noTC_AN_tok_90k_s2`: 12.74 / 6.39 / 4.48 / 5.30 on DIP-IMU test (first seed 12.79 / 6.41 / 4.50 / 5.33;
+mean 12.77 / 6.40 / 4.49 / 5.32). The two seeds agree to 0.05° and 0.02–0.03 cm. With two seeds on each side the
+280 h rung fine-tunes 0.19° and 0.14 cm (position) behind AMASS alone (12.58 / 4.35) and 0.11 cm behind the four-set
+mix (12.74 / 4.38): small and repeatable, in the direction "AMASS alone adapts best under the standard fine-tune".
+Its joint run has started.
