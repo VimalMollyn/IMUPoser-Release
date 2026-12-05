@@ -439,7 +439,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           f"The same 4.8 M recipe goes from {f2(m90)}° to {f2(mt('sip'))}° SIP on held-out TotalCapture, from {f2(mval(M90, 'tc', 'ang'))}° to {f2(mt('ang'))}° in angular error and from {f2(mval(M90, 'tc', 'pos_cm'))} to {f2(mt('pos_cm'))} cm in position: "
           f"as much again as the 870 added hours gave, and better than the 57 M model without it ({quad('s6_d768x8_noTC_ANBE_tok_90k', 'tc')}). "
           "Two caveats. The sizes per sensor were taken from the diagnostic above, which used TotalCapture's labels, so the setting is informed by the test set; the runs with one size for every sensor test whether that matters. "
-          "And it is not free on DIP-IMU, where sensors and labels agree by construction: before adaptation its angular error there is about 2.4° higher, and after the standard fine-tune 0.45° higher, with SIP unchanged. The output is also less smooth.</p>")
+          "And it is not free on DIP-IMU, where sensors and labels agree by construction: before adaptation its angular error there is about 2.4° higher, and after the standard fine-tune 0.45° higher, with SIP unchanged. The output is also less smooth. "
+          + ("" if not done("jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m") else
+             f"Under joint training the two test sets pull apart. With the rotations kept on the synthetic part of the joint phase the model holds TotalCapture ({quad('jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m', 'tc')}) and scores {quad('jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m')} on DIP-IMU test: SIP as before, angular error a degree higher. "
+             f"With the rotations switched off in the joint phase it is {quad('jt_d256x6_noTC_ANBE_tok_mount_90k_s2')} on DIP-IMU test and {quad('jt_d256x6_noTC_ANBE_tok_mount_90k_s2', 'tc')} on TotalCapture. No single setting is best on both.")
+          + "</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")

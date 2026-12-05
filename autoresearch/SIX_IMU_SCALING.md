@@ -3278,3 +3278,29 @@ online, so this is the form in which the option would be compared with them.
 Interim, joint phase with the rotations kept (`jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m`, step 3,000 of 7,500): DIP-IMU
 test 12.54 / 7.25 / 4.36, TotalCapture 11.45 / 10.64 / 4.85. TotalCapture holds better than in the run without the
 rotations (11.72 at the end); DIP-IMU's angular error is higher at this point (7.25 against 6.45).
+
+### Update 14:02 ET, 5 Dec — joint training with the rotations kept: the two test sets pull apart; online 918 h, second seed
+
+**Mounting-rotation model, joint phase with the rotations kept on the synthetic part**
+(`jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m`). 4.8 M, 918 h, seed 2; SIP ° / angular ° / positional cm / mesh cm.
+
+| joint phase | DIP-IMU test | TotalCapture afterwards |
+|---|---|---|
+| model without the option (2 seeds) | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 / 11.22 / 5.10 / 5.74 |
+| mounting model, rotations off in the joint phase | 12.57 / 6.45 / 4.25 / 5.00 | 11.72 / 11.02 / 4.94 / 5.56 |
+| mounting model, rotations kept (real DIP-IMU windows untouched) | 12.60 / 7.19 / 4.38 / 5.12 | **11.44 / 10.57 / 4.87 / 5.53** |
+| (mounting model before adaptation) | – | 11.22 / 10.51 / 4.84 / 5.52 |
+
+- Keeping the rotations holds TotalCapture (11.44; 0.6° better than the model without the option after joint
+  training) and leaves DIP-IMU's SIP where it was (12.60), but DIP-IMU's angular error is a degree higher than
+  without the option (7.19 against 6.19) and its position 0.27 cm higher.
+- Switching them off gives back 0.3° on TotalCapture and recovers most of DIP-IMU (angular 6.45, position 4.25).
+- So there is no setting that is best on both: DIP-IMU test rewards a model that takes the sensors' orientation as
+  the bone's (its labels are built that way), TotalCapture rewards one that does not. The dataset vector does not
+  separate the two inside one model well enough to have both. This is a property of the two benchmarks' labels as
+  much as of the method.
+
+**Online 918 h model, second seed** (`s6_d256x6_noTC_ANBE_tok_causal_90k_s2`): 13.23 / 11.60 / 5.73 / 6.39 on held-out
+TotalCapture, against 13.22 / 11.58 / 5.71 / 6.38 for the first seed. The two seeds agree to 0.01°. Started on GPU 2:
+the second seed of the AMASS-only online model (`s6_d256x6_noTC_causal_90k_s2`; first seed 14.28), so the online data
+comparison (1.06°) has two seeds a side.
