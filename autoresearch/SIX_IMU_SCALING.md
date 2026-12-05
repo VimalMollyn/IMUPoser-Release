@@ -2769,3 +2769,44 @@ adapted, and DIP-IMU test after the standard fine-tune; SIP ° / angular ° / po
   seeds. So this combination (AMASS + Nymeria + BONES-SEED) adapts 0.3° worse under the standard fine-tune than
   either the smaller or the larger mix. No explanation yet; its joint runs (first seed 12.65) do not show it.
 - Its joint run (second seed) has started.
+
+### Update 23:02 ET, 4 Dec — the mounting rotations are mostly shared by all TotalCapture subjects: a twist of the limb sensors
+
+Leave-one-subject-out version of the mounting diagnostic on the 4.8 M 918 h model (`six_mount_oracle.py --across 1`):
+the six rotations are fitted on the other four TotalCapture subjects and applied to the subject left out.
+
+| TotalCapture, not adapted (SIP ° / angular ° / positional cm) | as is | rotations from the other four subjects | from the subject's other sequences | ceiling |
+|---|---|---|---|---|
+| s1 | 9.45 / 9.55 / 4.28 | 9.07 / 9.83 / 4.34 | 9.21 / 8.94 / 4.04 | 9.04 / 8.57 / 3.94 |
+| s2 | 12.29 / 10.84 / 4.67 | 11.63 / 9.89 / 4.76 | 10.58 / 9.41 / 4.23 | 10.43 / 9.18 / 4.11 |
+| s3 | 11.51 / 11.35 / 5.30 | 10.92 / 10.61 / 5.32 | 10.26 / 10.14 / 4.98 | 10.11 / 9.87 / 4.92 |
+| s4 | 14.67 / 11.29 / 6.10 | 14.02 / 10.86 / 5.73 | 14.14 / 11.38 / 6.10 | 13.09 / 10.54 / 5.60 |
+| s5 | 16.40 / 16.35 / 7.21 | 16.01 / 15.64 / 7.19 | 16.64 / 16.30 / 7.52 | 15.53 / 14.70 / 6.89 |
+| **all** | **11.95 / 11.20 / 5.11** | **11.41 / 10.69 / 5.13** | 11.04 / 10.31 / 4.87 | 10.71 / 9.86 / 4.69 |
+
+- **0.54° of SIP and 0.51° of angular error is a rotation that all five subjects share** (every subject improves in SIP
+  by 0.4–0.7° with rotations it had no part in); a further 0.37° is individual. Position does not move with the shared
+  rotations (5.13 against 5.11) and does with the individual ones (4.87).
+- **What the shared rotation is** (axis-angle of the fits, in each sensor's own frame, degrees):
+
+  | sensor | fitted on each subject itself (s1 … s5) | fitted on the other four |
+  |---|---|---|
+  | left forearm | x: 8.6, 11.8, 17.8, 8.8, 10.5 | about (12, 2, −2) |
+  | right forearm | x: 3.9, 9.9, 12.2, 8.7, 8.9 | about (8, −1, 4.5) |
+  | left lower leg | mixed; y: 4.0, 1.0, 4.1, 8.3, −0.7 | about (3, 3, 2) |
+  | right lower leg | y: −5.9, −7.8, −3.7, −7.4, 1.7 | about (1, −5, 1) |
+  | head, pelvis | under 4°, no common direction | under 2.5° |
+
+  A twist about the limb's long axis (x for the arms, y for the legs in the body model's rest pose): +12° and +8° on the
+  forearm sensors, about ±4° on the lower-leg sensors. The signs are those of a left-right mirror image (x components
+  equal, y and z components opposite), so it is an anatomical or convention offset and not noise. For the forearms each
+  subject's own rotation points the same way as the others' (cosine 0.84–0.99).
+- A likely cause, not tested: a sensor strapped near the wrist follows the forearm's pronation, while the synthetic
+  sensor takes its orientation from the elbow joint of the body model, which carries only part of that twist; similarly
+  toe-out for the shanks. Whatever the cause, it is a property of how these real recordings relate to the body model,
+  the same for everyone, and the synthetic training sensors do not have it.
+- Still label-based: the shared rotation was fitted with TotalCapture labels of other subjects. Ways to get it without
+  them, in order of effort: train with random mounting rotations (running: `s6_d256x6_noTC_ANBE_tok_mount_90k`);
+  synthesise the forearm and shank sensors with the twist built in (a change to the synthetic-sensor convention, to be
+  checked against DIP-IMU train, which is training data); a label-free per-subject estimator.
+- The same diagnostic on the AMASS-only model, the joint-trained model and the 57 M model is still running.

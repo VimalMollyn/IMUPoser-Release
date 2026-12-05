@@ -219,7 +219,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         t = mo["sets"]["tc"]
         left_li = (f"<li><b>What is left on TotalCapture:</b> a model that had TotalCapture's own motions in training still scores {f2(val('s6_d256x6_90k', 'tc'))}°, so motion data could be worth at most {f2(a90 - val('s6_d256x6_90k', 'tc'))}° and the mixes have half of that. "
                    f"A large part of the rest is constant: one rotation per sensor and subject, fitted with the labels on other sequences of the same subject, takes the 918 h model from {f2(t['base']['sip'])}° to {f2(t['fold']['sip'])}°. "
-                   "The next lever is on the sensor side (mounting and calibration), not more motion.</li>")
+                   + ("" if "across" not in t else f"Fitted on the other subjects it still reaches {f2(t['across']['sip'])}°: most of it is a twist of the forearm and lower-leg sensors that all subjects share. ")
+                   + "The next lever is on the sensor side (mounting and calibration), not more motion.</li>")
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
@@ -392,7 +393,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               f"The error falls to {f2(t['fold']['sip'])}° SIP, {f2(t['fold']['ang'])}° angular and {f2(t['fold']['pos_cm'])} cm (from {f2(t['base']['sip'])}° / {f2(t['base']['ang'])}° / {f2(t['base']['pos_cm'])} cm); fitted on the scored sequences themselves, to {f2(t['ceil']['sip'])}°. "
               "The fitted rotations are mostly 10–20° on the forearms, 3–11° on the lower legs and under 5° on the head and pelvis. For the three subjects with twelve sequences each they repeat between the two halves and take 0.2°, 1.7° and 1.3° off the SIP error; the two subjects with four and five sequences are less consistent and gain little. "
               f"So {f2(t['base']['sip'] - t['fold']['sip'])}° of the error, more than all the added motion data bought, is a constant rotation per sensor and subject between the real data and the bone-aligned synthetic sensors of the training data: sensor mounting, calibration, or the labels' convention; this test cannot tell which. "
-              "This uses the labels, so it measures what there is to gain, not a method; estimating those rotations without labels is the next step.</p>")
+              + ("" if "across" not in t else f"Rotations fitted on the other four subjects and applied to the one left out still give {f2(t['across']['sip'])}° ({f2(t['base']['sip'] - t['across']['sip'])}° of the {f2(t['base']['sip'] - t['fold']['sip'])}°): "
+                 "most of it is shared by all five subjects. The shared part is a twist about the limb's long axis, about 12° and 8° on the left and right forearm sensors and about 4° on the lower-leg sensors, mirrored left to right; head and pelvis show nothing shared. "
+                 "A likely cause, not tested: a sensor worn near the wrist follows the forearm's twist, while the synthetic sensor takes its orientation from the elbow joint of the body model, which carries only part of it. ")
+              + "This uses the labels, so it measures what there is to gain, not a method. A run that trains with random mounting rotations is in progress; estimating the rotations without labels is the step after.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
