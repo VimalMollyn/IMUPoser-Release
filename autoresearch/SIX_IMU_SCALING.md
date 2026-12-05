@@ -3148,3 +3148,11 @@ angular ° / positional cm / mesh cm.
 - So the data result on held-out TotalCapture is settled at 4.8 M: 0.7° from adding one large second source, nothing
   from stacking them, and the curve by hours added (15, 56, 141, 232, 497, 870 h: 0.28, 0.15, 0.51, 0.69, 0.70,
   0.73°) rises to about 250 h and is flat after.
+
+### Update 10:02 ET, 5 Dec — AMASS + Embody 3D, second seed, standard fine-tune: 12.94
+
+`ft_d256x6_noTC_AE_tok_90k_s2`: 12.94 / 6.52 / 4.50 / 5.30 on DIP-IMU test (first seed 12.64 / 6.41 / 4.36 / 5.17; mean
+12.79 / 6.47 / 4.43 / 5.24). The two seeds are 0.30° apart. Fine-tuned two-seed means of the 4.8 M models: AMASS 12.58,
++ BONES-SEED 12.71, + Nymeria 12.77, + Embody 3D 12.79, + Nymeria + BONES-SEED 13.03, all four 12.74. Every mix is
+0.1–0.45° behind AMASS alone after the standard fine-tune, none ahead; seed pairs spread up to 0.3°. The standard
+fine-tune mildly favours the model pretrained on AMASS only. Its joint run has started.
