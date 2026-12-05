@@ -4,7 +4,8 @@ of the sensors (the sensor not sitting on the bone the way the synthetic sensors
 For each test subject, one rotation per sensor (6 x 3 numbers), multiplied on the right of that sensor's global orientation,
 is fitted through the frozen model by gradient descent on the squared error of the model's output against the labels.
 Two-fold: the rotations are fitted on every other sequence of the subject and scored on the rest, and the reverse, so every
-sequence is scored with rotations that did not see it.  --ceiling 1 also fits them on the scored sequences themselves.
+sequence is scored with rotations that did not see it.  --ceiling 1 also fits them on the scored sequences themselves;
+--across 1 fits them on all OTHER subjects and scores the subject left out (are the rotations a property of the data set?).
 Accelerations are left as they are: they are measured in the global frame and do not depend on how the sensor sits on the bone.
 The fit uses the labels, so this measures how much there is to gain, not a method.
 
@@ -40,7 +41,7 @@ def fit(model, seqs, T, g, dev, steps, bs, lr, seed):
             xs.append(six.normalize_input(acc[s:s + T], ori[s:s + T] @ R)); ys.append(y[s:s + T])
         loss = ((run_model(model, torch.stack(xs), g) - torch.stack(ys)) ** 2).mean(); opt.zero_grad(); loss.backward(); opt.step()
         first = float(loss) if step == 0 else first; last = float(loss) if step == 0 else 0.95 * last + 0.05 * float(loss)
-    return rot(q).detach().cpu(), torch.rad2deg(q.detach().norm(dim=1)).cpu().tolist(), first, last
+    return rot(q).detach().cpu(), torch.rad2deg(q.detach().norm(dim=1)).cpu().tolist(), first, last, torch.rad2deg(q.detach()).cpu().tolist()
 
 
 def score(ev, model, seqs, R, T, g):
@@ -59,7 +60,7 @@ def mean(tot): return {k: tot[k] / max(tot["frames"], 1) for k in KEYS}
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--ckpt", required=True); ap.add_argument("--data", required=True); ap.add_argument("--sets", default="tc,dip")
     ap.add_argument("--token", default="amass", help="group asked of a --tok model"); ap.add_argument("--steps", type=int, default=400); ap.add_argument("--bs", type=int, default=64)
-    ap.add_argument("--lr", type=float, default=0.01); ap.add_argument("--ceiling", type=int, default=1); ap.add_argument("--mem", type=float, default=0.25, help="cap on this process's share of the card")
+    ap.add_argument("--lr", type=float, default=0.01); ap.add_argument("--ceiling", type=int, default=1); ap.add_argument("--across", type=int, default=0); ap.add_argument("--mem", type=float, default=0.25, help="cap on this process's share of the card")
     ap.add_argument("--out", default=""); a = ap.parse_args()
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     if dev.type == "cuda":
@@ -72,16 +73,19 @@ if __name__ == "__main__":
         seqs = six.load_files([str(Path(a.data) / six.TEST_SETS[name])]); by = collections.defaultdict(list)
         for s in seqs:
             by[s[0].split("/")[1].split("_")[0] if name == "tc" else s[0].split("/")[1]].append(s)
-        tot = {m: collections.defaultdict(float) for m in ("base", "fold", "ceil")}; per = {}
+        tot = {m: collections.defaultdict(float) for m in ("base", "fold", "ceil", "across")}; per = {}
         for sj, ss in sorted(by.items()):
-            st = {m: collections.defaultdict(float) for m in ("base", "fold", "ceil")}; degs = []
+            st = {m: collections.defaultdict(float) for m in ("base", "fold", "ceil", "across")}; degs = []; qs = {}
             for k, (tr, te) in enumerate(((ss[0::2], ss[1::2]), (ss[1::2], ss[0::2]))):
-                R, deg, l0, l1 = fit(model, tr, T, g, dev, a.steps, a.bs, a.lr, seed=k); degs.append(deg)
+                R, deg, l0, l1, qv = fit(model, tr, T, g, dev, a.steps, a.bs, a.lr, seed=k); degs.append(deg); qs[f"fold{k}"] = qv
                 add(st["base"], score(ev, model, te, None, T, g)); add(st["fold"], score(ev, model, te, R, T, g))
                 print(f"{name} {sj} fold {k}: fit loss {l0:.5f} -> {l1:.5f}; rotations (deg) " + ", ".join(f"{s} {d:.1f}" for s, d in zip(SENSORS, deg)), flush=True)
             if a.ceiling:
-                R, deg, l0, l1 = fit(model, ss, T, g, dev, a.steps, a.bs, a.lr, seed=2); add(st["ceil"], score(ev, model, ss, R, T, g))
-            per[sj] = {m: mean(st[m]) for m in st if st[m]["frames"]} | {"frames": st["base"]["frames"], "deg": [sum(d[i] for d in degs) / len(degs) for i in range(6)]}
+                R, deg, l0, l1, qs["ceil"] = fit(model, ss, T, g, dev, a.steps, a.bs, a.lr, seed=2); add(st["ceil"], score(ev, model, ss, R, T, g))
+            if a.across and len(by) > 1:
+                R, deg, l0, l1, qs["across"] = fit(model, [s for k2, v in by.items() if k2 != sj for s in v], T, g, dev, a.steps, a.bs, a.lr, seed=3); add(st["across"], score(ev, model, ss, R, T, g))
+                print(f"{name} {sj} from the other subjects: rotations (deg) " + ", ".join(f"{s} {d:.1f}" for s, d in zip(SENSORS, deg)), flush=True)
+            per[sj] = {m: mean(st[m]) for m in st if st[m]["frames"]} | {"frames": st["base"]["frames"], "deg": [sum(d[i] for d in degs) / len(degs) for i in range(6)], "q_deg": qs}
             print(f"{name} {sj}: " + " | ".join(f"{m} sip {v['sip']:.2f} ang {v['ang']:.2f} pos {v['pos_cm']:.2f}" for m, v in per[sj].items() if isinstance(v, dict)), flush=True)
             for m in st:
                 add(tot[m], st[m])
