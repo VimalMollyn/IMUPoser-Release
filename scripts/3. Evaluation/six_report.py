@@ -444,8 +444,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + ("; the runs with one size for every sensor test whether that matters. " if not done("s6_d256x6_noTC_ANBE_tok_mount6_90k") else
              f", and it matters: with 6° on every sensor the gain is gone ({quad('s6_d256x6_noTC_ANBE_tok_mount6_90k', 'tc')}, no better than without the option in SIP and worse in position). "
              "The likeliest reason is the pelvis: it is the reference for every other sensor, the per-sensor setting turns it by 2° and the uniform one by 10°. Runs with 3° on every sensor and with a twist on the four limb sensors only, a setting that needs no test data to justify, are in progress. ")
-          + "
-          "And it is not free on DIP-IMU, where sensors and labels agree by construction: before adaptation its angular error there is about 2.4° higher, and after the standard fine-tune 0.45° higher, with SIP unchanged. The output is also less smooth. "
+          + "And it is not free on DIP-IMU, where sensors and labels agree by construction: before adaptation its angular error there is about 2.4° higher, and after the standard fine-tune 0.45° higher, with SIP unchanged. The output is also less smooth. "
           + ("" if not done("s6_d256x6_noTC_mount_90k") else
              f"On AMASS alone the option gives {f2(val('s6_d256x6_noTC_mount_90k', 'tc'))}° at the checkpoint the validation set picked (step 45,000, the best of the run on TotalCapture by chance) and 11.86° on average over the last nine evaluations, against {f2(a90)}° without it: about 0.8°, so the option and the added data are close to additive. "
              f"The AMASS-only model whose synthetic forearm sensors carry the wrist's twist reaches {quad('s6_d256x6_noTC_wtwist_90k', 'tc')}: 0.2° of SIP and 0.4° of angular error, a quarter of what the rotations give. ")
