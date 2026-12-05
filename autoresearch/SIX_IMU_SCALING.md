@@ -3257,3 +3257,24 @@ every other model (7,500 steps). SIP ° / angular ° / positional cm / mesh cm.
   rotates only the synthetic windows, so it can be used in the joint phase. Rerun started on GPU 2:
   `jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m` (same joint recipe with the rotations on); the same is queued for the first
   seed. The question it answers: one model at about 11.2 on TotalCapture and about 12.5 on DIP-IMU test.
+
+### Update 13:32 ET, 5 Dec — RoMo at 10.7 M under joint training; online mounting-rotation run started
+
+**10.7 M with RoMo, joint training** (`jt_d384x6_noTC_ANBER_tok_90k`). SIP ° / angular ° / positional cm / mesh cm.
+
+| 10.7 M, tokens, 90,000 steps | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 918 h (four sets) | 11.79 / 11.22 / 5.03 / 5.67 | 12.60 / 6.31 / 4.35 / 5.14 | 12.14 / 6.09 / 4.05 / 4.83 | 11.86 / 11.22 / 5.04 / 5.68 |
+| 1,876 h (with RoMo) | 11.69 / 11.12 / 4.95 / 5.56 | 12.63 / 6.36 / 4.35 / 5.15 | **12.19 / 6.16 / 4.02 / 4.82** | 11.74 / 11.11 / 4.94 / 5.54 |
+
+- The 10.7 M RoMo row is complete. On DIP-IMU test RoMo changes nothing under either adaptation (12.19 against 12.14
+  joint; 12.63 against 12.60 fine-tuned). On TotalCapture it keeps its 0.10° and 0.10 cm before and after joint
+  training (11.74 / 4.94 against 11.86 / 5.04). A small, consistent gain on the held-out set only; one run a side.
+
+**Started on GPU 3:** `s6_d256x6_noTC_ANBE_tok_causal_mount_90k` — the online (past-only) recipe with mounting
+rotations, 4.8 M, 918 h. Partner without the option: 13.22 / 11.58 / 5.71 on TotalCapture. TransPose and PIP are
+online, so this is the form in which the option would be compared with them.
+
+Interim, joint phase with the rotations kept (`jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m`, step 3,000 of 7,500): DIP-IMU
+test 12.54 / 7.25 / 4.36, TotalCapture 11.45 / 10.64 / 4.85. TotalCapture holds better than in the run without the
+rotations (11.72 at the end); DIP-IMU's angular error is higher at this point (7.25 against 6.45).
