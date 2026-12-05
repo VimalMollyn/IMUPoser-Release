@@ -3236,3 +3236,24 @@ and its fine-tune finished; the first seed is at step 75,000 (11.29). SIP ° / a
 - Which number to quote depends on what the labels are: against optical labels (TotalCapture) the option helps a
   lot; against labels derived from the same sensors (DIP-IMU) it costs a little. Real deployments have no labels
   and real mounting, which is TotalCapture's case.
+
+### Update 13:02 ET, 5 Dec — the mounting-rotation model under joint training; the joint phase needs the rotations too
+
+`jt_d256x6_noTC_ANBE_tok_mount_90k_s2` finished: the mounting-rotation model continued jointly with DIP-IMU train, as
+every other model (7,500 steps). SIP ° / angular ° / positional cm / mesh cm.
+
+| 4.8 M, 918 h with tokens | TotalCapture, not adapted | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|
+| as before (2 seeds) | 11.91 / 11.19 / 5.09 / 5.73 | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 / 11.22 / 5.10 / 5.74 |
+| with mounting rotations in pretraining (seed 2) | 11.22 / 10.51 / 4.84 / 5.52 | 12.57 / 6.45 / 4.25 / 5.00 | 11.72 / 11.02 / 4.94 / 5.56 |
+
+- On DIP-IMU test the mounting-rotation model is 0.08° SIP, 0.26° angular and 0.14 cm behind after joint training:
+  close, with the same sign as after the fine-tune (the option costs a little where sensors and labels agree).
+- On TotalCapture it keeps 0.33° over the model without the option, but loses 0.50° of its own 11.22. The joint phase
+  was run as for the other models, without the rotations (my launcher passes model arguments to the pretraining run
+  only), so for 7,500 steps the synthetic data were bone-aligned again and the model partly unlearned the tolerance.
+  That is a protocol fault of this run, not a property of the method.
+- Fix: `--mount` now leaves windows of real DIP-IMU data alone (they keep the mounting they were recorded with) and
+  rotates only the synthetic windows, so it can be used in the joint phase. Rerun started on GPU 2:
+  `jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m` (same joint recipe with the rotations on); the same is queued for the first
+  seed. The question it answers: one model at about 11.2 on TotalCapture and about 12.5 on DIP-IMU test.

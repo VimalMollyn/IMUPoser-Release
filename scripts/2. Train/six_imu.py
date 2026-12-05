@@ -606,7 +606,10 @@ def train(a):
             x, y, g, z = W.batch_z(a.bs // a.accum, gen) if need_z else W.batch(a.bs // a.accum, gen) + (None,)
             x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
             if msig is not None:                                  # optional: every window gets its own constant mounting rotation per sensor
-                x = mount_apply(x, mount_sample(len(x), msig, dev))
+                R = mount_sample(len(x), msig, dev)
+                if a.tok:                                         # ... except real DIP-IMU windows (group dip), which keep the mounting they were recorded with
+                    R[g.to(dev) == GROUPS.index("dip")] = torch.eye(3, device=dev)
+                x = mount_apply(x, R)
             if a.noise > 0:                                       # optional input noise (off by default: clean synthetic sensors as TransPose)
                 x = x + a.noise * torch.randn_like(x)
             loss = model.loss(x, y, g.to(dev) if a.tok else None, z.to(dev) if need_z else None) / a.accum; loss.backward(); lv += loss.item()
