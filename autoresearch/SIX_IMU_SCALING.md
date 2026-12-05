@@ -3074,3 +3074,29 @@ finished. Held-out TotalCapture, not adapted; SIP ° / angular ° / positional c
 - Fine-tuned, the 56 h model is 12.59 / 6.23 / 4.30 / 5.12, the best of the mixed 4.8 M models and level with AMASS
   alone; the 13.05 of the 15 h model was not the start of a trend.
 - Its joint run has started.
+
+### Update 06:32 ET, 5 Dec — 56 h of Nymeria under joint training; mounting rotations at 10.7 M started
+
+**AMASS + 56 h of Nymeria, joint training** (`jt_d256x6_noTC_AN56_tok_90k`): 12.89 / 6.28 / 4.28 / 5.13 on DIP-IMU test,
+TotalCapture 12.49 afterwards. Dose-response on DIP-IMU test under joint training (SIP ° / angular ° / positional cm /
+mesh cm):
+
+| hours of Nymeria added | DIP-IMU test, joint | TotalCapture afterwards (SIP °) |
+|---|---|---|
+| 0 (2 seeds; no dataset vectors in pretraining) | 13.14 / 6.34 / 4.41 / 5.26 | 12.71 |
+| 15 | 13.06 / 6.29 / 4.37 / 5.21 | 12.37 |
+| 56 | **12.89 / 6.28 / 4.28 / 5.13** | 12.49 |
+| 232 (2 seeds) | 12.74 / 6.31 / 4.30 / 5.15 | 11.99 |
+
+- On DIP-IMU test the position and mesh gain of Nymeria is complete at 56 h (4.28 / 5.13 against 4.30 / 5.15 for the
+  whole set) and SIP is most of the way (0.25° of 0.40°). On held-out TotalCapture the same 56 h gave almost nothing
+  (12.48–12.49 against 11.94–11.99 for the whole set). The two tests want different amounts: DIP-IMU test is helped by
+  the first tens of hours, TotalCapture by the next two hundred.
+
+**Started on GPU 5:** `s6_d384x6_noTC_ANBE_tok_mount_90k` — the mounting-rotation recipe at 10.7 M on 918 h, then
+fine-tune and joint training. The diagnostic suggested that part of the large models' gain on TotalCapture was
+tolerance of the mounting offset; this asks whether size matters once the model is trained for the offset.
+
+Interim on the sensor-side runs (mid-schedule, TotalCapture SIP ° / angular ° / positional cm): mounting rotations,
+918 h, both seeds at step 40,000: 11.29 / 10.63 / 5.01 and 11.66 / 10.63 / 5.00; AMASS only, step 15,000: 11.83 / 10.83 /
+5.18 (partner at that step 12.3–12.5; its final 12.63); wrist twist, AMASS, step 35,000: 12.25 / 11.15 / 5.34.
