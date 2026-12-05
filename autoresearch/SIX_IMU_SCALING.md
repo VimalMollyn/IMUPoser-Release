@@ -3206,3 +3206,33 @@ the widest pair yet. Single additions under joint training, two-seed means on DI
 
 **Started on GPU 1:** `s6_d256x6_noTC_ANBE_tok_mount3_90k` — mounting rotations with 3° per axis on every sensor, to
 bracket the uniform 6° run and see how much the gain depends on the sizes.
+
+### Update 12:02 ET, 5 Dec — training with random mounting rotations: 11.22 on held-out TotalCapture (11.91 without)
+
+`s6_d256x6_noTC_ANBE_tok_mount_90k_s2` (4.8 M, 918 h with tokens, 90,000 steps, `--mount 8,8,4.5,4.5,2.5,1.5`, seed 2)
+and its fine-tune finished; the first seed is at step 75,000 (11.29). SIP ° / angular ° / positional cm / mesh cm.
+
+| 4.8 M, 918 h with tokens, 90,000 steps | TotalCapture, not adapted | jitter | DIP-IMU, not adapted | DIP-IMU test, fine-tuned | AMASS validation ° |
+|---|---|---|---|---|---|
+| as before (2 seeds) | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 | 22.75 / 8.80 / 5.47 / 6.29 | 12.74 / 6.40 / 4.38 / 5.19 | 3.70 |
+| with mounting rotations (seed 2) | **11.22 / 10.51 / 4.84 / 5.52** | 15.7 | 21.48 / 11.21 / 5.62 / 6.45 | 12.76 / 6.85 / 4.51 / 5.29 | 5.71 |
+| difference | **−0.69 / −0.68 / −0.25 / −0.21** | +2.8 | −1.27 / +2.41 / +0.15 / +0.16 | +0.02 / +0.45 / +0.13 / +0.10 | +2.0 |
+
+- **On held-out TotalCapture the option is worth 0.69° SIP, 0.68° angular and 0.25 cm** — as much as the whole data
+  effect (AMASS 12.63 → 918 h 11.91), on top of it. 11.22 / 10.51 / 4.84 / 5.52 is the best TotalCapture score of the
+  study on all four measures, from a 4.8 M model; the 57 M model without the option has 11.64 / 11.36 / 5.01 / 5.64.
+  The first seed has been at 11.24–11.32 for its last four evaluations, so the two seeds will agree.
+- It recovers most of what the diagnostic said was there: per-subject rotations fitted with labels gave 11.04, the
+  shared ones 11.41; training for unknown rotations gives 11.22 with no labels at test time.
+- **Where it costs.** DIP-IMU's labels were computed from its sensors, so its sensors sit on the label bones
+  exactly; a model trained to doubt the sensors' mounting is less exact there. Before adaptation its angular error on
+  DIP-IMU is 2.4° higher (SIP 1.3° lower); after the standard fine-tune SIP is equal and angular error 0.45° and
+  position 0.13 cm higher. On clean synthetic validation data the angular error is 2° higher, by construction. The
+  output is less smooth (jitter 15.7 against 12.9).
+- **Caveat on the setting.** No test labels are used in training, but the six sizes came from the TotalCapture
+  diagnostic, which used them. The uniform runs test that: 6° on every sensor is at 12.02 at step 30,000 (the
+  per-sensor seeds were at 11.44 and 12.03 there), 3° has just started. The AMASS-only run with the per-sensor sizes
+  is at 11.83 at step 65,000 (partner 12.63).
+- Which number to quote depends on what the labels are: against optical labels (TotalCapture) the option helps a
+  lot; against labels derived from the same sensors (DIP-IMU) it costs a little. Real deployments have no labels
+  and real mounting, which is TotalCapture's case.

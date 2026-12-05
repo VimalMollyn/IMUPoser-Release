@@ -203,7 +203,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
            f"BONES-SEED alone (141 h of animation capture) gives a smaller step, to {f2(val('s6_d256x6_noTC_AB_tok_90k', 'tc'))}° on TotalCapture, and about half of the positional gain.</li>"))
     d57 = done("s6_d768x8_noTC_ANBE_tok_90k") and done("s6_d768x8_noTC_90k")
     big = ("More data pays once the model is large enough to use it, and only shows after adaptation if the adaptation does not overwrite the model." if not d57 else
-           "Adding a second source of real motion to AMASS is worth 0.7–0.8° on held-out sensors from 4.8 M parameters up. More sources, more hours and larger models add little beyond that, and the standard fine-tune hides the gain.")
+           "Adding a second source of real motion to AMASS is worth 0.7–0.8° on held-out sensors from 4.8 M parameters up. More sources, more hours and larger models add little beyond that, and the standard fine-tune hides the gain."
+           + (" Training the model for how real sensors sit on the limbs is worth as much again on TotalCapture." if any(done(r) for r in ("s6_d256x6_noTC_ANBE_tok_mount_90k", "s6_d256x6_noTC_ANBE_tok_mount_90k_s2")) else ""))
     p57 = "" if not d57 else f", and at 57 M {f2(val('s6_d768x8_noTC_90k', 'tc') - val('s6_d768x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d768x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d768x8_noTC_90k', 'tc'))}°)"
     amass_size = ("AMASS alone does not improve with size there." if not done("s6_d768x8_noTC_90k") else
                   f"AMASS alone improves little with size there: {f2(val('s6_d128x4_noTC_90k', 'tc'))}° at 0.8 M, {f2(val('s6_d512x8_noTC_90k', 'tc'))}° at 25 M and {f2(val('s6_d768x8_noTC_90k', 'tc'))}° at 57 M.")
@@ -220,7 +221,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         left_li = (f"<li><b>What is left on TotalCapture:</b> a model that had TotalCapture's own motions in training still scores {f2(val('s6_d256x6_90k', 'tc'))}°, so motion data could be worth at most {f2(a90 - val('s6_d256x6_90k', 'tc'))}° and the mixes have half of that. "
                    f"A large part of the rest is constant: one rotation per sensor and subject, fitted with the labels on other sequences of the same subject, takes the 918 h model from {f2(t['base']['sip'])}° to {f2(t['fold']['sip'])}°. "
                    + ("" if "across" not in t else f"Fitted on the other subjects it still reaches {f2(t['across']['sip'])}°: most of it is a twist of the forearm and lower-leg sensors that all subjects share. ")
-                   + "The next lever is on the sensor side (mounting and calibration), not more motion.</li>")
+                   + ("The next lever is on the sensor side (mounting and calibration), not more motion.</li>" if not any(done(r) for r in ("s6_d256x6_noTC_ANBE_tok_mount_90k", "s6_d256x6_noTC_ANBE_tok_mount_90k_s2")) else
+                      f"Training with a random constant rotation of each sensor on every window takes the same 4.8 M recipe to {f2(mval([r for r in ('s6_d256x6_noTC_ANBE_tok_mount_90k', 's6_d256x6_noTC_ANBE_tok_mount_90k_s2') if done(r)], 'tc'))}° on TotalCapture, "
+                      "the best score here, at some cost in angular accuracy on DIP-IMU; the rotation sizes were informed by the diagnostic, and runs that avoid that are in progress.</li>"))
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
@@ -420,6 +423,23 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                   f"With one fixed twist of 10° on both forearm sensors and nothing fitted, the two 4.8 M 918 h models go from {f2(tv('0.0', 'sip'))}° / {f2(tv('0.0', 'ang'))}° to {f2(tv('10.0', 'sip'))}° / {f2(tv('10.0', 'ang'))}° (SIP / angular) on TotalCapture; 8° to 12° give the same. "
                   "The angle was chosen after looking at the test set, so this is evidence for the cause, not a result to report as held-out. "
                   "Two label-free tests are running: training with random mounting rotations of every sensor, and an AMASS-only model whose synthetic forearm sensors carry the wrist's twist.</p>")
+
+    MT = seeds("s6_d256x6_noTC_ANBE_tok_mount_90k"); MT = [r for r in ("s6_d256x6_noTC_ANBE_tok_mount_90k", "s6_d256x6_noTC_ANBE_tok_mount_90k_s2") if done(r)]
+    if MT:
+        sub = lambda rs, pre: [r.replace("s6_", pre, 1) for r in rs]
+        A("<h4>Training for it: a random mounting rotation per sensor on every training window</h4>")
+        mrows = [("918 h, as before (2 seeds)", M90), ("918 h, mounting rotations, sizes per sensor" + (" (2 seeds)" if len(MT) > 1 else ""), MT),
+                 ("918 h, mounting rotations, 6° on every sensor", ["s6_d256x6_noTC_ANBE_tok_mount6_90k"]), ("918 h, mounting rotations, 3° on every sensor", ["s6_d256x6_noTC_ANBE_tok_mount3_90k"]),
+                 ("918 h, mounting rotations, 10.7 M model", ["s6_d384x6_noTC_ANBE_tok_mount_90k"]),
+                 ("AMASS, as before (2 seeds)", A90), ("AMASS, mounting rotations", ["s6_d256x6_noTC_mount_90k"]), ("AMASS, forearm sensors with the wrist's twist", ["s6_d256x6_noTC_wtwist_90k"])]
+        A(table(["4.8 M unless noted, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint"],
+                [[n, cell(z, "tc", True), f2(mval([r for r in z if done(r)], "tc", "jitter"), 1), cell(z), cell(sub(z, "ft_")), cell(sub(z, "jt_"))] for n, z in mrows if any(last(r) for r in z)], num=(2,)))
+        mt = lambda k: mval(MT, "tc", k)
+        A(f"<p>SIP ° / angular ° / position cm / mesh cm. During training every window gets its own constant rotation of each sensor (about 13° on the forearms, 7° on the lower legs, 4° on the head, 2° on the pelvis); no labels of any test set are involved in training. "
+          f"The same 4.8 M recipe goes from {f2(m90)}° to {f2(mt('sip'))}° SIP on held-out TotalCapture, from {f2(mval(M90, 'tc', 'ang'))}° to {f2(mt('ang'))}° in angular error and from {f2(mval(M90, 'tc', 'pos_cm'))} to {f2(mt('pos_cm'))} cm in position: "
+          f"as much again as the 870 added hours gave, and better than the 57 M model without it ({quad('s6_d768x8_noTC_ANBE_tok_90k', 'tc')}). "
+          "Two caveats. The sizes per sensor were taken from the diagnostic above, which used TotalCapture's labels, so the setting is informed by the test set; the runs with one size for every sensor test whether that matters. "
+          "And it is not free on DIP-IMU, where sensors and labels agree by construction: before adaptation its angular error there is about 2.4° higher, and after the standard fine-tune 0.45° higher, with SIP unchanged. The output is also less smooth.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
