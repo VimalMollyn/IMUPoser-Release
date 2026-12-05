@@ -3369,3 +3369,40 @@ Interim (mid-run): joint runs of the mounting models — 918 h seed 1 at step 4,
 11.54 on TotalCapture; AMASS at step 4,500: 12.86 / 6.50 / 4.24, TotalCapture 11.79. Uniform 6° at step 65,000: 11.94 /
 10.96 / 5.20 on TotalCapture; uniform 3° at 20,000: 12.16 / 11.12 / 5.41; online with mounting rotations at 10,000:
 13.90 / 11.55 / 6.06.
+
+### Update 16:02 ET, 5 Dec — joint training of the mounting models (rotations off); online 918 h second seed; two launches
+
+Finished: `jt_d256x6_noTC_ANBE_tok_mount_90k` (918 h, seed 1), `jt_d256x6_noTC_mount_90k` (AMASS) and
+`jt_d256x6_noTC_ANBE_tok_causal_90k_s2` (online, seed 2). Joint phase run as for every other model (no rotations in
+it). 4.8 M; SIP ° / angular ° / positional cm / mesh cm.
+
+| pretraining | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|
+| AMASS (2 seeds) | 13.14 / 6.34 / 4.41 / 5.26 | 12.71 / 11.59 / 5.48 / 6.22 |
+| AMASS, mounting rotations | **12.85 / 6.46 / 4.24 / 5.04** | **11.78 / 11.12 / 5.00 / 5.65** |
+| 918 h (2 seeds) | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 / 11.22 / 5.10 / 5.74 |
+| 918 h, mounting rotations (2 seeds: 12.49, 12.57) | 12.53 / 6.45 / 4.26 / 5.03 | 11.71 / 11.02 / 4.94 / 5.57 |
+
+- **For AMASS alone the mounting pretraining helps after joint training on both test sets:** 0.29° SIP, 0.17 cm
+  position and 0.22 cm mesh better on DIP-IMU test (angular 0.12° worse), and 0.93° better on TotalCapture. An
+  AMASS-only model with mounting rotations, jointly trained, is at 11.78 on TotalCapture, better than the 918 h model
+  without them (12.05).
+- For 918 h the two seeds agree (12.49 and 12.57 on DIP-IMU test; 11.69 and 11.72 on TotalCapture): level in SIP with
+  the model without the option on DIP-IMU test, 0.26° angular and 0.15 cm behind it, and 0.34° ahead on TotalCapture.
+- The joint phase without rotations costs both mounting models about 0.45° of their TotalCapture score before
+  adaptation (11.24 → 11.71; 11.86 → 11.78 for AMASS, which loses nothing). The run with the rotations kept (seed 2:
+  11.44 on TotalCapture, DIP-IMU angular 7.19) is being repeated for seed 1.
+
+**Online 918 h, joint training, second seed:** 13.69 / 6.53 / 4.69 / 5.55 on DIP-IMU test, TotalCapture 12.94 (first
+seed 13.69 / 6.59 / 4.65 / 5.54; 13.01). The two seeds give the same SIP to 0.00°.
+
+**Started.**
+- GPU 5: `s6_d512x8_noTC_ANBE_tok_mount_90k` — mounting rotations at 25 M on 918 h. The 10.7 M version is at 11.36 /
+  10.58 / 4.91 at step 30,000, ahead of the 4.8 M seeds at that step (11.44 and 12.03).
+- GPU 4: `s6_d256x6_noTC_ANBE_tok_mounttw10_90k` — twist only: a random rotation about the limb's long axis (10° per
+  window, standard deviation) on the two forearm and two lower-leg sensors, nothing on head and pelvis
+  (`--mount` now also takes 18 values, per sensor and axis). A strap lets a sensor slip around the limb, so this
+  setting can be argued without the test set, although I only thought of it after seeing that TotalCapture's offset is
+  a twist. If it carries the gain, the per-sensor sizes are not needed.
+- Uniform rotations so far: 6° on every sensor is at 11.94 at step 65,000 (no better than no option); 3° is at 12.46
+  at step 25,000.

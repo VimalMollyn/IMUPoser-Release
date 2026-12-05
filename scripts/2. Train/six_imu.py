@@ -120,7 +120,7 @@ def mount_apply(x, R):
 
 def mount_sample(B, sig, dev):
     """(B,6,3,3) random rotations: axis-angle with independent normal components, standard deviation sig[s] (radians) per axis of sensor s."""
-    q = torch.randn(B, 6, 3, device=dev) * sig.view(1, 6, 1); K = torch.zeros(B, 6, 3, 3, device=dev)
+    q = torch.randn(B, 6, 3, device=dev) * sig.view(1, 6, -1); K = torch.zeros(B, 6, 3, 3, device=dev)        # sig: (6,) per sensor or (6,3) per sensor and axis
     K[..., 0, 1], K[..., 0, 2], K[..., 1, 0], K[..., 1, 2], K[..., 2, 0], K[..., 2, 1] = -q[..., 2], q[..., 1], q[..., 2], -q[..., 0], -q[..., 1], q[..., 0]
     return torch.matrix_exp(K)
 
@@ -571,7 +571,8 @@ def train(a):
     ev = Evaluator(dev); gen = np.random.default_rng(a.seed); best = (1e9, -1); t0 = time.time(); run = 0.0
     msig = None
     if a.mount:                                                   # per-axis standard deviation in degrees: one value, or six (forearms, lower legs, head, pelvis)
-        v = [float(t) for t in a.mount.split(",")]; msig = torch.deg2rad(torch.tensor(v * 6 if len(v) == 1 else v, device=dev)); assert len(msig) == 6
+        v = [float(t) for t in a.mount.split(",")]; assert len(v) in (1, 6, 18), "--mount: 1 value, 6 (per sensor) or 18 (per sensor and axis x, y, z)"
+        msig = torch.deg2rad(torch.tensor(v * 6 if len(v) == 1 else v, device=dev)).view(6, -1)
     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
                 seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "",
                 mount=a.mount, wtwist=a.wtwist, train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
@@ -657,7 +658,7 @@ if __name__ == "__main__":
     t.add_argument("--aux", default="", choices=["", "pos", "posvel"], help="direct models: auxiliary heads, joint positions / + joint velocities and foot contacts"); t.add_argument("--aux_w", type=float, default=1.0, help="weight of the position losses (--aux, --arch e2e)")
     t.add_argument("--vel_w", type=float, default=0.2, help="--aux posvel: weight of the velocity loss"); t.add_argument("--con_w", type=float, default=0.01, help="--aux posvel: weight of the contact loss")
     t.add_argument("--causal", type=int, default=0, help="1: direct transformer without look-ahead, evaluated as it would run online")
-    t.add_argument("--mount", default="", help="random constant mounting rotation per training window and sensor: per-axis standard deviation in degrees, one value or six (L forearm, R forearm, L lower leg, R lower leg, head, pelvis)")
+    t.add_argument("--mount", default="", help="random constant mounting rotation per training window and sensor: per-axis standard deviation in degrees, one value, six (L forearm, R forearm, L lower leg, R lower leg, head, pelvis) or eighteen (the same sensors, each with its x, y, z axis; e.g. twist only: the arms' long axis is x, the legs' y)")
     t.add_argument("--wtwist", type=int, default=0, help="1: the synthetic forearm sensors carry the wrist joint's twist about the forearm (own input cache <file>.xw.f16; real data untouched)")
     t.add_argument("--train_only", default="", help="comma-separated parameter-name prefixes to train (e.g. inp.bias,out.); all other parameters stay fixed")
     t.add_argument("--share", default="", help="--tok: fraction of every batch per dataset group, e.g. dip:0.2 (the other groups split the rest by size)")

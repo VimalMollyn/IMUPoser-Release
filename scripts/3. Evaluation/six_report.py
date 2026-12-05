@@ -430,7 +430,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A("<h4>Training for it: a random mounting rotation per sensor on every training window</h4>")
         mrows = [("918 h, as before (2 seeds)", M90), ("918 h, mounting rotations, sizes per sensor" + (" (2 seeds)" if len(MT) > 1 else ""), MT),
                  ("918 h, mounting rotations, 6° on every sensor", ["s6_d256x6_noTC_ANBE_tok_mount6_90k"]), ("918 h, mounting rotations, 3° on every sensor", ["s6_d256x6_noTC_ANBE_tok_mount3_90k"]),
-                 ("918 h, mounting rotations, 10.7 M model", ["s6_d384x6_noTC_ANBE_tok_mount_90k"]),
+                 ("918 h, twist only on the four limb sensors, 10°", ["s6_d256x6_noTC_ANBE_tok_mounttw10_90k"]),
+                 ("918 h, mounting rotations, 10.7 M model", ["s6_d384x6_noTC_ANBE_tok_mount_90k"]), ("918 h, mounting rotations, 25 M model", ["s6_d512x8_noTC_ANBE_tok_mount_90k"]),
+                 ("918 h, online, as before (2 seeds)", seeds("s6_d256x6_noTC_ANBE_tok_causal_90k")), ("918 h, online, mounting rotations", ["s6_d256x6_noTC_ANBE_tok_causal_mount_90k"]),
                  ("AMASS, as before (2 seeds)", A90), ("AMASS, mounting rotations", ["s6_d256x6_noTC_mount_90k"]), ("AMASS, forearm sensors with the wrist's twist", ["s6_d256x6_noTC_wtwist_90k"])]
         A(table(["4.8 M unless noted, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint"],
                 [[n, cell(z, "tc", True), f2(mval([r for r in z if done(r)], "tc", "jitter"), 1), cell(z), cell(sub(z, "ft_")), cell(sub(z, "jt_"))] for n, z in mrows if any(last(r) for r in z)], num=(2,)))
