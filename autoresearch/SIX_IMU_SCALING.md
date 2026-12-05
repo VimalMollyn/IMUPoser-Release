@@ -2889,3 +2889,40 @@ on both forearm sensors' orientations, TotalCapture, not adapted; SIP ° / angul
 - Status: evidence for the cause (wrist-worn sensor against an elbow-placed synthetic sensor). The angle was chosen
   after looking at TotalCapture, so 11.7 is not a held-out number. The clean version is to synthesise the forearm
   sensors with the wrist's twist in the training data and retrain; then nothing is tuned on the test set.
+
+### Update 00:02 ET, 5 Dec — the ladder under joint training with two seeds a rung; forearm-twist run started
+
+**421 h rung, joint training, second seed** (`jt_d256x6_noTC_ANB_tok_90k_s2`): 12.76 / 6.26 / 4.26 / 5.07, TotalCapture
+11.82 afterwards (first seed 12.65 / 6.21 / 4.16 / 4.98; 11.84). The ladder under joint training, two seeds on every
+rung (DIP-IMU test; SIP ° / angular ° / positional cm / mesh cm):
+
+| pretraining data | hours | seed 1 | seed 2 | mean | TotalCapture afterwards (mean SIP) |
+|---|---|---|---|---|---|
+| AMASS (no dataset vectors in pretraining) | 48 | 13.06 / 6.32 / 4.38 / 5.23 | 13.21 / 6.36 / 4.44 / 5.30 | 13.14 / 6.34 / 4.41 / 5.26 | 12.71 |
+| + Nymeria | 280 | 12.66 / 6.29 / 4.25 / 5.11 | 12.81 / 6.33 / 4.34 / 5.18 | 12.74 / 6.31 / 4.30 / 5.15 | 11.99 |
+| + BONES-SEED | 421 | 12.65 / 6.21 / 4.16 / 4.98 | 12.76 / 6.26 / 4.26 / 5.07 | 12.71 / 6.24 / 4.21 / 5.03 | 11.83 |
+| + Embody 3D | 918 | 12.53 / 6.20 / 4.13 / 4.93 | 12.45 / 6.17 / 4.08 / 4.85 | **12.49 / 6.19 / 4.11 / 4.89** | 12.05 |
+
+- **On DIP-IMU test, under joint training, every rung adds about 0.1 cm:** position 4.41 → 4.30 → 4.21 → 4.11 cm, mesh
+  5.26 → 5.15 → 5.03 → 4.89 cm, SIP 13.14 → 12.74 → 12.71 → 12.49. With two seeds a rung (0.05–0.10 cm apart) each
+  step is about one seed spread and the trend over three steps is clear. This is the one place where the data ladder
+  is cumulative rather than saturating; on held-out TotalCapture it stops at 421 h.
+
+**Mounting diagnostic, remaining models.**
+- Joint-trained 4.8 M 918 h model on TotalCapture (AMASS vector): 12.00 → 11.40 with rotations from the other
+  subjects, 11.05 from the subject's other sequences, ceiling 10.70 — the same as the pretrained model (11.95 → 11.41 /
+  11.04 / 10.71). Joint training with DIP-IMU train does not change TotalCapture's offset, as expected now that
+  DIP-IMU is known not to have it.
+- Fixed forearm twist on the 57 M 918 h model: 11.64 / 11.36 / 5.01 as is, 11.60 / 10.71 / 5.02 at 8°, 11.63 / 10.73 at
+  10°. The angular gain is the same 0.65° as for the 4.8 M models; the SIP gain is only 0.05° (4.8 M: 0.20°).
+
+**Started on GPU 1: synthetic forearm sensors with the wrist's twist** (`--wtwist 1`,
+`s6_d256x6_noTC_wtwist_90k`, AMASS without TotalCapture's motions, 4.8 M, 90,000 steps, then fine-tune and joint
+training). The two forearm sensors' orientations in the synthetic training data are the elbow joint's rotation times
+the twist of the wrist joint about the forearm's axis, computed from the training poses (own input cache
+`<file>.xw.f16`; the synthetic validation set follows; DIP-IMU and TotalCapture are used as recorded). Nothing in it
+comes from the test sets. Checks: a pure wrist twist turns the sensor by exactly that angle, a pure wrist bend leaves
+it alone, and on ACCAD the option adds a mean twist of −14° (left) and −12° (right) with 16° of spread — the sign and
+about the size of the −11° / −7° measured on TotalCapture's real sensors. Partner without the option: 12.63 / 11.58 /
+5.47 on TotalCapture (two seeds); the fixed-twist scan predicts about 12.45 / 10.95. If it holds, the 918 h version
+follows.

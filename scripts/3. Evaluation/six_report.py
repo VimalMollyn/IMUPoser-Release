@@ -403,7 +403,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 A(f"<p>Measured directly, without a model, the real forearm sensors of TotalCapture are twisted about the arm's axis against the label elbows by about 11° (left) and 7° (right) in every subject; DIP-IMU shows no such offset (under 1°), because its labels were computed from the sensors. "
                   f"In AMASS the wrist joint carries a mean twist of the same sign and size (8–14°), which a sensor worn near the wrist would follow and the synthetic sensor, placed on the elbow joint, does not. "
                   f"With one fixed twist of 10° on both forearm sensors and nothing fitted, the two 4.8 M 918 h models go from {f2(tv('0.0', 'sip'))}° / {f2(tv('0.0', 'ang'))}° to {f2(tv('10.0', 'sip'))}° / {f2(tv('10.0', 'ang'))}° (SIP / angular) on TotalCapture; 8° to 12° give the same. "
-                  "The angle was chosen after looking at the test set, so this is evidence for the cause, not a result to report as held-out.</p>")
+                  "The angle was chosen after looking at the test set, so this is evidence for the cause, not a result to report as held-out. "
+                  "The clean test is running: a model trained on synthetic forearm sensors that carry the wrist's twist, computed from the training poses alone.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")

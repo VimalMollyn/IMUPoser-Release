@@ -95,6 +95,21 @@ def normalize_input(acc, ori):
     return torch.cat([a.flatten(1), o.flatten(1)], 1)
 
 
+WTWIST = False                                                    # --wtwist 1: synthetic forearm sensors carry the wrist's twist (wrist_twist)
+
+
+def wrist_twist(ori, pose_aa):
+    """(T,6,3,3) sensor orientations, (T,24,3) pose -> the two forearm orientations multiplied on the right by the twist of the
+    wrist joint about the forearm's long axis (x in the body model's rest pose).  A sensor strapped near the wrist turns with the
+    distal forearm; the default synthetic sensor (TransPose's) takes the elbow joint's rotation, which leaves that twist to the
+    wrist joint.  Measured on TotalCapture, the real forearm sensors are twisted 7-11 deg against the label elbows (4 Dec 2026)."""
+    Rl = M.axis_angle_to_rotation_matrix(pose_aa[:, [20, 21]].reshape(-1, 3)).view(-1, 2, 3, 3)
+    th = 2 * torch.atan2(Rl[..., 2, 1] - Rl[..., 1, 2], 1 + Rl[..., 0, 0] + Rl[..., 1, 1] + Rl[..., 2, 2])       # twist of the quaternion about x
+    Tw = torch.zeros_like(Rl); Tw[..., 0, 0] = 1; Tw[..., 1, 1] = Tw[..., 2, 2] = th.cos(); Tw[..., 2, 1] = th.sin(); Tw[..., 1, 2] = -th.sin()
+    ori = ori.clone(); ori[:, :2] = ori[:, :2] @ Tw
+    return ori
+
+
 def mount_apply(x, R):
     """Mounting rotations on normalised input: x (B,T,72), R (B,6,3,3).  Equal to normalize_input(acc, ori @ R), i.e. R[s] multiplied
     on the right of sensor s's global orientation (the sensor sits rotated on its bone); accelerations are global and only turn with the root."""
@@ -162,6 +177,14 @@ def cache_of(path):
         os.replace(str(cx) + tmp, cx); os.replace(str(cy) + tmp, cy)
         Path(str(ci) + tmp).write_text(json.dumps({"names": [f"{p.stem}/{n}" for n in d["names"]], "lens": lens})); os.replace(str(ci) + tmp, ci)
     idx = json.loads(ci.read_text()); N = sum(idx["lens"])
+    if WTWIST and not p.name.startswith(("dip_", "totalcapture")):    # synthetic sets only: a second input cache with the wrist's twist on the forearm sensors
+        cw = Path(str(p) + ".xw.f16")
+        if not (cw.exists() and cw.stat().st_mtime >= p.stat().st_mtime):
+            d = torch.load(p); tmp = f".tmp{os.getpid()}"; mw = np.memmap(str(cw) + tmp, dtype=np.float16, mode="w+", shape=(N, 72)); o = 0
+            for i, n in enumerate(idx["lens"]):
+                mw[o:o + n] = normalize_input(d["acc"][i].float(), wrist_twist(d["ori"][i].float(), d["pose"][i].float())).clamp(-6e4, 6e4).numpy().astype(np.float16); o += n
+            mw.flush(); del mw; os.replace(str(cw) + tmp, cw)
+        cx = cw
     return np.memmap(cx, dtype=np.float16, mode="r", shape=(N, 72)), np.memmap(cy, dtype=np.float16, mode="r", shape=(N, 90)), idx["names"], idx["lens"]
 
 
@@ -499,10 +522,14 @@ class Evaluator:
 def train(a):
     if os.environ.get("CUDA_VISIBLE_DEVICES") and not torch.cuda.is_available():      # never fall back to the CPU silently
         sys.exit("CUDA_VISIBLE_DEVICES is set but CUDA cannot be initialised: not training on the CPU (set CUDA_VISIBLE_DEVICES='' to do that on purpose)")
+    global WTWIST
+    WTWIST = bool(a.wtwist)
     torch.manual_seed(a.seed); dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     files = sorted(sum([glob.glob(str(Path(a.data) / pat)) for pat in a.train.split(",")], []))
     va = val_sequences(a.data, a.val_from); tr = train_entries(files, {v[0] for v in va}, a.frac, a.seed)
+    if WTWIST:                                                    # the synthetic validation set follows the training convention; the real test sets are left as recorded
+        va = [(n, acc, wrist_twist(ori, pose), pose) for n, acc, ori, pose in va]
     groups = None
     if a.tok:                                                     # --token_as: every training window carries that group (fine-tuning a --tok model on DIP-IMU train as "amass")
         groups = [GROUPS.index(a.token_as)] * len(files) if a.token_as else [group_of(f, a.data) for f in files]
@@ -547,7 +574,7 @@ def train(a):
         v = [float(t) for t in a.mount.split(",")]; msig = torch.deg2rad(torch.tensor(v * 6 if len(v) == 1 else v, device=dev)); assert len(msig) == 6
     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
                 seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "",
-                mount=a.mount, train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
+                mount=a.mount, wtwist=a.wtwist, train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
     log = open(out / "log.jsonl", "a"); start = 0
     if (out / "state.pt").exists():                               # an interrupted run of the same name continues from its last evaluation
@@ -628,6 +655,7 @@ if __name__ == "__main__":
     t.add_argument("--vel_w", type=float, default=0.2, help="--aux posvel: weight of the velocity loss"); t.add_argument("--con_w", type=float, default=0.01, help="--aux posvel: weight of the contact loss")
     t.add_argument("--causal", type=int, default=0, help="1: direct transformer without look-ahead, evaluated as it would run online")
     t.add_argument("--mount", default="", help="random constant mounting rotation per training window and sensor: per-axis standard deviation in degrees, one value or six (L forearm, R forearm, L lower leg, R lower leg, head, pelvis)")
+    t.add_argument("--wtwist", type=int, default=0, help="1: the synthetic forearm sensors carry the wrist joint's twist about the forearm (own input cache <file>.xw.f16; real data untouched)")
     t.add_argument("--train_only", default="", help="comma-separated parameter-name prefixes to train (e.g. inp.bias,out.); all other parameters stay fixed")
     t.add_argument("--share", default="", help="--tok: fraction of every batch per dataset group, e.g. dip:0.2 (the other groups split the rest by size)")
     t.add_argument("--dip_token", default="", help="--tok: group asked for on the DIP-IMU test set (e.g. dip when DIP-IMU train is one of the training sets); default --eval_token")
