@@ -519,7 +519,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 ["online, 918 h, past only", cell(["s6_" + ON], "tc"), jit(["s6_" + ON], "tc"), cell(["ft_" + ON]), cell(["jt_" + ON], bold=True), cell(["jt_" + ON], "tc"), jit(["jt_" + ON], "tc")]]
         if last("s6_d256x6_noTC_causal_90k"):
             C = "d256x6_noTC_causal_90k"; rows.append(["online, AMASS only (control)", cell(["s6_" + C], "tc"), jit(["s6_" + C], "tc"), cell(["ft_" + C]), cell(["jt_" + C], bold=True), cell(["jt_" + C], "tc"), jit(["jt_" + C], "tc")])
-        A(table(["4.8 M model, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint", "jitter"], rows, num=(2, 6)))
+        if last("s6_d384x6_noTC_ANBE_tok_causal_90k"):
+            C2 = "d384x6_noTC_ANBE_tok_causal_90k"; rows.append(["online, 918 h, 10.7 M model", cell(["s6_" + C2], "tc"), jit(["s6_" + C2], "tc"), cell(["ft_" + C2]), cell(["jt_" + C2], bold=True), cell(["jt_" + C2], "tc"), jit(["jt_" + C2], "tc")])
+        A(table(["4.8 M model unless noted, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint", "jitter"], rows, num=(2, 6)))
         if done("jt_" + ON):
             d = lambda k, s="dip": f2(val("jt_" + ON, s, k) - mval(seeds("jt_" + OFF), s, k))
             A(f"<p>SIP ° / angular ° / position cm / mesh cm. Giving up the future costs {f2(val('s6_' + ON, 'tc') - mval(seeds('s6_' + OFF), 'tc'))}° SIP on held-out TotalCapture before adaptation and, after joint training, "

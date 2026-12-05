@@ -2998,3 +2998,23 @@ mounting rotations, 918 h, step 10,000: 12.67 / 11.16 / 5.49 against 13.19 / 11.
 (DIP-IMU's forearm sensors are the label elbows by construction).
 
 **Started on GPU 2:** `s6_d256x6_noTC_ANBE_tok_mount_90k_s2`, a second seed of the mounting-rotation run.
+
+### Update 03:02 ET, 5 Dec — online model at 10.7 M: no gain from size
+
+`s6_d384x6_noTC_ANBE_tok_causal_90k` (online, 918 h with tokens, 10.7 M, 90,000 steps) finished. Held-out TotalCapture,
+not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+| online, 918 h with tokens | AMASS validation ° | DIP-IMU, not adapted | TotalCapture, not adapted | jitter |
+|---|---|---|---|---|
+| 4.8 M | 4.06 | 24.09 / 9.36 / 6.18 / 7.20 | 13.22 / 11.58 / 5.71 / 6.38 | 28.0 |
+| 10.7 M | 3.78 | 24.13 / 9.30 / 6.15 / 7.10 | **13.19 / 11.57 / 5.65 / 6.32** | 26.5 |
+
+- Twice the parameters give the online model 0.03° and 0.06 cm on held-out TotalCapture: nothing. Offline the same
+  step was worth 0.12°. So for the online model, as offline, size above 4.8 M does not move held-out accuracy; the
+  data did (1.06°).
+- Its fine-tune is in its last evaluation (14.00 on DIP-IMU test at the last step; the 4.8 M online model: 13.80).
+
+Interim on the sensor-side runs (same step as the partners' two seeds; mid-schedule): mounting rotations, 918 h, step
+20,000: 12.01 / 10.73 / 5.30; its second seed, step 10,000: 12.69 / 11.06 / 5.57 (first seed at that step 12.67 / 11.16 /
+5.49; partners 13.19 / 11.83 and 12.96 / 11.62). The two seeds of the mounting-rotation run agree with each other and
+are ahead of both partner seeds at equal steps. Wrist twist, AMASS, step 15,000: 12.63 / 11.04 / 5.54.
