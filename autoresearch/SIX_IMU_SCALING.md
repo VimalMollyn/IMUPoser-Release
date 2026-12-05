@@ -3356,3 +3356,16 @@ positional cm / mesh cm.
 - **Fine-tuned:** the mounting models are at 12.77 (918 h, two seeds: 12.78, 12.76) and 12.87 (AMASS) on DIP-IMU
   test, with angular error 0.4–0.6° above their partners (6.83 against 6.40; 6.90 against 6.28) and position
   0.13–0.15 cm above. The cost on DIP-IMU is the same with and without the added data.
+
+### Update 15:32 ET, 5 Dec — wrist-twist model, standard fine-tune: 12.68
+
+`ft_d256x6_noTC_wtwist_90k`: 12.68 / 6.50 / 4.39 / 5.20 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm),
+against 12.58 / 6.28 / 4.35 / 5.20 for AMASS alone (two seeds). The 3.6° of angular error that the wrist-twist
+convention cost on DIP-IMU before adaptation is almost all rewritten by the fine-tune (0.22° left); SIP, position and
+mesh are level. So the option's bill on DIP-IMU is paid by adaptation, and its gain on TotalCapture (0.18° / 0.41°) is
+what remains.
+
+Interim (mid-run): joint runs of the mounting models — 918 h seed 1 at step 4,500: 12.55 / 6.49 / 4.27 on DIP-IMU test,
+11.54 on TotalCapture; AMASS at step 4,500: 12.86 / 6.50 / 4.24, TotalCapture 11.79. Uniform 6° at step 65,000: 11.94 /
+10.96 / 5.20 on TotalCapture; uniform 3° at 20,000: 12.16 / 11.12 / 5.41; online with mounting rotations at 10,000:
+13.90 / 11.55 / 6.06.
