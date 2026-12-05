@@ -2747,3 +2747,25 @@ as the first one did (AMASS 4.41 → 280 h 4.30 → 918 h 4.11 cm).
   applied to the cached normalised input and checked against the definition (rotating the sensor's global orientation
   before normalising): equal to 2e-7. The model cannot know a window's rotation, so this tests whether robustness to
   it is worth some of the 0.9° on TotalCapture; reference 11.91 (two seeds without it).
+
+### Update 22:32 ET, 4 Dec — second seed of the 421 h rung: 11.77 again
+
+`s6_d256x6_noTC_ANB_tok_90k_s2` and its fine-tune finished. 4.8 M, tokens, 90,000 steps; held-out TotalCapture, not
+adapted, and DIP-IMU test after the standard fine-tune; SIP ° / angular ° / positional cm / mesh cm.
+
+| training data | hours | TotalCapture, seed 1 | seed 2 | mean | DIP-IMU test, fine-tuned (seed 1, seed 2) |
+|---|---|---|---|---|---|
+| AMASS | 48 | 12.69 / 11.57 / 5.46 / 6.18 | 12.57 / 11.59 / 5.48 / 6.23 | 12.63 / 11.58 / 5.47 / 6.21 | 12.64, 12.53 |
+| + Nymeria | 280 | 11.97 / 11.25 / 5.18 / 5.84 | 11.91 / 11.28 / 5.15 / 5.79 | 11.94 / 11.27 / 5.17 / 5.82 | 12.79, 12.74 |
+| + BONES-SEED | 421 | 11.77 / 11.19 / 5.09 / 5.72 | 11.77 / 11.20 / 5.08 / 5.72 | **11.77 / 11.20 / 5.09 / 5.72** | 13.05, 13.00 |
+| + Embody 3D | 918 | 11.95 / 11.20 / 5.11 / 5.74 | 11.86 / 11.18 / 5.06 / 5.71 | 11.91 / 11.19 / 5.09 / 5.73 | 12.77, 12.71 |
+
+- The ladder now has two seeds on every rung up to 918 h, and the seeds agree (0.00–0.12° apart). On held-out
+  TotalCapture: Nymeria brings 0.69°, BONES-SEED on top a further 0.17° SIP, 0.08 cm and 0.10 cm of mesh error, and
+  Embody 3D on top nothing in position or mesh and +0.14° in SIP. The 421 h rung is the best 4.8 M model on this
+  test in SIP, by about one and a half seed spreads over the 918 h mix; in angular, position and mesh the two are
+  the same.
+- **The 421 h rung's weak fine-tune is repeatable:** 13.05 and 13.00, against 12.5–12.8 for every other rung with two
+  seeds. So this combination (AMASS + Nymeria + BONES-SEED) adapts 0.3° worse under the standard fine-tune than
+  either the smaller or the larger mix. No explanation yet; its joint runs (first seed 12.65) do not show it.
+- Its joint run (second seed) has started.
