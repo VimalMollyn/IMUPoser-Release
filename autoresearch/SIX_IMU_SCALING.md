@@ -3459,3 +3459,29 @@ synthetic part; 4.8 M, 918 h; SIP ° / angular ° / positional cm / mesh cm.
 **Started on GPU 3:** `s6_d384x6_noTC_ANBER_tok_mount_90k` — mounting rotations at 10.7 M on the five-set mix with RoMo
 (1,876 h). Without the option RoMo was worth 0.10° at this size; this asks whether more data pays more once the
 mounting is handled.
+
+### Update 18:32 ET, 5 Dec — uniform 6° mounting rotations: no gain. The per-sensor sizes matter
+
+`s6_d256x6_noTC_ANBE_tok_mount6_90k` (4.8 M, 918 h, `--mount 6`: 6° per axis on every sensor, mean rotation 9.6°)
+finished. Held-out TotalCapture, not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+| 4.8 M, 918 h with tokens | TotalCapture, not adapted | jitter | DIP-IMU, not adapted |
+|---|---|---|---|
+| no mounting rotations (2 seeds) | 11.91 / 11.19 / 5.09 / 5.73 | 12.9 | 22.75 / 8.80 / 5.47 / 6.29 |
+| sizes per sensor: forearms 13°, lower legs 7°, head 4°, pelvis 2.4° (2 seeds) | 11.24 / 10.51 / 4.85 / 5.54 | 15.1 | 21.45 / 11.15 / 5.53 / 6.36 |
+| 9.6° on every sensor | **11.98 / 10.95 / 5.20 / 5.83** | 16.9 | 22.11 / 12.35 / 5.94 / 6.81 |
+
+- **With one size on every sensor the gain is gone:** SIP 11.98 (no option 11.91), position and mesh 0.1 cm worse than
+  without the option, angular error 0.24° better. The 0.67° of the per-sensor runs depends on the sizes.
+- **This weakens the "label-free" standing of the result.** The per-sensor sizes came from the TotalCapture
+  diagnostic, which used TotalCapture's labels. What is established: a model trained for mounting rotations of about
+  the sizes TotalCapture has scores 11.24 on TotalCapture. What is not established: that one would have chosen those
+  sizes without having looked at TotalCapture.
+- Likely mechanism (to be checked by the running variants): the pelvis sensor is the reference for all other inputs,
+  so a 10° pelvis rotation per window perturbs every relative orientation and the acceleration frame at once; the
+  per-sensor setting turns the pelvis by 2.4°. Head: 4° against 10°.
+- Running: 3° on every sensor (11.74 at step 40,000, between no option and the per-sensor runs at that step), and a
+  twist about the limb's axis on the four limb sensors only (12.01 / 10.63 at step 20,000, level with the per-sensor
+  seeds at that step: 12.01 and 12.20). The twist-only setting is the one that can be argued from how the sensors are
+  worn (straps let a sensor turn around the limb; pelvis and head mounts do not), not from a test set's numbers; if it
+  matches the per-sensor runs, the result stands on that argument.

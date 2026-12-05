@@ -440,7 +440,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A(f"<p>SIP ° / angular ° / position cm / mesh cm. During training every window gets its own constant rotation of each sensor (about 13° on the forearms, 7° on the lower legs, 4° on the head, 2° on the pelvis); no labels of any test set are involved in training. "
           f"The same 4.8 M recipe goes from {f2(m90)}° to {f2(mt('sip'))}° SIP on held-out TotalCapture, from {f2(mval(M90, 'tc', 'ang'))}° to {f2(mt('ang'))}° in angular error and from {f2(mval(M90, 'tc', 'pos_cm'))} to {f2(mt('pos_cm'))} cm in position: "
           f"as much again as the 870 added hours gave, and better than the 57 M model without it ({quad('s6_d768x8_noTC_ANBE_tok_90k', 'tc')}). "
-          "Two caveats. The sizes per sensor were taken from the diagnostic above, which used TotalCapture's labels, so the setting is informed by the test set; the runs with one size for every sensor test whether that matters. "
+          "Two caveats. The sizes per sensor were taken from the diagnostic above, which used TotalCapture's labels, so the setting is informed by the test set"
+          + ("; the runs with one size for every sensor test whether that matters. " if not done("s6_d256x6_noTC_ANBE_tok_mount6_90k") else
+             f", and it matters: with 6° on every sensor the gain is gone ({quad('s6_d256x6_noTC_ANBE_tok_mount6_90k', 'tc')}, no better than without the option in SIP and worse in position). "
+             "The likeliest reason is the pelvis: it is the reference for every other sensor, the per-sensor setting turns it by 2° and the uniform one by 10°. Runs with 3° on every sensor and with a twist on the four limb sensors only, a setting that needs no test data to justify, are in progress. ")
+          + "
           "And it is not free on DIP-IMU, where sensors and labels agree by construction: before adaptation its angular error there is about 2.4° higher, and after the standard fine-tune 0.45° higher, with SIP unchanged. The output is also less smooth. "
           + ("" if not done("s6_d256x6_noTC_mount_90k") else
              f"On AMASS alone the option gives {f2(val('s6_d256x6_noTC_mount_90k', 'tc'))}° at the checkpoint the validation set picked (step 45,000, the best of the run on TotalCapture by chance) and 11.86° on average over the last nine evaluations, against {f2(a90)}° without it: about 0.8°, so the option and the added data are close to additive. "
