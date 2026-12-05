@@ -3045,3 +3045,32 @@ two levers add up in training as they did in the diagnostic. Partner: 12.63 / 11
 
 Interim on the sensor-side runs (mid-schedule): mounting rotations, 918 h, seed 1 at step 30,000: 11.44 / 10.62 / 5.01
 on TotalCapture; seed 2 at step 25,000: 12.07 / 10.78 / 5.26; wrist twist, AMASS, step 25,000: 12.24 / 10.94 / 5.36.
+
+### Update 05:02 ET, 5 Dec — dose-response, second point: 56 h of Nymeria give no more than 15 h
+
+`s6_d256x6_noTC_AN56_tok_90k` (AMASS + the first 22 Nymeria files, 55.9 h; 104 h in all; one seed) and its fine-tune
+finished. Held-out TotalCapture, not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+| training data | hours added | TotalCapture, not adapted | gain over AMASS (SIP ° / position cm / mesh cm) | DIP-IMU test, fine-tuned |
+|---|---|---|---|---|
+| AMASS (2 seeds) | 0 | 12.63 / 11.58 / 5.47 / 6.21 | – | 12.58 / 6.28 / 4.35 / 5.20 |
+| + 15 h of Nymeria | 15 | 12.35 / 11.54 / 5.37 / 6.09 | 0.28 / 0.10 / 0.12 | 13.05 / 6.36 / 4.42 / 5.22 |
+| + 56 h of Nymeria | 56 | **12.48 / 11.54 / 5.36 / 6.04** | 0.15 / 0.11 / 0.17 | 12.59 / 6.23 / 4.30 / 5.12 |
+| + BONES-SEED | 141 | 12.08 / 11.40 / 5.28 / 5.98 | 0.55 / 0.19 / 0.23 | 12.64 / 6.33 / 4.38 / 5.20 |
+| + all of Nymeria (2 seeds) | 232 | 11.94 / 11.27 / 5.17 / 5.82 | 0.69 / 0.30 / 0.39 | 12.77 / 6.40 / 4.49 / 5.32 |
+| + Embody 3D | 497 | 11.85 / 11.19 / 5.12 / 5.75 | 0.78 / 0.35 / 0.46 | 12.64 / 6.41 / 4.36 / 5.17 |
+| + all three (2 seeds) | 870 | 11.91 / 11.19 / 5.09 / 5.73 | 0.73 / 0.38 / 0.48 | 12.74 / 6.40 / 4.38 / 5.19 |
+
+- **Correction to "steep at first" (00:32 ET).** With the 56 h point the first quarter of Nymeria is worth 0.15° SIP,
+  less than the 15 h point's 0.28°; the two differ by about one seed spread (one seed each), and in position and mesh
+  they are the same (0.10–0.11 cm, 0.12–0.17 cm). So the first 15–56 h give about 0.2° and 0.1 cm, and most of
+  Nymeria's gain (0.5°, 0.2 cm) comes between 56 h and 232 h. Angular error does not move until the full set.
+- **Ordered by hours added, all single additions fall on one curve:** 15 h 0.28°, 56 h 0.15°, 141 h 0.55°, 232 h
+  0.69°, 497 h 0.78°, 870 h 0.73° (position: 0.10, 0.11, 0.19, 0.30, 0.35, 0.38 cm). BONES-SEED's 141 h sit where
+  Nymeria's curve would put that many hours, so its smaller step is its amount, not its kind of motion. The gain on
+  held-out TotalCapture rises from about 50 h to about 250 h of added motion and is flat from there to 870 h.
+- The Nymeria subsets are prefixes of the file list, so they also contain fewer recordings; hours and variety are
+  not separated.
+- Fine-tuned, the 56 h model is 12.59 / 6.23 / 4.30 / 5.12, the best of the mixed 4.8 M models and level with AMASS
+  alone; the 13.05 of the 15 h model was not the start of a trend.
+- Its joint run has started.

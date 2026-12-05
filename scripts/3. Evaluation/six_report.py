@@ -379,7 +379,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
              f"{f2(mval(A90, 'tc', 'pos_cm') - mval(seeds('s6_d256x6_noTC_AN_tok_90k'), 'tc', 'pos_cm'))}–{f2(mval(A90, 'tc', 'pos_cm') - mval(seeds('s6_d256x6_noTC_AE_tok_90k'), 'tc', 'pos_cm'))} cm that the other two give in position, and the least smooth output. ")
           + ("Whether that is its fewer hours or its kind of motion is what the runs with 15 h and 56 h of Nymeria will show. " if not done("s6_d256x6_noTC_AN15_tok_90k") else
              f"Hours matter too: 15 h of Nymeria (6 % of it) take TotalCapture to {f2(val('s6_d256x6_noTC_AN15_tok_90k', 'tc'))}°, {f2(a90 - val('s6_d256x6_noTC_AN15_tok_90k', 'tc'))}° of the {f2(a90 - n90)}° that all 232 h give"
-             + (f", and 56 h to {f2(val('s6_d256x6_noTC_AN56_tok_90k', 'tc'))}°. " if done("s6_d256x6_noTC_AN56_tok_90k") else "; the 56 h run is still training. "))
+             + (f"; 56 h give {f2(val('s6_d256x6_noTC_AN56_tok_90k', 'tc'))}°, no better than 15 h (one seed each, and seeds differ by about 0.1°). So a small part of the gain comes with the first few hours and most of it between 56 h and the full set; BONES-SEED's 141 h sit on the same curve. "
+                if done("s6_d256x6_noTC_AN56_tok_90k") else "; the 56 h run is still training. "))
           + ("" if not done("jt_d256x6_noTC_AE_tok_90k") else "On DIP-IMU test after joint training the two single additions are again the same model, and the four sets together are a little better than either "
              f"({f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} against {f2(mval(seeds('jt_d256x6_noTC_AE_tok_90k'), 'dip', 'pos_cm'))} cm in position, {f2(mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'mesh_cm'))} against {f2(mval(seeds('jt_d256x6_noTC_AE_tok_90k'), 'dip', 'mesh_cm'))} cm in mesh error).") + "</p>")
 
