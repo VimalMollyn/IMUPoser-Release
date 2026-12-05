@@ -210,13 +210,22 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     best_li = (f"<li><b>Best model so far, usable on both test sets:</b> 25 M on 918 h with dataset tokens, 90,000 steps, joint training: {quad('jt_d512x8_noTC_ANBE_tok_90k')} on DIP-IMU test (SIP ° / angular ° / position cm / mesh cm) and {quad('jt_d512x8_noTC_ANBE_tok_90k', 'tc')} on TotalCapture. "
                if not done("jt_d384x6_noTC_ANBE_tok_90k") else
                f"<li><b>Best models so far, usable on both test sets:</b> 918 h with dataset tokens, 90,000 steps, joint training. 10.7 M: {quad('jt_d384x6_noTC_ANBE_tok_90k')} on DIP-IMU test (SIP ° / angular ° / position cm / mesh cm) and {quad('jt_d384x6_noTC_ANBE_tok_90k', 'tc')} on TotalCapture; "
-               f"25 M: {quad('jt_d512x8_noTC_ANBE_tok_90k')} and {quad('jt_d512x8_noTC_ANBE_tok_90k', 'tc')}. The two are level: their SIP differences are inside the range between seeds. ") + \
+               f"25 M: {quad('jt_d512x8_noTC_ANBE_tok_90k')} and {quad('jt_d512x8_noTC_ANBE_tok_90k', 'tc')}"
+               + ("" if not done("jt_d768x8_noTC_ANBE_tok_90k") else f"; 57 M: {quad('jt_d768x8_noTC_ANBE_tok_90k')} and {quad('jt_d768x8_noTC_ANBE_tok_90k', 'tc')}")
+               + ". They are level in SIP (differences inside the range between seeds)" + ("; the 57 M model is the best in position and mesh error and on TotalCapture, by about one seed spread. " if done("jt_d768x8_noTC_ANBE_tok_90k") else ". ")) + \
               f"The best fine-tuned model (25 M on AMASS) is level on DIP-IMU at {quad('ft_d512x8_noTC_90k')} and at {f2(val('ft_d512x8_noTC_90k', 'tc'), 1)}° on TotalCapture.</li>"
+    mo = D.get("mount_oracle"); left_li = ""
+    if mo and done("s6_d256x6_90k"):
+        t = mo["sets"]["tc"]
+        left_li = (f"<li><b>What is left on TotalCapture:</b> a model that had TotalCapture's own motions in training still scores {f2(val('s6_d256x6_90k', 'tc'))}°, so motion data could be worth at most {f2(a90 - val('s6_d256x6_90k', 'tc'))}° and the mixes have half of that. "
+                   f"A large part of the rest is constant: one rotation per sensor and subject, fitted with the labels on other sequences of the same subject, takes the 918 h model from {f2(t['base']['sip'])}° to {f2(t['fold']['sip'])}°. "
+                   "The next lever is on the sensor side (mounting and calibration), not more motion.</li>")
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
 <li><b>Data against model size, on TotalCapture (never seen in training):</b> at 0.8 M parameters the 918 h mix is level with AMASS alone ({f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d128x4_noTC_90k', 'tc'))}°); at 4.8 M it is {f2(a90 - m90)}° better ({f2(m90)}° against {f2(a90)}°, two seeds a side) and at 25 M {f2(val('s6_d512x8_noTC_90k', 'tc') - val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d512x8_noTC_90k', 'tc'))}°){p57}. {amass_size}</li>
 {which}
+{left_li}
 <li><b>Model size and training length, AMASS alone, DIP-IMU test after fine-tune:</b> {f2(val('ft_d128x4_noTC_90k'))}° at 0.8 M, {f2(val('ft_d256x6_90k'))}° at 4.8 M, {f2(val('ft_d512x8_noTC_90k'))}° at 25 M, all at 90,000 steps. At 30,000 steps the same models were at {f2(val('ft_d128x4'))}°, {f2(ref_mean)}° and {f2(val('ft_d512x8'))}°.</li>
 {best_li}
 <li><b>More data after adaptation, 4.8 M:</b> no gain under the standard fine-tune; {f2(ja - jm)}° SIP and {f2(mval(JT_A, 'dip', 'pos_cm') - mval(JT_M, 'dip', 'pos_cm'))} cm under joint training (three seeds a side, no overlap in position). RoMo, a further 958 h, adds nothing in accuracy even at 90,000 steps and makes the output less smooth.</li>
@@ -375,6 +384,15 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           f"It is the most that better motion coverage can give this model: {f2(a90 - seen)}° below AMASS without those motions ({f2(a90)}°). The mixes, at {f2(best_mix)}–{f2(worst_mix)}°, recover {f2(a90 - worst_mix)}–{f2(a90 - best_mix)}° of it, about half. "
           f"The remaining {f2(seen, 1)}° and {f2(val('s6_d256x6_90k', 'tc', 'pos_cm'), 1)} cm are there even when the model has seen the exact motions, so they come from the difference between synthetic and real sensors (noise, mounting, calibration, the labels themselves), which no amount of motion data addresses. "
           "So motion data could never be worth more than about 1.6° on this test at this model size, and the mixes already have half of that.</p>")
+        mo = D.get("mount_oracle")
+        if mo:
+            t = mo["sets"]["tc"]
+            A("<h4>What the rest is: a test with the sensors' mounting</h4>")
+            A(f"<p>A diagnostic on the 4.8 M, 918 h model (TotalCapture {f2(t['base']['sip'])}°). For each TotalCapture subject, one constant rotation per sensor is fitted through the frozen model on every other sequence of that subject, using the labels, and the model is scored on the remaining sequences with those rotations applied to its input. "
+              f"The error falls to {f2(t['fold']['sip'])}° SIP, {f2(t['fold']['ang'])}° angular and {f2(t['fold']['pos_cm'])} cm (from {f2(t['base']['sip'])}° / {f2(t['base']['ang'])}° / {f2(t['base']['pos_cm'])} cm); fitted on the scored sequences themselves, to {f2(t['ceil']['sip'])}°. "
+              "The fitted rotations are mostly 10–20° on the forearms, 3–11° on the lower legs and under 5° on the head and pelvis. For the three subjects with twelve sequences each they repeat between the two halves and take 0.2°, 1.7° and 1.3° off the SIP error; the two subjects with four and five sequences are less consistent and gain little. "
+              f"So {f2(t['base']['sip'] - t['fold']['sip'])}° of the error, more than all the added motion data bought, is a constant rotation per sensor and subject between the real data and the bone-aligned synthetic sensors of the training data: sensor mounting, calibration, or the labels' convention; this test cannot tell which. "
+              "This uses the labels, so it measures what there is to gain, not a method; estimating those rotations without labels is the next step.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
@@ -442,7 +460,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     A("<p>Under the standard fine-tune the two are level at every size: what separates them on TotalCapture does not survive rewriting the model on DIP-IMU train. "
       "Joint training keeps TotalCapture usable and shows a difference, but it flatters the 918 h models in SIP: they already had dataset vectors, while the AMASS models have to learn them during the short joint phase. "
       "A control with vectors on both sides from the first step put the data effect on DIP-IMU test at about 0.4° and 0.2 cm at 4.8 M. "
-      "The 4.8 M rows are means of two seeds a side; the other sizes are one run each. Cells still marked with a step are the adaptation runs of the 57 M mix.</p>")
+      "The 4.8 M rows are means of two seeds a side; the other sizes are one run each.</p>")
 
     # ---------------- model types
     A("<h2>Model types</h2>")

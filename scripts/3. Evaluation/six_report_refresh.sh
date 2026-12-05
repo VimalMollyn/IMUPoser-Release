@@ -21,6 +21,8 @@ for r in sorted(os.listdir(C)):
             if l.strip():
                 d = json.loads(l); rows.append([d["step"], round(d["val"]["ang"], 3), round(d["dip"]["sip"], 3) if "dip" in d else None, round(d["tc"]["sip"], 3) if "tc" in d else None, round(d["dip"]["pos_cm"], 3) if "dip" in d else None, round(d["tc"]["pos_cm"], 3) if "tc" in d else None])
     e["log"] = rows; out["runs"][r] = e
+M = "/mnt/mx500-2/vimal_imuposer/imuposer_data/mount_oracle/s6_d256x6_noTC_ANBE_tok_90k.json"      # six_mount_oracle.py on the 4.8 M, 918 h model
+if os.path.isfile(M): out["mount_oracle"] = json.load(open(M))
 json.dump(out, sys.stdout)
 PY' > autoresearch/six_runs.json.tmp
 python3 -c "import json; d = json.load(open('autoresearch/six_runs.json.tmp')); print(len(d['runs']), 'runs,', sum('final' in v for v in d['runs'].values()), 'finished')"

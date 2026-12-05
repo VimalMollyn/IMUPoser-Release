@@ -2651,3 +2651,59 @@ mean 12.77 / 6.40 / 4.49 / 5.32). The two seeds agree to 0.05° and 0.02–0.03 
 280 h rung fine-tunes 0.19° and 0.14 cm (position) behind AMASS alone (12.58 / 4.35) and 0.11 cm behind the four-set
 mix (12.74 / 4.38): small and repeatable, in the direction "AMASS alone adapts best under the standard fine-tune".
 Its joint run has started.
+
+### Update 21:02 ET, 4 Dec — 57 M on 918 h under joint training; a constant rotation per sensor explains 0.9° of the TotalCapture error
+
+**57 M, 918 h, joint training** (`jt_d768x8_noTC_ANBE_tok_90k` finished). SIP ° / angular ° / positional cm / mesh cm.
+
+| 918 h with tokens, joint training | DIP-IMU test | jitter | TotalCapture afterwards | jitter |
+|---|---|---|---|---|
+| 0.8 M | 12.92 / 6.41 / 4.40 / 5.19 | 10.4 | 13.12 / 11.54 / 5.57 / 6.22 | 19.9 |
+| 4.8 M (2 seeds) | 12.49 / 6.19 / 4.11 / 4.89 | 7.3 | 12.05 / 11.22 / 5.10 / 5.74 | 12.7 |
+| 10.7 M | 12.14 / 6.09 / 4.05 / 4.83 | 6.5 | 11.86 / 11.22 / 5.04 / 5.68 | 10.9 |
+| 25 M | 12.34 / 6.12 / 4.05 / 4.82 | 5.5 | 11.68 / 11.25 / 5.02 / 5.68 | 9.4 |
+| 57 M | **12.17 / 6.06 / 3.98 / 4.70** | 5.5 | **11.55 / 11.33 / 4.96 / 5.59** | 8.7 |
+
+- The 57 M model is the best model of the study that is usable on both test sets: lowest position and mesh error on
+  DIP-IMU test (3.98 / 4.70 cm; 0.07 and 0.12 cm ahead of 10.7 M and 25 M, about one seed spread) and lowest
+  TotalCapture (11.55). In SIP it is level with the 10.7 M model (12.17 against 12.14).
+- All five size pairs are now complete under all three protocols. Against its AMASS partner (13.09 / 6.16 / 4.29 /
+  5.14) the 57 M mix is 0.92° and 0.31 cm ahead under joint training, with the standing caveat about SIP.
+
+**Diagnostic: sensor mounting** (`scripts/3. Evaluation/six_mount_oracle.py`, on `s6_d256x6_noTC_ANBE_tok_90k`). For each
+test subject one rotation per sensor (multiplied on the right of the sensor's global orientation; accelerations
+untouched) is fitted through the frozen model by gradient descent on the output error against the labels, on every
+other sequence of the subject, and the model is scored on the remaining sequences with the rotations applied (both
+ways round, so every sequence is scored by rotations that did not see it). "Ceiling": fitted on the scored sequences.
+
+| TotalCapture, 4.8 M 918 h model, not adapted | sequences | as is | rotations from the other half | ceiling |
+|---|---|---|---|---|
+| s1 | 12 | 9.45 / 9.55 / 4.28 | 9.21 / 8.94 / 4.04 | 9.04 / 8.57 / 3.94 |
+| s2 | 12 | 12.29 / 10.84 / 4.67 | 10.58 / 9.41 / 4.23 | 10.43 / 9.18 / 4.11 |
+| s3 | 12 | 11.51 / 11.35 / 5.30 | 10.26 / 10.14 / 4.98 | 10.11 / 9.87 / 4.92 |
+| s4 | 5 | 14.67 / 11.29 / 6.10 | 14.14 / 11.38 / 6.10 | 13.09 / 10.54 / 5.60 |
+| s5 | 4 | 16.40 / 16.35 / 7.21 | 16.64 / 16.30 / 7.52 | 15.53 / 14.70 / 6.89 |
+| **all (frame-weighted)** | 45 | **11.95 / 11.20 / 5.11** | **11.04 / 10.31 / 4.87** | 10.71 / 9.86 / 4.69 |
+
+(SIP ° / angular ° / positional cm; "as is" reproduces the run's own TotalCapture numbers.)
+
+- **A constant rotation per sensor and subject is worth 0.91° SIP, 0.89° angular and 0.24 cm on TotalCapture**, on
+  sequences the rotations were not fitted on — more than everything the 870 added hours bought (0.73°). It takes the
+  held-out model to 11.04, the score of the model that had TotalCapture's motions in training (11.03).
+- The fitted rotations: forearms mostly 10–20°, lower legs 3–11°, head 3–5°, pelvis 0.5–4°. For s1–s3 the two halves
+  agree (e.g. s3 left forearm 16.8° and 19.7°; s2 13° and 14°). For s4 and s5 (2–3 sequences per half) they do not
+  and the cross-fitted gain is small or negative, while their ceilings are 1.6° and 0.9° better: too little data per
+  half, or sensors moved between takes.
+- What it is: a constant difference between the real data and the bone-aligned synthetic sensors of the training
+  data — sensor mounting, the calibration pose, or the labels' convention. This test cannot tell which, and it uses
+  the labels, so it is a measurement of headroom and not a method.
+- DIP-IMU test with the same model before adaptation: 23.02 / 8.85 / 5.53 → 21.18 / 10.35 / 5.63. SIP falls and
+  angular error rises: there the dominant constant is the labels' upper-arm convention on the output side, which
+  input rotations only trade against other joints. Not informative for DIP-IMU; the joint-trained model is the one to
+  test there.
+- Next on this line: (1) are the rotations shared across subjects (fit on some subjects, score on others)? Then they
+  are a convention and one correction serves everyone. (2) the same test on the AMASS-only and the 57 M models, and
+  on the joint-trained model for DIP-IMU. (3) a label-free estimate of the rotations, as MountNet did for three
+  sensors, or training with random mounting rotations.
+
+**Started on GPU 2:** `s6_d256x6_noTC_AB_tok_90k_s2` (second seed of AMASS + BONES-SEED).
