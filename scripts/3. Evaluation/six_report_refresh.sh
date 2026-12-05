@@ -23,7 +23,9 @@ for r in sorted(os.listdir(C)):
     e["log"] = rows; out["runs"][r] = e
 M = "/mnt/mx500-2/vimal_imuposer/imuposer_data/mount_oracle/s6_d256x6_noTC_ANBE_tok_90k.json"      # six_mount_oracle.py on the 4.8 M, 918 h model
 if os.path.isfile(M): out["mount_oracle"] = json.load(open(M))
-import glob                                                                                         # six_twist_scan.py: fixed forearm twist, by model
+import glob
+out["mount_oracle_more"] = {os.path.basename(f)[:-5]: json.load(open(f)) for f in glob.glob(os.path.dirname(M) + "/*.json") if not os.path.basename(f).startswith(("twist_", "s6_d256x6_noTC_ANBE_tok_90k"))}
+# six_twist_scan.py: fixed forearm twist, by model
 out["twist_scan"] = {os.path.basename(f)[6:-5]: json.load(open(f))["twists"] for f in glob.glob(os.path.dirname(M) + "/twist_*.json")}
 json.dump(out, sys.stdout)
 PY' > autoresearch/six_runs.json.tmp

@@ -2951,3 +2951,50 @@ and its fine-tune finished. Held-out TotalCapture, not adapted; SIP ° / angular
 - Its joint run has started.
 
 Correction to the 00:02 ET report: ten training runs were going then, not twelve (I counted two diagnostic jobs).
+
+### Update 01:32 ET, 5 Dec — 15 h of Nymeria under joint training; mounting diagnostic on the 57 M model; a correction on the wrist twist
+
+**AMASS + 15 h of Nymeria, joint training** (`jt_d256x6_noTC_AN15_tok_90k`): 13.06 / 6.29 / 4.37 / 5.21 on DIP-IMU
+test, TotalCapture 12.37 afterwards. Against AMASS alone (13.14 / 6.34 / 4.41 / 5.26) and all of Nymeria (12.74 / 6.31 /
+4.30 / 5.15, two seeds): the 15 h give little on DIP-IMU test (0.08°, 0.04 cm), less than their share on TotalCapture.
+
+**Mounting diagnostic, 57 M 918 h model** (TotalCapture, not adapted; SIP ° / angular ° / positional cm):
+
+| model | as is | rotations from the other subjects | from the subject's other sequences | ceiling |
+|---|---|---|---|---|
+| 4.8 M, 918 h | 11.95 / 11.20 / 5.11 | 11.41 / 10.69 / 5.13 | 11.04 / 10.31 / 4.87 | 10.71 / 9.86 / 4.69 |
+| 4.8 M, AMASS | 12.69 / 11.57 / 5.46 | 12.52 / 11.13 / 5.57 | 11.96 / 10.78 / 5.29 | 11.58 / 10.29 / 5.09 |
+| 57 M, 918 h | 11.64 / 11.36 / 5.01 | 11.54 / 10.98 / 5.17 | 11.19 / 10.49 / 4.76 | 10.94 / 10.02 / 4.66 |
+
+- The 57 M model gains half as much in SIP from per-subject rotations as the 4.8 M model (0.45° against 0.91°), the
+  same in angular error (0.87°), and almost nothing in SIP from the shared ones (0.10°).
+- **With the rotations applied the 4.8 M model is the better one (11.04 against 11.19).** So part of what the 57 M
+  model gained on TotalCapture (11.64 against 11.95) looks like tolerance of the mounting offset rather than better
+  pose estimation; with the offset out of the way, size buys nothing on this test. One run a size.
+
+**Correction: the wrist's twist is not a clean label-free source for the forearm offset.** At 23:32 ET I wrote that in
+AMASS the wrist joint carries a mean twist of −10° to −14°, from two subsets. Checked on more data (mean twist about
+the forearm, left / right, degrees):
+
+| data | mean wrist twist | spread |
+|---|---|---|
+| AMASS: ACCAD | −14 / −12 | 17 |
+| AMASS: CMU | −10 / −8 | 18 |
+| AMASS: BMLmovi | −1 / −3 | 18 |
+| AMASS: KIT | +6 / +4 | 19 |
+| Nymeria (two files) | −25 / −13, −16 / −10 | 16 |
+| BONES-SEED (two files) | −15 / −18, −15 / −14 | 9–12 |
+| Embody 3D (two files) | +5 / +2, +7 / −1 | 23–27 |
+
+- The mean depends on the data set's own labelling of the forearm and wrist (the same kind of difference found
+  earlier for collars and upper arms), from −25° to +7°. TotalCapture's measured −11° / −7° is inside that range but
+  the poses do not single it out. The running AMASS-only `--wtwist` run stays as a test of the mechanism; I am not
+  launching the 918 h version, where the option would add a different mean twist per data set.
+- The fixed-twist and oracle results are unaffected: they do not depend on where the number comes from.
+
+**Early look at the two sensor-side runs** (same seed and step as their partners; mid-schedule, not results):
+mounting rotations, 918 h, step 10,000: 12.67 / 11.16 / 5.49 against 13.19 / 11.83 / 5.62; wrist twist, AMASS, step
+5,000: 13.43 / 11.33 / 5.94 against 13.44 / 11.66 / 5.88, and 3.5° worse in angular error on DIP-IMU before adaptation
+(DIP-IMU's forearm sensors are the label elbows by construction).
+
+**Started on GPU 2:** `s6_d256x6_noTC_ANBE_tok_mount_90k_s2`, a second seed of the mounting-rotation run.

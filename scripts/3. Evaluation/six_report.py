@@ -402,14 +402,21 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  "most of it is shared by all five subjects. The shared part is a twist about the limb's long axis, about 12° and 8° on the left and right forearm sensors and about 4° on the lower-leg sensors, mirrored left to right; head and pelvis show nothing shared. "
                  "A likely cause, not tested: a sensor worn near the wrist follows the forearm's twist, while the synthetic sensor takes its orientation from the elbow joint of the body model, which carries only part of it. ")
               + "This uses the labels, so it measures what there is to gain, not a method. A run that trains with random mounting rotations is in progress.</p>")
+            mo2 = D.get("mount_oracle_more", {})
+            if mo2:
+                lab = {"s6_d256x6_noTC_90k": "4.8 M, AMASS alone", "jt_d256x6_noTC_ANBE_tok_90k_tc": "4.8 M, 918 h, joint-trained", "s6_d768x8_noTC_ANBE_tok_90k": "57 M, 918 h"}
+                fq = lambda v: f"{f2(v['sip'])} / {f2(v['ang'])} / {f2(v['pos_cm'])}"
+                rows = [["4.8 M, 918 h", fq(t["base"]), fq(t["across"]) if "across" in t else "–", fq(t["fold"]), fq(t["ceil"])]] + [[lab[k], fq(v["base"]), fq(v["across"]) if "across" in v else "–", fq(v["fold"]), fq(v["ceil"])] for k, v in ((k, mo2[k]["sets"]["tc"]) for k in lab if k in mo2)]
+                A(table(["model, TotalCapture not adapted", "as is", "rotations from the other subjects", "from the subject's other sequences", "ceiling"], rows))
+                A("<p class='muted'>SIP ° / angular ° / position cm. The data and the rotations add up: AMASS alone with per-subject rotations reaches what the 918 h model reaches without them. The 57 M model gains half as much in SIP as the 4.8 M model, and with the rotations the 4.8 M model is the better of the two, which suggests that part of what the large model gained on TotalCapture was tolerance of this offset.</p>")
             ts = D.get("twist_scan", {}); two = [ts[k] for k in ("s6_d256x6_noTC_ANBE_tok_90k", "s6_d256x6_noTC_ANBE_tok_90k_s2") if k in ts]
             if len(two) == 2:
                 tv = lambda tw, k: sum(x[tw][k] for x in two) / 2
                 A(f"<p>Measured directly, without a model, the real forearm sensors of TotalCapture are twisted about the arm's axis against the label elbows by about 11° (left) and 7° (right) in every subject; DIP-IMU shows no such offset (under 1°), because its labels were computed from the sensors. "
-                  f"In AMASS the wrist joint carries a mean twist of the same sign and size (8–14°), which a sensor worn near the wrist would follow and the synthetic sensor, placed on the elbow joint, does not. "
+                  f"A sensor worn near the wrist follows the forearm's twist, and the synthetic sensor, placed on the elbow joint, does not carry the part of it that the body model gives to the wrist joint. How much that is depends on the data set: the wrist's mean twist is 8–25° of the right sign in parts of the training data (ACCAD, CMU, Nymeria, BONES-SEED) and −3° to +7° in others (BMLmovi, KIT, Embody 3D), so the poses are not a clean source for the number. "
                   f"With one fixed twist of 10° on both forearm sensors and nothing fitted, the two 4.8 M 918 h models go from {f2(tv('0.0', 'sip'))}° / {f2(tv('0.0', 'ang'))}° to {f2(tv('10.0', 'sip'))}° / {f2(tv('10.0', 'ang'))}° (SIP / angular) on TotalCapture; 8° to 12° give the same. "
                   "The angle was chosen after looking at the test set, so this is evidence for the cause, not a result to report as held-out. "
-                  "The clean test is running: a model trained on synthetic forearm sensors that carry the wrist's twist, computed from the training poses alone.</p>")
+                  "Two label-free tests are running: training with random mounting rotations of every sensor, and an AMASS-only model whose synthetic forearm sensors carry the wrist's twist.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
