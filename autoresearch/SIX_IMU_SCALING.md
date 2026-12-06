@@ -3588,3 +3588,30 @@ Interim (TotalCapture, mid-schedule): online with mounting rotations 12.83 / 10.
 reading in a row below the 13.22 of the online model without the option: 12.92, 12.77, 12.83); twist only seed 2
 11.54 at step 40,000; AMASS-only online seed 2 under joint training at step 4,500 of 7,500: DIP-IMU test 14.19 (seed 1
 finished at 14.74).
+
+### Update 01:02 ET, 6 Dec — online, AMASS only, second seed under joint training: 14.17; the mix keeps its lead online
+
+`jt_d256x6_noTC_causal_90k_s2`: 14.17 / 6.64 / 4.85 / 5.74 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh
+cm), TotalCapture 13.82 / 11.92 / 5.96 / 6.75 afterwards. Seed 1 was 14.74 / 6.81 / 5.20 / 6.14 and 14.00.
+
+Online, 4.8 M, joint training, two seeds a side:
+
+| | AMASS only | 918 h mix | difference of means | closest pair |
+|---|---|---|---|---|
+| DIP-IMU test SIP ° | 14.74, 14.17 | 13.69, 13.69 | 0.77 | 0.48 |
+| DIP-IMU test position cm | 5.20, 4.85 | 4.65, 4.69 | 0.36 | 0.16 |
+| TotalCapture SIP ° afterwards | 14.00, 13.82 | 13.01, 12.94 | 0.94 | 0.81 |
+
+Reading. The mix stays ahead of AMASS alone under joint training for every pairing of seeds, on both test sets, so
+the online data gain survives adaptation by joint training (as offline) while the standard fine-tune hides it (previous
+note). The size of the DIP-IMU gain is less certain than it looked from seed 1: the two AMASS seeds are 0.57° apart
+(the offline joint spread is up to 0.4°), so "about 0.5–0.8°" is the honest range, not 1.05°.
+
+Started on GPU 2 as queued: `s6_d512x8_noTC_ANBER_tok_90k_s2`, the second seed of the 25 M model with RoMo.
+
+Interim: the 25 M model with RoMo under joint training is at 11.86 / 6.15 / 3.94 on DIP-IMU test at step 1,500 of
+7,500 (TotalCapture 11.69; not final; its partner without RoMo finished at 12.34 / 6.12 / 4.05, TotalCapture 11.68).
+TotalCapture, mid-schedule: 10.7 M with mounting rotations 11.15 at step 60,000 (10.95 at 55,000); 10.7 M with
+mounting rotations and RoMo 11.82 at step 25,000; uniform 3° 11.55 at step 80,000; twist only 11.41 at step 75,000
+(seed 1) and 11.40 at step 45,000 (seed 2); online with mounting rotations 12.87 at step 75,000; AMASS with mounting
+rotations, seed 2, 12.01 at step 45,000.
