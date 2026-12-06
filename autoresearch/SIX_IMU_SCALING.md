@@ -3850,3 +3850,39 @@ label version (suit skeleton instead of the SMPL fit), the amount (264 h against
 240 Hz instead of through the 50 fps copies) at once. The four-way runs on identical clips separate these; at their
 latest matched step (55,000, SMPL-fit labels) measured sensors read 11.99 against 12.24 for synthetic (two seeds each),
 and at step 50,000 with suit-skeleton labels 11.82 against 12.04. Fine-tune and joint run of this model are running.
+
+### Update 14:02 ET, 6 Dec — AMASS + measured Nymeria, both seeds: 11.77 on TotalCapture and 12.41 after the fine-tune (the first added data ahead of AMASS alone there)
+
+Finished (4.8 M, tokens, 90,000 steps; SIP ° / angular ° / positional cm / mesh cm):
+
+- `s6_d256x6_noTC_AXdir_tok_90k` and `_s2` (AMASS + Nymeria with measured trackers and suit-skeleton labels): TotalCapture
+  11.72 / 11.14 / 5.07 / 5.72 and 11.81 / 11.17 / 5.06 / 5.71; DIP-IMU test not adapted 22.84 and 22.96.
+- Their standard fine-tunes: 12.40 / 6.31 / 4.21 / 5.03 and 12.42 / 6.36 / 4.30 / 5.14 on DIP-IMU test.
+- `ft_d256x6_noTC_AXdirBE_tok_90k` (the four-set mix with measured Nymeria, fine-tuned): 12.65 / 6.32 / 4.34 / 5.13.
+
+| 4.8 M, 90,000 steps | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|
+| AMASS alone (2 seeds) | 12.63 / 11.58 / 5.47 / 6.21 | 12.58 / 6.28 / 4.35 / 5.20 |
+| AMASS + Nymeria as before: synthetic sensors, SMPL fit (2 seeds) | 11.94 / 11.26 / 5.17 / 5.82 | 12.77 / 6.40 / 4.49 / 5.32 |
+| AMASS + Nymeria measured trackers, suit-skeleton labels (2 seeds) | 11.77 / 11.16 / 5.07 / 5.72 | 12.41 / 6.34 / 4.26 / 5.09 |
+| four-set mix as before (2 seeds) | 11.91 / 11.19 / 5.09 / 5.73 | 12.74 / 6.40 / 4.38 / 5.19 |
+| four-set mix, Nymeria measured (1 seed) | 11.54 / 11.07 / 4.92 / 5.54 | 12.65 / 6.32 / 4.34 / 5.13 |
+
+Reading.
+
+- On TotalCapture the two-set model gains 0.17° SIP and 0.10 cm from the measured set (11.72, 11.81 against 11.97,
+  11.91: the seeds do not overlap), half of what the four-set mix gained (0.37°, one seed).
+- **After the standard fine-tune the measured set is 0.36° SIP, 0.23 cm in position and 0.23 cm in mesh error ahead of
+  the synthetic one** (12.40, 12.42 against 12.79, 12.74), and 0.17° / 0.09 cm ahead of AMASS alone. Every earlier
+  addition (Nymeria, BONES-SEED, Embody 3D, RoMo, at every size) was level with or behind AMASS alone after the fine-tune;
+  this is the first that is ahead. The two seeds are 0.02° apart; fine-tuned seeds have differed by 0.2–0.3°
+  elsewhere, so the SIP gain against AMASS alone is at the edge, the one against synthetic Nymeria is beyond it.
+- The four-set mix with the measured set, fine-tuned, is only 0.09° ahead of the mix as before: the extra synthetic
+  sets dilute it.
+- Still not separated: sensors against label version. The four-way runs are at steps 55,000–60,000; with SMPL-fit
+  labels at step 60,000 measured sensors read 11.92 against 12.20 (two seeds each), with suit-skeleton labels at
+  step 55,000 11.76 against 11.97.
+
+Joint runs of the three finished models are training (the mix at step 3,000: 12.40 / 6.21 / 4.07 on DIP-IMU test,
+TotalCapture 11.62). Queued behind them: a second seed of the mix with measured Nymeria (GPU 4), the same mix with
+uniform 3° mounting rotations (GPU 2), and a 25 M model on the mix with measured Nymeria and RoMo (GPU 2).
