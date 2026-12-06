@@ -3615,3 +3615,76 @@ TotalCapture, mid-schedule: 10.7 M with mounting rotations 11.15 at step 60,000 
 mounting rotations and RoMo 11.82 at step 25,000; uniform 3° 11.55 at step 80,000; twist only 11.41 at step 75,000
 (seed 1) and 11.40 at step 45,000 (seed 2); online with mounting rotations 12.87 at step 75,000; AMASS with mounting
 rotations, seed 2, 12.01 at step 45,000.
+
+### Update 02:10 ET, 6 Dec — Nymeria's measured Xsens trackers: download, conversion, first numbers; six runs paused
+
+Direction from the user (6 Dec): "are you using the nymeria imu data?" (no: motion only, sensors synthesised) → "but
+apparently nymeria has xsens" → "download all the sensors data" → "you can pause the other training then. because it
+might not be as good. we need to use the xsense imu". Training on measured Xsens trackers is now the priority.
+
+**What the dataset holds.** `body_raw/xdata.npz` of every sequence has, at 240 Hz, the suit's 17 trackers: orientation
+(`sensor_qWXYZ`) and free acceleration (`sensor_freeAcceleration`, global frame, gravity removed), next to the suit's
+23-segment skeleton. The MVNX adds only the magnetic field. All six positions of this study are among the trackers
+(pelvis, head, both forearms, both lower legs). The earlier pipelines only ever pulled the SMPL fit.
+
+**Download** (`nymeria_real_fetch.py`, fig3 `tools/nymeria_real_fetch.sh`, log `logs/nymeria/fetch.log`): the user's new
+link file has 1,100 sequences. Per sequence only `xdata.npz` (433 MB of the 1.2 GB zip) and the SMPL file are
+transferred by range request; kept are the trackers at 240 Hz, the skeleton at 60 Hz and the SMPL file (135 + 70 MB).
+About 88 MB/s on eight streams; the device recordings of the glasses and wristbands (`motion.vrs`) follow as a second
+stage. 5 of the first 238 sequences have no SMPL file in their zip.
+
+**Conversion** (`nymeria_xsens_convert.py`, `tools/nymeria_xsens_convert.sh <gpu> <i> <n>`), four sets with the same clips:
+
+| set | sensors | labels |
+|---|---|---|
+| `nymeria_xsens` | measured | the dataset's SMPL fit |
+| `nymeria_xsyn` | synthesised from those labels | the dataset's SMPL fit |
+| `nymeria_xdir` | measured | straight from the suit's skeleton |
+| `nymeria_xdsyn` | synthesised from those labels | straight from the suit's skeleton |
+
+Sensors: tracker orientation times one constant per tracker and sequence (fitted against the label bones: the
+calibration a real system does with a pose), free acceleration averaged over four 240 Hz samples per 60 fps frame.
+What had to be handled:
+
+- Packet-loss gaps: the suit's software fills them by blending the quaternions before and after linearly; when the two
+  have opposite signs the blend runs through zero (norm 1 → 0 → 1 over about 12 frames) and the free acceleration there
+  is wrong (−9.8 at the middle). 0.1–0.5 % of frames per tracker; refilled from the good neighbours (`repair()`).
+- Label frames and tracker frames: one label per tracker frame at an offset of about 240 frames, but the timestamps
+  jitter, a few are garbage, and either stream can miss frames. Matching by smoothed timestamp with a median-filtered
+  index offset (`align()`) recovers the 7 % of sequences that a constant offset lost.
+- The SMPL fit lives in the glasses' world and the suit in its own; the two drift against each other in heading (tens
+  of degrees over a sequence). Nothing in the conversion depends on heading.
+- **The dataset's SMPL fit follows the suit only loosely.** After the best constant per tracker, the trackers sit 6–12°
+  (median over a sequence, mean of the six; forearms 15–20°) from the fit's bones, and 0.6–1.2° from the suit's own
+  segments. For scale, measured the same way on this study's data: TotalCapture 4–5° (forearms, legs) and DIP-IMU 1–2°;
+  synthetic sets 0° by construction. So with the fit's labels the measured trackers would mostly teach the model the
+  fit's error. Hence the second label version: every SMPL joint turns as its Xsens segment does from the T-pose, plus
+  one constant per joint and sequence that puts it on the fit's convention (DIP-IMU's labels were made the same way,
+  from its trackers). The public converter github.com/nawta/nymeria_smpl_processor (the user asked whether I had used
+  it: no) does that direct mapping from the MVNX, without body shape, hands or sensors.
+- Measured against synthesised acceleration (same smoothing): correlation 0.73–0.93 with the suit-skeleton labels,
+  0.5–0.6 with the fit's (heading drift, loose fit); similar size (rms 2.0 against 2.1 m/s² on one sequence).
+
+**Existing models on 12 converted sequences** (`six_eval_files.py`; these clips were in the mix's training data as
+synthetic Nymeria; SIP ° / angular ° / position cm):
+
+| model | synthetic sensors, fit labels | measured sensors, fit labels | measured sensors, suit-skeleton labels |
+|---|---|---|---|
+| 918 h mix, Nymeria token | 7.03 / 3.14 / 1.99 | 14.50 / 12.89 / 5.55 | 14.76 / 6.42 / 4.91 |
+| 918 h mix + mounting rotations, Nymeria token | 7.72 / 5.27 / 2.56 | 14.81 / 12.55 / 5.80 | 15.28 / 9.28 / 5.42 |
+| AMASS only | 17.66 / 7.42 / 6.88 | 21.74 / 15.85 / 8.54 | 21.71 / 8.81 / 7.80 |
+
+The conversion is sane (no garbage), and a model trained on synthetic sensors is about twice as bad on the same
+motions with the measured ones (7.0 → 14.5–14.8). Part of that is the label version, not the sensors (the model was
+trained on the fit's labels; the skeleton labels differ from them by 5–20° at the upper arms and spine), which is what
+the fourth set separates. The mounting-rotation model is not better on measured Nymeria trackers.
+
+**Paused for this** (six chains; launch lines saved on fig3 in `logs/six/paused_20261206.txt`; each resumes from its last
+evaluation when relaunched with the same name): 25 M with RoMo seed 2 (step 0), 25 M with mounting rotations (15,000),
+10.7 M with mounting rotations (60,000), the same with RoMo (25,000), twist only seed 2 (45,000), AMASS with mounting
+rotations seed 2 (45,000). Still running, each within two hours of its end: uniform 3° (85,000), twist only seed 1
+(85,000), online with mounting rotations (80,000), 25 M with RoMo under joint training (3,000 of 7,500).
+
+**Next.** When the conversion is through: AMASS + each of the four sets at 4.8 M, 90,000 steps, tokens, same clips —
+measured against synthetic sensors at fixed labels, and fit against suit-skeleton labels at fixed sensors — with the
+fine-tune and joint runs on DIP-IMU, whose sensors and labels are of the same kind as `nymeria_xdir`.
