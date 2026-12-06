@@ -3967,7 +3967,7 @@ No training run finished since 15:02 ET. Work on the data side:
   shoulders, elbows and wrists; across Nymeria sequences it varies by 3–5° (trunk, legs) to 9–16° (arms). That
   variation is how loosely Nymeria's SMPL fit follows the suit, and it is the price of having no fit: per recording
   the labels of these sets can sit that far from what a fit would give. Body shape is the mean shape, hands at rest.
-- Emokine: all 63 recordings converted (12 minutes in total, 240 Hz); trackers 0.5° (median) from the label bones,
-  measured against synthesised acceleration 0.8. AnDy (14.7 GB of MVNX) converts as soon as its download ends; CIP
-  is downloaded but comes as spreadsheets and needs its own reader. UNIPD-BPE and Virginia Tech are not fetched yet.
+- Emokine: all 63 recordings converted (12 minutes in total, 240 Hz); trackers 0.36° (median) from the label bones,
+  measured against synthesised acceleration 0.81. AnDy (14.7 GB, one nested archive per participant) is being unpacked
+  and converts after that; CIP is downloaded but comes as spreadsheets (csv / xlsx per tracker) and needs its own reader. UNIPD-BPE and Virginia Tech are not fetched yet.
 - The trainer maps `xsens_*` folders to one dataset vector of their own (`spare1`).
