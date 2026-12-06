@@ -3971,3 +3971,19 @@ No training run finished since 15:02 ET. Work on the data side:
   measured against synthesised acceleration 0.81. AnDy (14.7 GB, one nested archive per participant) is being unpacked
   and converts after that; CIP is downloaded but comes as spreadsheets (csv / xlsx per tracker) and needs its own reader. UNIPD-BPE and Virginia Tech are not fetched yet.
 - The trainer maps `xsens_*` folders to one dataset vector of their own (`spare1`).
+
+### Update 17:00 ET, 6 Dec — AnDy converted (7 h); Virginia Tech downloading; no new training final
+
+- AnDy: all 195 trials converted, 7.03 h at 240 Hz; trackers 0.28° (median; worst recording 0.96°) from the label
+  bones, measured against synthesised acceleration 0.70, no invalid tracker frames. (The archive holds one nested
+  archive per participant; fig3 has no `unzip`, unpacked with Python.)
+- Virginia Tech Natural Motion: 25 MVNX archives, 97.5 GB, licence CC BY-NC 3.0 US; downloading to
+  `/mnt/mx500-3/vimal_imuposer/xsens_public/virginia` at about 33 MB/s.
+- UNIPD-BPE: the OSF page only holds a pointer; the data is on a University of Padova OneDrive share, which needs a
+  browser session. Not fetched.
+- CIP: downloaded (csv / xlsx per tracker), reader not written.
+
+Runs: ten training, no new final. Four-way pretraining at step 75,000 on TotalCapture, SMPL-fit labels: measured 11.95
+and 12.02, synthetic 12.22 and 12.22. Suit-skeleton labels at step 70,000: measured 11.67 and 11.74, synthetic 11.84
+and 12.12. 10.7 M on AMASS + the measured set: 11.65 at step 70,000. A run that adds the public Xsens sets waits for
+Virginia Tech to be converted, so that the addition is tens of hours and not seven.
