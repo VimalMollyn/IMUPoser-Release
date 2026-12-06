@@ -3573,3 +3573,18 @@ Also since the last note: the 25 M model with RoMo is at step 1,250 of 1,500 of 
 6.29 / 4.21, not final; the 25 M model without RoMo fine-tuned to 12.35 / 6.20 / 4.24). Interim on TotalCapture:
 uniform 3° 11.49 at step 75,000; twist only 11.44 at step 70,000 (seed 1) and 11.53 at step 35,000 (seed 2); AMASS
 with mounting rotations, seed 2, 11.84 at step 40,000.
+
+### Update 00:32 ET, 6 Dec — 25 M with RoMo, standard fine-tune: 12.41, level with 12.35 without RoMo
+
+`ft_d512x8_noTC_ANBER_tok_90k`: 12.41 / 6.30 / 4.22 / 5.01 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh
+cm). The 25 M model without RoMo fine-tuned to 12.35 / 6.20 / 4.24 / 5.02. Level: 0.06° in SIP and 0.02 cm in
+position, inside the 0.23–0.3° between seeds of a fine-tuned model. The 0.26° that RoMo gave this model on TotalCapture
+before adaptation does not show after the standard fine-tune, which is what the fine-tune has done to every data gain
+in this study (4.8 M: 12.58 on AMASS against 12.74 on 918 h; 57 M: 12.52 against 12.48). The joint run, the adaptation
+that has kept data gains so far, started on GPU 4 (`jt_d512x8_noTC_ANBER_tok_90k`; partner without RoMo: 12.34 / 6.12 /
+4.05 / 4.82, TotalCapture 11.68).
+
+Interim (TotalCapture, mid-schedule): online with mounting rotations 12.83 / 10.94 / 5.55 at step 70,000 (third
+reading in a row below the 13.22 of the online model without the option: 12.92, 12.77, 12.83); twist only seed 2
+11.54 at step 40,000; AMASS-only online seed 2 under joint training at step 4,500 of 7,500: DIP-IMU test 14.19 (seed 1
+finished at 14.74).
