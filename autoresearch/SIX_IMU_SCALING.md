@@ -3753,3 +3753,51 @@ Joint runs of the three models are training. Still running besides them: the 25 
 Nymeria Xsens: 713 of 1,100 sequences downloaded, 591 converted. 21 could not be used: 20 have no SMPL file in their
 zip and one raw file is damaged. For 36 of the 591 converted (6 %) only the suit-skeleton sets were written (the fit's
 frames could not be matched). 150 h converted so far.
+
+### Update 03:15 ET, 6 Dec — 25 M with RoMo under joint training: 11.94; mounting variants under joint training; Nymeria Xsens runs started
+
+**25 M with RoMo, joint training** (`jt_d512x8_noTC_ANBER_tok_90k`): 11.94 / 6.10 / 3.95 / 4.73 on DIP-IMU test (SIP ° /
+angular ° / positional cm / mesh cm), TotalCapture 11.60 / 11.14 / 4.81 / 5.45 afterwards. The 25 M model without RoMo:
+12.34 / 6.12 / 4.05 / 4.82 and 11.68 / 11.25 / 5.02 / 5.68.
+
+| 25 M, 90,000 steps | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 918 h | 11.74 / 11.26 / 5.02 / 5.67 | 12.35 / 6.20 / 4.24 / 5.02 | 12.34 / 6.12 / 4.05 / 4.82 | 11.68 |
+| 1,876 h, with RoMo | 11.48 / 11.14 / 4.80 / 5.44 | 12.41 / 6.30 / 4.22 / 5.01 | 11.94 / 6.10 / 3.95 / 4.73 | 11.60 |
+
+RoMo's gain at 25 M survives joint training: 0.40° SIP, 0.10 cm in position and 0.09 cm in mesh error on DIP-IMU test,
+where at 10.7 M there was nothing (12.19 against 12.14). 11.94 is the lowest DIP-IMU test SIP of any model here that
+stays usable on TotalCapture (57 M on 918 h: 12.17 / 6.06 / 3.98 / 4.70, TotalCapture 11.55). Caution: one seed a side,
+and joint-training seeds have differed by up to 0.4° in SIP, so the SIP gain alone is at the edge of what one pair can
+show; position and mesh error move the same way. The second seed of the 25 M model with RoMo is among the paused runs.
+
+**Mounting-rotation variants under joint training** (4.8 M, 918 h; rotations in pretraining only):
+
+| rotations | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|
+| none (2 seeds) | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 / 11.22 / 5.10 / 5.74 |
+| twist only, 10° | 12.59 / 6.34 / 4.18 / 4.98 | 11.76 / 11.04 / 4.99 / 5.60 |
+| uniform 3° | 12.36 / 6.31 / 4.17 / 4.97 | 11.52 / 11.03 / 4.92 / 5.56 |
+| uniform 6° | 12.32 / 6.47 / 4.13 / 4.92 | 11.98 / 11.08 / 4.97 / 5.59 |
+| per sensor (2 seeds) | 12.53 / 6.45 / 4.26 / 5.03 | 11.71 / 11.02 / 4.94 / 5.57 |
+
+On DIP-IMU test all five are within the joint-training seed spread in SIP (12.32–12.59), with 0.12–0.28° more angular
+error for the rotation models. On TotalCapture the uniform 3° model keeps the most (11.52, 0.53° better than without
+rotations), then per sensor (11.71) and twist only (11.76). The 3° setting is the best single compromise so far.
+Online with per-sensor rotations (`jt_d256x6_noTC_ANBE_tok_causal_mount_90k`): 13.48 / 6.69 / 4.65 / 5.51 on DIP-IMU
+test and 12.89 on TotalCapture, against 13.69 / 6.56 / 4.67 / 5.54 and 12.98 without (two seeds): 0.2° SIP on DIP-IMU
+test, inside the online seed spread, and no TotalCapture gain left after joint training.
+
+**Nymeria Xsens.** Download of the tracker data finished: 1,073 of 1,100 sequences (26 have no SMPL file in their zip,
+one raw file is damaged), 600 GB transferred in 1.85 h. Converted: 1,073 sequences, 279.5 h. Over all of them the
+trackers sit 0.74° (median) from the suit-skeleton labels and 10.6° from the dataset's SMPL fit (forearms 17.5°, head
+11°, lower legs and pelvis 5.3°); measured against synthesised acceleration correlates 0.85 (skeleton labels) and 0.59
+(fit). Selection (`nymeria_xsens_select.py`): 39 sequences rejected (tracker off the suit's own skeleton, holes in
+time from broken timestamps, or acceleration not following the skeleton), 22 usable with the skeleton labels only
+(`_extra`); **1,012 sequences, 264.0 h, identical in all four sets.**
+
+Started (4.8 M, tokens, 90,000 steps, each with fine-tune and joint run): AMASS + `nymeria_xdir` (GPU 2), + `nymeria_xdsyn`
+(GPU 5), + `nymeria_xsens` (GPU 1), + `nymeria_xsyn` (GPU 3): `s6_d256x6_noTC_AX{dir,dsyn,sens,syn}_tok_90k`. Queued
+behind their cache builds: a second seed of each, the mix with measured Nymeria in place of synthetic (AMASS + xdir +
+BONES-SEED + Embody, `..._AXdirBE_...`, GPU 4) and a 10.7 M model on AMASS + xdir (GPU 4). The device recordings of the
+glasses and wristbands are downloading as the second stage (303 GB free; it stops by itself at 150 GB free).

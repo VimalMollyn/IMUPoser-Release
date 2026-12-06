@@ -215,6 +215,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                + ("" if not done("jt_d768x8_noTC_ANBE_tok_90k") else f"; 57 M: {quad('jt_d768x8_noTC_ANBE_tok_90k')} and {quad('jt_d768x8_noTC_ANBE_tok_90k', 'tc')}")
                + ". They are level in SIP (differences inside the range between seeds)" + ("; the 57 M model is the best in position and mesh error and on TotalCapture, by about one seed spread. " if done("jt_d768x8_noTC_ANBE_tok_90k") else ". ")) + \
               f"The best fine-tuned model (25 M on AMASS) is level on DIP-IMU at {quad('ft_d512x8_noTC_90k')} and at {f2(val('ft_d512x8_noTC_90k', 'tc'), 1)}° on TotalCapture.</li>"
+    if done("jt_d512x8_noTC_ANBER_tok_90k"):
+        best_li = best_li.replace("</li>", f" With RoMo added to the 25 M model's data it reaches {quad('jt_d512x8_noTC_ANBER_tok_90k')} and {quad('jt_d512x8_noTC_ANBER_tok_90k', 'tc')}: "
+                                  "the lowest SIP and position error on DIP-IMU test here (one seed; joint-training seeds have differed by up to 0.4° in SIP).</li>")
     mo = D.get("mount_oracle"); left_li = ""
     if mo and done("s6_d256x6_90k"):
         t = mo["sets"]["tc"]
