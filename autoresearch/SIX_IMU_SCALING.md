@@ -3485,3 +3485,14 @@ finished. Held-out TotalCapture, not adapted; SIP ° / angular ° / positional c
   seeds at that step: 12.01 and 12.20). The twist-only setting is the one that can be argued from how the sensors are
   worn (straps let a sensor turn around the limb; pelvis and head mounts do not), not from a test set's numbers; if it
   matches the per-sensor runs, the result stands on that argument.
+
+### Update 19:02 ET, 5 Dec — uniform 6° model, standard fine-tune: 12.45
+
+`ft_d256x6_noTC_ANBE_tok_mount6_90k`: 12.45 / 6.90 / 4.41 / 5.22 on DIP-IMU test (SIP ° / angular ° / positional cm /
+mesh cm). Fine-tuned 4.8 M 918 h models: without rotations 12.74 / 6.40 / 4.38 / 5.19 (two seeds), per-sensor rotations
+12.77 / 6.83 / 4.51 / 5.29 (two seeds), 6° on every sensor 12.45 / 6.90 / 4.41 / 5.22. All three are within the seed
+range in SIP; both rotation models carry 0.4–0.5° more angular error on DIP-IMU test, whatever the sizes.
+
+The 25 M mounting run (GPU 5, shared with the 10.7 M mounting run on a GTX 1080 Ti) is alive but slow: no evaluation
+in its first three hours, about 3.5 h per 5,000 steps. It can be moved to GPU 4 (RTX 2080 Ti) when the 25 M RoMo
+chain ends there; the run resumes from its last evaluation.
