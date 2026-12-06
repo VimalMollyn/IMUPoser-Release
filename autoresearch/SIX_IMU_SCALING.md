@@ -3954,3 +3954,20 @@ from Nymeria.
 Runs: no new final since 15:02 ET. Four-way pretraining at step 70,000 on TotalCapture, two seeds each: SMPL-fit
 labels, measured 11.97 against synthetic 12.23; at step 65,000 with suit-skeleton labels, measured 11.77 against
 synthetic 12.03. 10.7 M on AMASS + the measured set: 11.70 at step 65,000.
+
+### Update 16:25 ET, 6 Dec — converter for public Xsens recordings; Emokine converted
+
+No training run finished since 15:02 ET. Work on the data side:
+
+- `xsens_mvnx_convert.py` reads any Xsens MVNX file (same structure as Nymeria's suit data: 23 segments, 17 trackers,
+  T-pose frame, per frame segment orientation, tracker orientation and free acceleration) and writes
+  `six60/xsens_<set>/` with measured sensors and labels taken from the suit's skeleton, as `nymeria_xdir`.
+- These sets have no SMPL fit, so the constant per joint between the suit's skeleton and the SMPL convention is the
+  mean over Nymeria (`consts`, 180 sequences → `xsens_smpl_const.json`): 1.5–11° for trunk and legs, 18–37° for feet,
+  shoulders, elbows and wrists; across Nymeria sequences it varies by 3–5° (trunk, legs) to 9–16° (arms). That
+  variation is how loosely Nymeria's SMPL fit follows the suit, and it is the price of having no fit: per recording
+  the labels of these sets can sit that far from what a fit would give. Body shape is the mean shape, hands at rest.
+- Emokine: all 63 recordings converted (12 minutes in total, 240 Hz); trackers 0.5° (median) from the label bones,
+  measured against synthesised acceleration 0.8. AnDy (14.7 GB of MVNX) converts as soon as its download ends; CIP
+  is downloaded but comes as spreadsheets and needs its own reader. UNIPD-BPE and Virginia Tech are not fetched yet.
+- The trainer maps `xsens_*` folders to one dataset vector of their own (`spare1`).

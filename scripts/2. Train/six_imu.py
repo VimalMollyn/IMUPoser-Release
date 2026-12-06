@@ -66,6 +66,8 @@ GROUPS = ["amass", "nymeria", "bones", "embody", "romo", "dip", "spare1", "spare
 def group_of(path, data):
     """Dataset group of a data file: its folder under --data; a file directly in --data (DIP-IMU train) is 'dip'."""
     parts = Path(os.path.relpath(path, data)).parts; g = parts[0] if len(parts) > 1 else "dip"
+    if g.startswith("xsens_"):
+        return GROUPS.index("spare1")                             # the public Xsens sets (xsens_andy, xsens_emokine, ...) share one vector
     return GROUPS.index(g if g in GROUPS else g.split("_")[0])     # nymeria_xsens, nymeria_xdir, ... share Nymeria's vector
 
 
