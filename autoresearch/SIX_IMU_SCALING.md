@@ -3886,3 +3886,18 @@ Reading.
 Joint runs of the three finished models are training (the mix at step 3,000: 12.40 / 6.21 / 4.07 on DIP-IMU test,
 TotalCapture 11.62). Queued behind them: a second seed of the mix with measured Nymeria (GPU 4), the same mix with
 uniform 3° mounting rotations (GPU 2), and a 25 M model on the mix with measured Nymeria and RoMo (GPU 2).
+
+### Update 14:32 ET, 6 Dec — the mix with measured Nymeria under joint training: 12.40 on DIP-IMU test, 11.68 on TotalCapture
+
+`jt_d256x6_noTC_AXdirBE_tok_90k`: 12.40 / 6.18 / 4.08 / 4.87 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm),
+TotalCapture 11.68 / 11.08 / 4.98 / 5.61 afterwards. The four-set mix as before, two seeds: 12.49 / 6.19 / 4.11 / 4.89
+and 12.05 / 11.22 / 5.10 / 5.74.
+
+On DIP-IMU test it is level with the mix as before (0.09° in SIP, inside the joint-training seed spread); on
+TotalCapture it keeps the 0.37° it had before adaptation (11.68 against 12.00 and 12.09). One seed; its second seed
+started on GPU 4.
+
+Interim. The two-set models with the measured set under joint training, step 4,500 of 7,500: 12.24 and 12.16 on
+DIP-IMU test (the two-set models with synthetic Nymeria finished at 12.66 and 12.81, AMASS alone at 13.06 and 13.21).
+Four-way runs at step 60,000 on TotalCapture: suit-skeleton labels, measured 11.80 against synthetic 11.97; SMPL-fit
+labels, measured 11.92 against synthetic 12.20 (two seeds each). 10.7 M on AMASS + the measured set: 11.63.
