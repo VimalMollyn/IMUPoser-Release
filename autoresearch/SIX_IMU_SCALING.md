@@ -3901,3 +3901,36 @@ Interim. The two-set models with the measured set under joint training, step 4,5
 DIP-IMU test (the two-set models with synthetic Nymeria finished at 12.66 and 12.81, AMASS alone at 13.06 and 13.21).
 Four-way runs at step 60,000 on TotalCapture: suit-skeleton labels, measured 11.80 against synthetic 11.97; SMPL-fit
 labels, measured 11.92 against synthetic 12.20 (two seeds each). 10.7 M on AMASS + the measured set: 11.63.
+
+### Update 15:02 ET, 6 Dec — AMASS + measured Nymeria under joint training: 12.22 on DIP-IMU test, the best 4.8 M model there
+
+`jt_d256x6_noTC_AXdir_tok_90k` and `_s2`: 12.28 / 6.18 / 4.12 / 4.93 and 12.16 / 6.17 / 4.10 / 4.92 on DIP-IMU test
+(SIP ° / angular ° / positional cm / mesh cm); TotalCapture afterwards 11.88 and 11.86.
+
+| 4.8 M, 90,000 steps, joint training | hours | DIP-IMU test | TotalCapture after joint | seeds |
+|---|---|---|---|---|
+| AMASS alone | 48 | 13.14 / 6.34 / 4.41 / 5.26 | 12.71 | 2 |
+| AMASS + Nymeria as before (synthetic sensors, SMPL fit) | 280 | 12.73 / 6.31 / 4.29 / 5.15 | 11.98 | 2 |
+| AMASS + Nymeria measured trackers, suit-skeleton labels | 312 | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 | 2 |
+| four-set mix as before | 918 | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 | 2 |
+| four-set mix, Nymeria measured | 950 | 12.40 / 6.18 / 4.08 / 4.87 | 11.68 | 1 |
+
+Reading.
+
+- Against the same two sets with synthetic Nymeria the measured set is worth **0.51° SIP, 0.13° angular, 0.18 cm in
+  position and 0.22 cm in mesh error** on DIP-IMU test (12.28, 12.16 against 12.66, 12.81: no overlap, and more than
+  the 0.4° that joint-training seeds have differed by at most).
+- With 312 h it is 0.27° ahead of the 918 h four-set mix in SIP and level with it in position: 264 h of Xsens
+  recordings do more for DIP-IMU, itself Xsens, than 640 h of further synthetic data. It is the lowest DIP-IMU test SIP
+  of any 4.8 M model here (previous best 12.32–12.49), and close to the 25 M models (12.34; 11.94 with RoMo).
+- Under all three protocols the measured set is ahead of the synthetic one: TotalCapture not adapted 0.18°, standard
+  fine-tune 0.36°, joint training 0.51°.
+- Adding BONES-SEED and Embody 3D to it does not help DIP-IMU (12.40, one seed) but helps TotalCapture (11.68 against
+  11.87).
+- Whether this is the sensors or the label version is still open: the four-way pretraining runs are at step 65,000
+  (SMPL-fit labels: measured 11.96, synthetic 12.15 on TotalCapture); their adaptation runs, which is where the effect
+  is largest, come after.
+
+Started on the freed slots: the mix with measured Nymeria and uniform 3° mounting rotations
+(`s6_d256x6_noTC_AXdirBE_tok_mount3_90k`, GPU 2), a 25 M model on that mix plus RoMo (`s6_d512x8_noTC_AXdirBER_tok_90k`,
+GPU 2), and the second seed of the mix with measured Nymeria (GPU 4).

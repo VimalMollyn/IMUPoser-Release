@@ -245,6 +245,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  f"against {quad(M90, 'tc')}: {f2(m90 - val('s6_d256x6_noTC_AXdirBE_tok_90k', 'tc'))}° in SIP, one seed. "
                  + ("" if not done("ft_d256x6_noTC_AXdir_tok_90k_s2") else
                     f"AMASS + the measured set, fine-tuned, reaches {quad(['ft_d256x6_noTC_AXdir_tok_90k', 'ft_d256x6_noTC_AXdir_tok_90k_s2'])} on DIP-IMU test against {quad(seeds('ft_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria (two seeds a side): the first added data that survives the standard fine-tune. ")
+                 + ("" if not done("jt_d256x6_noTC_AXdir_tok_90k_s2") else
+                    f"Under joint training: {quad(['jt_d256x6_noTC_AXdir_tok_90k', 'jt_d256x6_noTC_AXdir_tok_90k_s2'])} against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))}, the lowest DIP-IMU test SIP of any 4.8 M model here. ")
                  + "Runs that separate the sensors from the label version are in progress.</li>")
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
@@ -515,7 +517,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         nsd = lambda z: (f" ({len([r for r in z if done(r)])} seeds)" if len([r for r in z if done(r)]) > 1 else "")
         A(table(["4.8 M unless noted, tokens, 90,000 steps", "TotalCapture, not adapted", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"],
                 [[n + nsd(z), cell(z, "tc", True), cell(z), cell(sub2(z, "ft_")), cell(sub2(z, "jt_")), (f2(mval([r for r in sub2(z, "jt_") if done(r)], "tc")) if any(done(r) for r in sub2(z, "jt_")) else "–")] for n, z in xrows], num=(5,)))
-        xd = [r for r in seeds(XS("dirBE")) if done(r)]
+        xd = [r for r in seeds(XS("dirBE")) if done(r)]; JT90 = [r for r in seeds("jt_d256x6_noTC_ANBE_tok_90k") if done(r)]
         A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; a step count means the run is still training. Rows 1 against 2 and 3 against 4 compare measured with synthetic sensors on the same clips and labels; rows 1 against 3 compare the two label versions. "
           + ("" if not xd else f"First result: the four-set mix with the measured Nymeria set reaches {quad(xd, 'tc')} on held-out TotalCapture, against {quad(M90, 'tc')} for the same mix with synthetic Nymeria: "
              f"{f2(m90 - mval(xd, 'tc'))}° in SIP, better on all four measures and more than twice the largest difference between two seeds. That comparison changes sensors, label version and hours at once; the first four rows separate them when they finish. ")
@@ -524,6 +526,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + ("" if not all(done(r) for r in sub2(seeds(XS("dir")), "ft_")) or len(seeds(XS("dir"))) < 2 else
              f"<b>After the standard fine-tune it stays ahead:</b> {quad(sub2(seeds(XS('dir')), 'ft_'))} on DIP-IMU test, against {quad(seeds('ft_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria and {quad(seeds('ft_d256x6_noTC_90k'))} for AMASS alone. "
              "Every earlier addition was level with or behind AMASS alone after the fine-tune; this is the first that is ahead of it. ")
+          + ("" if not all(done(r) for r in sub2(seeds(XS("dir")), "jt_")) or len(seeds(XS("dir"))) < 2 else
+             f"<b>Under joint training it is the best 4.8 M model on DIP-IMU test:</b> {quad(sub2(seeds(XS('dir')), 'jt_'))}, against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria (two seeds a side, no overlap) "
+             f"and {quad(JT90)} for the 918 h four-set mix, which has three times the data. TotalCapture afterwards: {f2(mval(sub2(seeds(XS('dir')), 'jt_'), 'tc'))}° against {f2(mval(seeds('jt_d256x6_noTC_AN_tok_90k'), 'tc'))}°. "
+             "Whether the gain comes from the measured sensors or from the suit-skeleton labels is what rows 1 to 4 will show once their adaptation runs finish. ")
           + "</p>")
 
     A("<h3>The same question under every protocol</h3>")
