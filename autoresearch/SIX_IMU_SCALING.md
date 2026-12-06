@@ -3851,7 +3851,7 @@ label version (suit skeleton instead of the SMPL fit), the amount (264 h against
 latest matched step (55,000, SMPL-fit labels) measured sensors read 11.99 against 12.24 for synthetic (two seeds each),
 and at step 50,000 with suit-skeleton labels 11.82 against 12.04. Fine-tune and joint run of this model are running.
 
-### Update 14:02 ET, 6 Dec — AMASS + measured Nymeria, both seeds: 11.77 on TotalCapture and 12.41 after the fine-tune (the first added data ahead of AMASS alone there)
+### Update 14:02 ET, 6 Dec — AMASS + measured Nymeria, both seeds: 11.76 on TotalCapture and 12.41 after the fine-tune (the first added data ahead of AMASS alone there)
 
 Finished (4.8 M, tokens, 90,000 steps; SIP ° / angular ° / positional cm / mesh cm):
 
@@ -3864,13 +3864,13 @@ Finished (4.8 M, tokens, 90,000 steps; SIP ° / angular ° / positional cm / mes
 |---|---|---|
 | AMASS alone (2 seeds) | 12.63 / 11.58 / 5.47 / 6.21 | 12.58 / 6.28 / 4.35 / 5.20 |
 | AMASS + Nymeria as before: synthetic sensors, SMPL fit (2 seeds) | 11.94 / 11.26 / 5.17 / 5.82 | 12.77 / 6.40 / 4.49 / 5.32 |
-| AMASS + Nymeria measured trackers, suit-skeleton labels (2 seeds) | 11.77 / 11.16 / 5.07 / 5.72 | 12.41 / 6.34 / 4.26 / 5.09 |
+| AMASS + Nymeria measured trackers, suit-skeleton labels (2 seeds) | 11.76 / 11.16 / 5.06 / 5.71 | 12.41 / 6.33 / 4.26 / 5.09 |
 | four-set mix as before (2 seeds) | 11.91 / 11.19 / 5.09 / 5.73 | 12.74 / 6.40 / 4.38 / 5.19 |
 | four-set mix, Nymeria measured (1 seed) | 11.54 / 11.07 / 4.92 / 5.54 | 12.65 / 6.32 / 4.34 / 5.13 |
 
 Reading.
 
-- On TotalCapture the two-set model gains 0.17° SIP and 0.10 cm from the measured set (11.72, 11.81 against 11.97,
+- On TotalCapture the two-set model gains 0.18° SIP and 0.10 cm from the measured set (11.72, 11.81 against 11.97,
   11.91: the seeds do not overlap), half of what the four-set mix gained (0.37°, one seed).
 - **After the standard fine-tune the measured set is 0.36° SIP, 0.23 cm in position and 0.23 cm in mesh error ahead of
   the synthetic one** (12.40, 12.42 against 12.79, 12.74), and 0.17° / 0.09 cm ahead of AMASS alone. Every earlier
