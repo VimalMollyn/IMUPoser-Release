@@ -3496,3 +3496,15 @@ range in SIP; both rotation models carry 0.4–0.5° more angular error on DIP-I
 The 25 M mounting run (GPU 5, shared with the 10.7 M mounting run on a GTX 1080 Ti) is alive but slow: no evaluation
 in its first three hours, about 3.5 h per 5,000 steps. It can be moved to GPU 4 (RTX 2080 Ti) when the 25 M RoMo
 chain ends there; the run resumes from its last evaluation.
+
+### Update 19:32 ET, 5 Dec — uniform 6° model under joint training; twist-only second seed started
+
+`jt_d256x6_noTC_ANBE_tok_mount6_90k` (uniform 6° in pretraining, joint phase without rotations): 12.32 / 6.47 / 4.13 /
+4.92 on DIP-IMU test, TotalCapture 11.98 / 11.08 / 4.97 / 5.59 afterwards. Against the model without rotations (12.49 /
+6.19 / 4.11 / 4.89; 12.05) it is level on both test sets after joint training (SIP 0.17° better on DIP-IMU test, inside
+the joint-training seed spread; angular 0.28° worse). The uniform 6° setting neither helps nor hurts in the end.
+
+Interim: the twist-only run (10° about the limb's axis on the four limb sensors) is at 11.29 / 10.44 / 5.10 on
+TotalCapture at step 30,000; the per-sensor seeds were at 11.44 and 12.03 there. It is tracking them. Started on GPU 2:
+its second seed (`s6_d256x6_noTC_ANBE_tok_mounttw10_90k_s2`), since this is the variant whose setting does not come
+from the test set. The 25 M mounting run reached its first evaluation (13.18 at step 5,000).
