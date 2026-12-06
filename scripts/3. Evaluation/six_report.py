@@ -239,10 +239,15 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                    + ("Its adapted 25 M runs are in progress." if not done("jt_d512x8_noTC_ANBER_tok_90k") else
                       f"After joint training at 25 M it reads {quad('jt_d512x8_noTC_ANBER_tok_90k')} on DIP-IMU test and {f2(val('jt_d512x8_noTC_ANBER_tok_90k', 'tc'))}° on TotalCapture, "
                       f"against {quad('jt_d512x8_noTC_ANBE_tok_90k')} and {f2(val('jt_d512x8_noTC_ANBE_tok_90k', 'tc'))}° without it."))
+    xs_li = ""
+    if done("s6_d256x6_noTC_AXdirBE_tok_90k"):
+        xs_li = (f"<li><b>Measured Xsens sensors (new, 6 December):</b> Nymeria's suit data is downloaded and converted (1,012 sequences, 264 h, measured trackers). The four-set mix with it in place of synthetic Nymeria reaches {quad('s6_d256x6_noTC_AXdirBE_tok_90k', 'tc')} on TotalCapture "
+                 f"against {quad(M90, 'tc')}: {f2(m90 - val('s6_d256x6_noTC_AXdirBE_tok_90k', 'tc'))}° in SIP, one seed. Runs that separate the sensors from the label version, and the adaptation runs on DIP-IMU, are in progress.</li>")
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
 <li><b>Data against model size, on TotalCapture (never seen in training):</b> at 0.8 M parameters the 918 h mix is level with AMASS alone ({f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d128x4_noTC_90k', 'tc'))}°); at 4.8 M it is {f2(a90 - m90)}° better ({f2(m90)}° against {f2(a90)}°, two seeds a side) and at 25 M {f2(val('s6_d512x8_noTC_90k', 'tc') - val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d512x8_noTC_90k', 'tc'))}°){p57}. {amass_size}</li>
+{xs_li}
 {which}
 {left_li}
 <li><b>Model size and training length, AMASS alone, DIP-IMU test after fine-tune:</b> {f2(val('ft_d128x4_noTC_90k'))}° at 0.8 M, {f2(val('ft_d256x6_90k'))}° at 4.8 M, {f2(val('ft_d512x8_noTC_90k'))}° at 25 M, all at 90,000 steps. At 30,000 steps the same models were at {f2(val('ft_d128x4'))}°, {f2(ref_mean)}° and {f2(val('ft_d512x8'))}°.</li>
@@ -489,6 +494,28 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + ("" if not done("jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m") else
              f"Under joint training the two test sets pull apart. With the rotations kept on the synthetic part of the joint phase the model holds TotalCapture ({quad('jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m', 'tc')}) and scores {quad('jt_d256x6_noTC_ANBE_tok_mount_90k_s2_m')} on DIP-IMU test: SIP as before, angular error a degree higher. "
              f"With the rotations switched off in the joint phase it is {quad('jt_d256x6_noTC_ANBE_tok_mount_90k_s2')} on DIP-IMU test and {quad('jt_d256x6_noTC_ANBE_tok_mount_90k_s2', 'tc')} on TotalCapture. No single setting is best on both.")
+          + "</p>")
+
+    # ---------------- Nymeria with the suit's measured Xsens trackers
+    XS = lambda k, n="d256x6": f"s6_{n}_noTC_AX{k}_tok_90k"
+    if last(XS("dir")):
+        sub2 = lambda rs, pre: [r.replace("s6_", pre, 1) for r in rs]
+        A("<h3>Measured Xsens sensors: Nymeria's suit data</h3>")
+        A("<p>Nymeria's motion was recorded with an Xsens suit. Until 6 December only its SMPL fit was used here, with sensors synthesised from it. The suit's 17 measured trackers (orientation and free acceleration at 240 Hz) are now downloaded for 1,073 of the 1,100 sequences, "
+          "and 1,012 clean sequences (264 h) are converted into four sets with identical clips: measured or synthetic sensors, each with the dataset's SMPL fit as labels or with labels taken straight from the suit's skeleton (the way DIP-IMU's labels were made). "
+          "The second label version exists because the SMPL fit follows the suit only loosely: the measured trackers sit 10.6° (median) from the fit's bones and 0.7° from the suit-skeleton labels; for scale, TotalCapture's real sensors sit about 5° from their labels and DIP-IMU's 1–2°.</p>")
+        xrows = [("AMASS + Nymeria, measured sensors, suit-skeleton labels", seeds(XS("dir"))), ("AMASS + Nymeria, synthetic sensors, suit-skeleton labels", seeds(XS("dsyn"))),
+                 ("AMASS + Nymeria, measured sensors, SMPL-fit labels", seeds(XS("sens"))), ("AMASS + Nymeria, synthetic sensors, SMPL-fit labels", seeds(XS("syn"))),
+                 ("AMASS + Nymeria as before (synthetic, SMPL fit, 232 h)", seeds("s6_d256x6_noTC_AN_tok_90k")),
+                 ("Four-set mix, Nymeria measured, suit-skeleton labels", seeds(XS("dirBE"))), ("Four-set mix as before (918 h)", M90),
+                 ("10.7 M: AMASS + Nymeria, measured, suit-skeleton labels", seeds(XS("dir", "d384x6")))]
+        nsd = lambda z: (f" ({len([r for r in z if done(r)])} seeds)" if len([r for r in z if done(r)]) > 1 else "")
+        A(table(["4.8 M unless noted, tokens, 90,000 steps", "TotalCapture, not adapted", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"],
+                [[n + nsd(z), cell(z, "tc", True), cell(z), cell(sub2(z, "ft_")), cell(sub2(z, "jt_")), (f2(mval([r for r in sub2(z, "jt_") if done(r)], "tc")) if any(done(r) for r in sub2(z, "jt_")) else "–")] for n, z in xrows], num=(5,)))
+        xd = [r for r in seeds(XS("dirBE")) if done(r)]
+        A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; a step count means the run is still training. Rows 1 against 2 and 3 against 4 compare measured with synthetic sensors on the same clips and labels; rows 1 against 3 compare the two label versions. "
+          + ("" if not xd else f"First result: the four-set mix with the measured Nymeria set reaches {quad(xd, 'tc')} on held-out TotalCapture, against {quad(M90, 'tc')} for the same mix with synthetic Nymeria: "
+             f"{f2(m90 - mval(xd, 'tc'))}° in SIP, better on all four measures and more than twice the largest difference between two seeds. That comparison changes sensors, label version and hours at once; the first four rows separate them when they finish. ")
           + "</p>")
 
     A("<h3>The same question under every protocol</h3>")

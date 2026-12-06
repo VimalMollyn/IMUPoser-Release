@@ -3828,3 +3828,25 @@ xdir 14.38 / 24.32 and 13.77 / 23.99 (two seeds), + xdsyn 13.93 / 23.95 and 14.0
 24.29. The two seeds of a set are further apart (0.6°) than the sets are from each other, as expected this early:
 nothing to read yet. Training losses differ by construction (measured sensors with fit labels 0.0084, with skeleton
 labels 0.0052, synthetic 0.0040–0.0050): the fit's labels cannot be predicted from trackers that sit 10° off them.
+
+### Update 13:32 ET, 6 Dec — first Xsens final: the mix with measured Nymeria sensors, 11.54 on TotalCapture (11.91 with synthetic)
+
+`s6_d256x6_noTC_AXdirBE_tok_90k` (4.8 M, tokens, 90,000 steps; AMASS + Nymeria with the suit's measured trackers and
+suit-skeleton labels (264 h) + BONES-SEED + Embody 3D): TotalCapture 11.54 / 11.07 / 4.92 / 5.54 (SIP ° / angular ° /
+positional cm / mesh cm), not adapted. DIP-IMU test not adapted 22.85 / 8.82 / 5.39 / 6.18.
+
+| 4.8 M, four-set mix, 90,000 steps | TotalCapture, not adapted | seeds |
+|---|---|---|
+| Nymeria as before: synthetic sensors, SMPL-fit labels (232 h) | 11.91 / 11.19 / 5.09 / 5.73 | 2 (11.95, 11.86) |
+| Nymeria with measured Xsens trackers, suit-skeleton labels (264 h) | 11.54 / 11.07 / 4.92 / 5.54 | 1 |
+
+0.37° in SIP, 0.12° in angular error, 0.17 cm in position and 0.19 cm in mesh error: on all four measures, and in SIP
+more than twice the largest difference seen between two seeds of a pretraining run on TotalCapture (0.16°). Its last
+five evaluations read 11.46–11.66, so it is not a lucky last step. It is the best 4.8 M model on TotalCapture without
+the mounting-rotation option (with it: 11.24–11.46).
+
+What it is not: a clean test of measured against synthetic sensors. Against the reference it changes the sensors, the
+label version (suit skeleton instead of the SMPL fit), the amount (264 h against 232 h, and 60 fps straight from
+240 Hz instead of through the 50 fps copies) at once. The four-way runs on identical clips separate these; at their
+latest matched step (55,000, SMPL-fit labels) measured sensors read 11.99 against 12.24 for synthetic (two seeds each),
+and at step 50,000 with suit-skeleton labels 11.82 against 12.04. Fine-tune and joint run of this model are running.
