@@ -3801,3 +3801,15 @@ Started (4.8 M, tokens, 90,000 steps, each with fine-tune and joint run): AMASS 
 behind their cache builds: a second seed of each, the mix with measured Nymeria in place of synthetic (AMASS + xdir +
 BONES-SEED + Embody, `..._AXdirBE_...`, GPU 4) and a 10.7 M model on AMASS + xdir (GPU 4). The device recordings of the
 glasses and wristbands are downloading as the second stage (303 GB free; it stops by itself at 150 GB free).
+
+### Update 04:02 ET, 6 Dec — ten Nymeria Xsens runs training; device recordings moved to a second disk
+
+No run finished. All ten Xsens runs are training on GPUs 1–5, two per card: AMASS + each of the four sets, two seeds
+each (`s6_d256x6_noTC_AX{dir,dsyn,sens,syn}_tok_90k[_s2]`), the mix with measured Nymeria (`..._AXdirBE_...`) and the
+10.7 M model on AMASS + xdir (`s6_d384x6_noTC_AXdir_tok_90k`). First evaluations at step 5,000 are due around 04:40 ET.
+
+Disk. `/mnt/mx500-2` reached 95 % and the download of the head / wrist device recordings stopped at its guard after 296
+of 1,100 sequences. fig3 has five more empty 1.8 TB disks (`/mnt/mx500-3` … `-7`) and an empty 916 GB one; I had only
+ever used `/mnt/mx500-2`. The device recordings now live on `/mnt/mx500-3/vimal_imuposer/nymeria_real/devices` (linked
+from the old place; `tools/nymeria_devices_fetch.sh`), and the download continues there: 583 of 1,100 at 04:02 ET.
+Nothing was deleted.
