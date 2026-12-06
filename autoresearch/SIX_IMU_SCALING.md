@@ -3547,3 +3547,29 @@ Interim (TotalCapture, mid-schedule): 10.7 M with mounting rotations 10.95 / 10.
 reading under 11°); online with mounting rotations 12.77 at step 65,000 (12.92 at 60,000; the online model without the
 option finished at 13.22); uniform 3° 11.58 at step 70,000 (11.42 at 65,000); twist only 11.30 at step 65,000 (seed 1)
 and 11.60 at step 30,000 (seed 2); 10.7 M with mounting rotations and RoMo 12.07 at step 20,000.
+
+### Update 00:02 ET, 6 Dec — online, AMASS only, second seed: the mix is worth 0.9° online before adaptation; the fine-tune gap closes
+
+`s6_d256x6_noTC_causal_90k_s2` (4.8 M online, AMASS only, seed 2): TotalCapture 14.02 / 11.96 / 6.03 / 6.81 (SIP ° /
+angular ° / positional cm / mesh cm), not adapted; seed 1 was 14.28 / 12.02 / 6.11 / 6.93. Its standard fine-tune
+`ft_d256x6_noTC_causal_90k_s2`: 13.99 / 6.73 / 4.86 / 5.74 on DIP-IMU test; seed 1 was 14.39 / 6.80 / 4.98 / 5.87.
+
+Online, 4.8 M, 90,000 steps, two seeds a side:
+
+| | AMASS only | 918 h mix | difference of means |
+|---|---|---|---|
+| TotalCapture, not adapted | 14.28, 14.02 | 13.22, 13.23 | 0.92° |
+| DIP-IMU test, fine-tuned | 14.39, 13.99 | 13.80, 13.96 | 0.31° |
+| DIP-IMU test, joint | 14.74 (seed 2 running) | 13.69, 13.69 | 1.05° |
+
+Reading. Before adaptation the mix is worth 0.79–1.06° to the online model whichever seeds are paired, more than the
+0.73° it is worth offline: this holds. After the standard fine-tune the earlier reading ("0.5° better", from seed 1
+alone) does not: seed 2 of the AMASS model (13.99) is level with seed 2 of the mix (13.96), so the two sides meet and
+only the means differ, by 0.31°. As offline, the fine-tune hides most of the data gain. The AMASS online model's seeds
+are 0.26° apart on TotalCapture and 0.40° apart after the fine-tune, wider than offline (0.04–0.16° and 0.23–0.3°),
+so single online runs need a wider margin. The joint run of seed 2 is training on GPU 2.
+
+Also since the last note: the 25 M model with RoMo is at step 1,250 of 1,500 of its fine-tune (DIP-IMU test 12.40 /
+6.29 / 4.21, not final; the 25 M model without RoMo fine-tuned to 12.35 / 6.20 / 4.24). Interim on TotalCapture:
+uniform 3° 11.49 at step 75,000; twist only 11.44 at step 70,000 (seed 1) and 11.53 at step 35,000 (seed 2); AMASS
+with mounting rotations, seed 2, 11.84 at step 40,000.
