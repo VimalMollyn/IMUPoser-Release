@@ -3712,3 +3712,44 @@ fit's frames could not be matched to the trackers well enough and only the two s
 the converted sequences the trackers sit 5–12° from the fit's bones and 0.5–1.2° from the suit-skeleton labels.
 Interim: twist only 11.33 at step 85,000; online with mounting rotations 12.76 at step 85,000; 25 M with RoMo under
 joint training 11.89 / 6.11 / 3.94 on DIP-IMU test at step 4,500 of 7,500.
+
+### Update 02:32 ET, 6 Dec — twist-only mounting rotations 11.33; the option online 12.76; their fine-tunes
+
+Finished (4.8 M, 918 h, tokens, 90,000 steps; SIP ° / angular ° / positional cm / mesh cm):
+
+- `s6_d256x6_noTC_ANBE_tok_mounttw10_90k` (a random twist of 10° about the limb's axis on the four limb sensors, nothing
+  on head and pelvis): TotalCapture 11.33 / 10.44 / 4.95 / 5.56, not adapted. DIP-IMU test not adapted 22.25 / 11.45.
+- `s6_d256x6_noTC_ANBE_tok_causal_mount_90k` (online model with the per-sensor rotations): TotalCapture 12.76 / 10.90 /
+  5.55 / 6.24. The online model without them: 13.22 and 13.23 (two seeds; 11.59 / 5.72 / 6.38).
+- Fine-tunes on DIP-IMU test: uniform 3° 12.65 / 6.61 / 4.43 / 5.24; twist only 12.72 / 6.58 / 4.36 / 5.17; online with
+  rotations 14.00 / 7.07 / 4.94 / 5.79.
+
+Mounting rotations in pretraining, all variants (offline, 4.8 M, 918 h):
+
+| rotations | TotalCapture, not adapted | DIP-IMU test, fine-tuned | seeds |
+|---|---|---|---|
+| none | 11.91 / 11.19 / 5.09 / 5.73 | 12.74 / 6.40 / 4.38 / 5.19 | 2 |
+| twist only, 10°, four limb sensors | 11.33 / 10.44 / 4.95 / 5.56 | 12.72 / 6.58 / 4.36 / 5.17 | 1 |
+| uniform 3° | 11.46 / 10.83 / 4.98 / 5.61 | 12.65 / 6.61 / 4.43 / 5.24 | 1 |
+| uniform 6° | 11.98 / 10.95 / 5.20 / 5.83 | 12.45 / 6.90 / 4.41 / 5.22 | 1 |
+| per sensor (8, 8, 4.5, 4.5, 2.5, 1.5°) | 11.24 / 10.51 / 4.85 / 5.54 | 12.77 / 6.83 / 4.51 / 5.29 | 2 |
+
+Reading.
+
+- **Twist only reproduces the gain without anything taken from the test set**: 0.58° of the per-sensor setting's 0.67°
+  in SIP and all of its angular gain (10.44 against 10.51), from the one rotation that has a physical reason (a strap
+  turns about the limb). Steady over its last six evaluations (11.30–11.44). One seed; the second was paused at step
+  45,000 (11.40 there).
+- It is also the cheapest on DIP-IMU: after the fine-tune its SIP, position and mesh error equal the model without
+  rotations and its angular error is 0.18° higher (per-sensor: 0.43° higher).
+- **Online, the per-sensor rotations give 0.46° SIP and 0.69° angular on TotalCapture** (12.76 against 13.22 / 13.23,
+  outside the 0.26° between online seeds; one seed). I had reported "no gain so far" at steps 50,000–55,000; from step
+  60,000 on it read 12.76–12.93. After the fine-tune it is level on DIP-IMU test in SIP (14.00 against 13.80 / 13.96)
+  with 0.33° more angular error, the same pattern as offline.
+
+Joint runs of the three models are training. Still running besides them: the 25 M model with RoMo under joint training
+(step 6,000 of 7,500: 11.98 / 6.11 / 3.96 on DIP-IMU test, TotalCapture 11.62).
+
+Nymeria Xsens: 713 of 1,100 sequences downloaded, 591 converted. 21 could not be used: 20 have no SMPL file in their
+zip and one raw file is damaged. For 36 of the 591 converted (6 %) only the suit-skeleton sets were written (the fit's
+frames could not be matched). 150 h converted so far.
