@@ -3508,3 +3508,42 @@ Interim: the twist-only run (10° about the limb's axis on the four limb sensors
 TotalCapture at step 30,000; the per-sensor seeds were at 11.44 and 12.03 there. It is tracking them. Started on GPU 2:
 its second seed (`s6_d256x6_noTC_ANBE_tok_mounttw10_90k_s2`), since this is the variant whose setting does not come
 from the test set. The 25 M mounting run reached its first evaluation (13.18 at step 5,000).
+
+### Update 23:32 ET, 5 Dec — 25 M on the five-set mix with RoMo: 11.48 on TotalCapture; RoMo's gain grows with model size
+
+`s6_d512x8_noTC_ANBER_tok_90k` (25 M, 1,876 h, tokens, 90,000 steps; 34.0 h on a shared card) finished: TotalCapture
+11.48 / 11.14 / 4.80 / 5.44 (SIP ° / angular ° / positional cm / mesh cm), not adapted, never seen in training. DIP-IMU
+test without adaptation 22.52 / 8.76 / 5.23 / 5.99; validation SIP 6.50 (6.58 without RoMo).
+
+RoMo against model size, TotalCapture, 90,000 steps, tokens (seed 1 of each run):
+
+| model | 918 h | 1,876 h (with RoMo) | SIP | position | mesh |
+|---|---|---|---|---|---|
+| 4.8 M | 11.95 / 11.20 / 5.11 / 5.74 | 11.88 / 11.15 / 5.06 / 5.68 | −0.07° | −0.05 cm | −0.06 cm |
+| 10.7 M | 11.79 / 11.22 / 5.03 / 5.67 | 11.69 / 11.12 / 4.95 / 5.56 | −0.10° | −0.08 cm | −0.11 cm |
+| 25 M | 11.74 / 11.26 / 5.02 / 5.67 | 11.48 / 11.14 / 4.80 / 5.44 | −0.26° | −0.21 cm | −0.23 cm |
+
+(The 4.8 M 918 h model is 11.91 as the mean of two seeds, so the 4.8 M difference is 0.03–0.07°.)
+
+Reading. The step from 918 h to 1,876 h is worth more the larger the model: nothing measurable at 4.8 M, 0.10° at
+10.7 M, 0.26° and 0.21 cm at 25 M. It is the first place in this study where hours beyond the first few hundred help,
+and they do so only with model size. 11.48 is also the best TotalCapture score of any model trained without the
+mounting option (57 M on 918 h: 11.64). Limits of this reading:
+
+- One seed a side at 10.7 M and 25 M. Pretraining seeds of the 4.8 M model differ by 0.04–0.16° on TotalCapture, so
+  0.26° is outside one seed spread, but it is a single pair.
+- About half of the final gap is the model WITHOUT RoMo getting worse late in training: its last seven evaluations
+  (steps 60,000–90,000) read 11.60, 11.61, 11.73, 11.70, 11.75, 11.77, 11.74, while the model with RoMo held 11.48,
+  11.47, 11.48, 11.58, 11.46, 11.47, 11.48. At step 60,000 the gap was 0.12°. More data keeping a large model from
+  drifting is a plausible data effect, but it is a different statement from "a better optimum".
+- Not adapted yet. At 10.7 M the gain did not survive adaptation (joint 12.19 with RoMo against 12.14 without).
+  The fine-tune and the joint run of this model follow on GPU 4.
+
+To confirm: a second seed of the 25 M model with RoMo is queued on GPU 2 behind the chain that ends there next
+(`s6_d512x8_noTC_ANBER_tok_90k_s2`, with its fine-tune and joint run); the second seed of its partner without RoMo
+follows on the next slot that holds 5.4 GB.
+
+Interim (TotalCapture, mid-schedule): 10.7 M with mounting rotations 10.95 / 10.43 / 4.78 at step 55,000 (first
+reading under 11°); online with mounting rotations 12.77 at step 65,000 (12.92 at 60,000; the online model without the
+option finished at 13.22); uniform 3° 11.58 at step 70,000 (11.42 at 65,000); twist only 11.30 at step 65,000 (seed 1)
+and 11.60 at step 30,000 (seed 2); 10.7 M with mounting rotations and RoMo 12.07 at step 20,000.

@@ -224,6 +224,16 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                    + ("The next lever is on the sensor side (mounting and calibration), not more motion.</li>" if not any(done(r) for r in ("s6_d256x6_noTC_ANBE_tok_mount_90k", "s6_d256x6_noTC_ANBE_tok_mount_90k_s2")) else
                       f"Training with a random constant rotation of each sensor on every window takes the same 4.8 M recipe to {f2(mval([r for r in ('s6_d256x6_noTC_ANBE_tok_mount_90k', 's6_d256x6_noTC_ANBE_tok_mount_90k_s2') if done(r)], 'tc'))}° on TotalCapture, "
                       "the best score here, at some cost in angular accuracy on DIP-IMU; the rotation sizes were informed by the diagnostic, and runs that avoid that are in progress.</li>"))
+    romo_sz = ""                                                  # RoMo (918 h -> 1,876 h) against model size, TotalCapture before adaptation
+    if done("s6_d384x6_noTC_ANBER_tok_90k") and done("s6_d512x8_noTC_ANBER_tok_90k"):
+        rg = lambda d, k="sip": mval(seeds(f"s6_{d}_noTC_ANBE_tok_90k"), "tc", k) - mval(seeds(f"s6_{d}_noTC_ANBER_tok_90k"), "tc", k)
+        r25 = seeds("s6_d512x8_noTC_ANBER_tok_90k"); m25 = seeds("s6_d512x8_noTC_ANBE_tok_90k")
+        romo_sz = (f" Before adaptation its gain on TotalCapture grows with the model: {f2(rg('d256x6'))}° at 4.8 M, {f2(rg('d384x6'))}° at 10.7 M and {f2(rg('d512x8'))}° at 25 M "
+                   f"({f2(mval(r25, 'tc'))}° against {f2(mval(m25, 'tc'))}°, and {f2(mval(r25, 'tc', 'pos_cm'))} against {f2(mval(m25, 'tc', 'pos_cm'))} cm in position; "
+                   + ("one seed a side at the two larger sizes; a second seed at 25 M is queued). " if len(r25) < 2 or len(m25) < 2 else "two seeds a side at 25 M). ")
+                   + ("Its adapted 25 M runs are in progress." if not done("jt_d512x8_noTC_ANBER_tok_90k") else
+                      f"After joint training at 25 M it reads {quad('jt_d512x8_noTC_ANBER_tok_90k')} on DIP-IMU test and {f2(val('jt_d512x8_noTC_ANBER_tok_90k', 'tc'))}° on TotalCapture, "
+                      f"against {quad('jt_d512x8_noTC_ANBE_tok_90k')} and {f2(val('jt_d512x8_noTC_ANBE_tok_90k', 'tc'))}° without it."))
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
@@ -232,7 +242,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
 {left_li}
 <li><b>Model size and training length, AMASS alone, DIP-IMU test after fine-tune:</b> {f2(val('ft_d128x4_noTC_90k'))}° at 0.8 M, {f2(val('ft_d256x6_90k'))}° at 4.8 M, {f2(val('ft_d512x8_noTC_90k'))}° at 25 M, all at 90,000 steps. At 30,000 steps the same models were at {f2(val('ft_d128x4'))}°, {f2(ref_mean)}° and {f2(val('ft_d512x8'))}°.</li>
 {best_li}
-<li><b>More data after adaptation, 4.8 M:</b> no gain under the standard fine-tune; {f2(ja - jm)}° SIP and {f2(mval(JT_A, 'dip', 'pos_cm') - mval(JT_M, 'dip', 'pos_cm'))} cm under joint training (three seeds a side, no overlap in position). RoMo, a further 958 h, adds nothing in accuracy even at 90,000 steps and makes the output less smooth.</li>
+<li><b>More data after adaptation, 4.8 M:</b> no gain under the standard fine-tune; {f2(ja - jm)}° SIP and {f2(mval(JT_A, 'dip', 'pos_cm') - mval(JT_M, 'dip', 'pos_cm'))} cm under joint training (three seeds a side, no overlap in position). RoMo, a further 958 h, adds nothing in accuracy at 4.8 M even at 90,000 steps and makes the output less smooth.{romo_sz}</li>
 <li><b>Model type:</b> a transformer that maps IMU to pose directly is the design to scale. TransPose's intermediate positions, PIP's velocities and contacts, cascades and LSTMs do not help.</li>
 <li><b>Two training choices matter for mixed data:</b> a learned vector per dataset removes a 2° penalty on TotalCapture, and training jointly with DIP-IMU train keeps one model usable on both test sets.</li>
 </ul></div>""")
@@ -251,9 +261,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         ("More data sources, 48 h → 918 h, on TotalCapture", f"0.8 M: {f2(val('s6_d128x4_noTC_90k', 'tc'))}° → {f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}°; 4.8 M: {f2(a90)}° → {f2(m90)}°; 25 M: {f2(val('s6_d512x8_noTC_90k', 'tc'))}° → {f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}°", chip("ok", "from 4.8 M up"), "not adapted, never seen; 90,000 steps, tokens; 4.8 M is the mean of two seeds a side"),
         ("Nymeria alone, 48 h → 280 h, on TotalCapture", f"4.8 M: {f2(a90)}° → {f2(n90)}°", chip("ok", "most of it"), f"the further 638 h of BONES-SEED and Embody 3D add {f2(None if n90 is None else n90 - m90)}°; one seed"),
         ("More data sources, on DIP-IMU test, 4.8 M", f"fine-tune {f2(ref_mean)}° → {f2(mval(FT_M))}°; joint {f2(ja)}° → {f2(jm)}°", chip("run", "small"), "about one seed spread in SIP; clearer in position (−0.12 to −0.29 cm)"),
-        ("Adding RoMo (video-estimated, 958 h)", f"joint {f2(jm)}° → {f2(val('jt_d256x6_noTC_ANBER_tok'))}°", chip("wait", "none"), f"at 90,000 steps level with the 918 h mix on TotalCapture ({f2(val('s6_d256x6_noTC_ANBER_tok_90k', 'tc'))}° against {f2(val('s6_d256x6_noTC_ANBE_tok_90k', 'tc'))}°) and less smooth (jitter {f2(val('s6_d256x6_noTC_ANBER_tok_90k', 'tc', 'jitter'), 1)} against {f2(val('s6_d256x6_noTC_ANBE_tok_90k', 'tc', 'jitter'), 1)}); worse at 30,000 steps"
+        ("Adding RoMo (video-estimated, 958 h)", f"joint {f2(jm)}° → {f2(val('jt_d256x6_noTC_ANBER_tok'))}°", (chip("run", "only at 25 M") if romo_sz else chip("wait", "none")), f"at 4.8 M and 90,000 steps level with the 918 h mix on TotalCapture ({f2(val('s6_d256x6_noTC_ANBER_tok_90k', 'tc'))}° against {f2(val('s6_d256x6_noTC_ANBE_tok_90k', 'tc'))}°) and less smooth (jitter {f2(val('s6_d256x6_noTC_ANBER_tok_90k', 'tc', 'jitter'), 1)} against {f2(val('s6_d256x6_noTC_ANBE_tok_90k', 'tc', 'jitter'), 1)}); worse at 30,000 steps"
          + ("" if not done("s6_d384x6_noTC_ANBER_tok_90k") else f". At 10.7 M it is worth a little: {f2(val('s6_d384x6_noTC_ANBE_tok_90k', 'tc'))}° → {f2(val('s6_d384x6_noTC_ANBER_tok_90k', 'tc'))}° and {f2(val('s6_d384x6_noTC_ANBE_tok_90k', 'tc', 'pos_cm'))} → {f2(val('s6_d384x6_noTC_ANBER_tok_90k', 'tc', 'pos_cm'))} cm")
-         + ("" if not done("s6_d512x8_noTC_ANBER_tok_90k") else f"; at 25 M {f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° → {f2(val('s6_d512x8_noTC_ANBER_tok_90k', 'tc'))}°")),
+         + ("" if not done("s6_d512x8_noTC_ANBER_tok_90k") else f"; at 25 M more: {f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° → {f2(val('s6_d512x8_noTC_ANBER_tok_90k', 'tc'))}° and {f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc', 'pos_cm'))} → {f2(val('s6_d512x8_noTC_ANBER_tok_90k', 'tc', 'pos_cm'))} cm (TotalCapture, not adapted, one seed a side)")),
         ("Intermediate joint positions (three ways)", f"{f2(val('ft_a6_tf_e2e'))}° / {f2(val('ft_a6_tf_auxpos'))}° / {f2(val('ft_a6_tf_casc'))}°", chip("wait", "none"), f"reference {f2(ref_mean)}°; separate stages are worse"),
         ("Velocities and contacts as targets", f"{f2(val('ft_a6_tf_auxposvel'))}°", chip("wait", "none"), "still needed to output global translation"),
         ("LSTM instead of transformer", f"{f2(val('ft_a6_lstm_h344'))}° at 4.8 M", chip("bad", "worse"), "and gains only 0.2° from six times the parameters"),
@@ -366,6 +376,25 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
              f"{f2(mval(seeds('jt_d256x6_noTC_AN_tok_90k')) - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k')))}° SIP, {f2(mval(seeds('jt_d256x6_noTC_AN_tok_90k'), 'dip', 'pos_cm') - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'pos_cm'))} cm in position and "
              f"{f2(mval(seeds('jt_d256x6_noTC_AN_tok_90k'), 'dip', 'mesh_cm') - mval(seeds('jt_d256x6_noTC_ANBE_tok_90k'), 'dip', 'mesh_cm'))} cm in mesh error (both had dataset vectors from the start; the AMASS row did not, which costs it 0.4–0.7° SIP under joint training). ")
           + "RoMo makes the output less smooth.</p>")
+
+    if done("s6_d384x6_noTC_ANBER_tok_90k"):
+        A("<h4>RoMo against model size, 90,000 steps</h4>")
+        rrows = []; gaps = []
+        for n, d in (("4.8 M", "d256x6"), ("10.7 M", "d384x6"), ("25 M", "d512x8")):
+            zz = {k: seeds(f"s6_{d}_noTC_{k}_tok_90k") for k in ("ANBE", "ANBER")}
+            for lab, k in (("918 h", "ANBE"), ("1,876 h, with RoMo", "ANBER")):
+                jj = seeds(f"jt_{d}_noTC_{k}_tok_90k")
+                rrows.append([n, lab, cell(zz[k], "tc", True), cell(seeds(f"ft_{d}_noTC_{k}_tok_90k")), cell(jj), f2(mval(jj, "tc")) if any(done(r) for r in jj) else "–"])
+            if all(any(done(r) for r in z) for z in zz.values()):
+                gaps.append((n, mval(zz["ANBE"], "tc") - mval(zz["ANBER"], "tc"), mval(zz["ANBE"], "tc", "pos_cm") - mval(zz["ANBER"], "tc", "pos_cm"), min(len(z) for z in zz.values())))
+        A(table(["model", "training data", "TotalCapture, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"], rrows, num=(5,)))
+        A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm. RoMo doubles the hours (video-estimated motion). On TotalCapture before adaptation it is worth "
+          + ", ".join(f"{f2(g)}° and {f2(p)} cm at {n}" for n, g, p, _ in gaps) + ": the gain grows with the model. "
+          + ("The 4.8 M row without RoMo is the mean of two seeds; " if len(M90) > 1 else "")
+          + ("the larger sizes are one seed a side, and seeds of a 4.8 M run differ by 0.04–0.16° there, so the 25 M step is outside one seed spread but is a single pair (a second seed at 25 M is queued). " if gaps and gaps[-1][3] < 2 else "")
+          + ("" if len(gaps) < 3 else "About half of the 25 M gap opens late in training: the model without RoMo was at 11.60° at step 60,000 and drifted up, while the model with RoMo held its level. ")
+          + ("After adaptation the 10.7 M gain is gone; the adapted 25 M runs decide whether the larger one survives.</p>" if not done("jt_d512x8_noTC_ANBER_tok_90k") else
+             "The last three columns show what is left of it after adaptation.</p>"))
 
     if e90 is not None:
         A("<h4>One set added to AMASS at a time, 90,000 steps</h4>")
