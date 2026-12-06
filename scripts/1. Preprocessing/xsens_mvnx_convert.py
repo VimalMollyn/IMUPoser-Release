@@ -127,14 +127,21 @@ def consts(a):
 
 
 def members(src):
-    """(recording name, opener) for every .mvnx under a folder or inside a zip."""
+    """(recording name, opener) for every .mvnx under a folder, inside a zip, or inside the zips of a folder."""
+    def of_zip(zp, prefix=""):
+        try:
+            names = sorted(k for k in zipfile.ZipFile(zp).namelist() if k.lower().endswith(".mvnx"))
+        except zipfile.BadZipFile:
+            return
+        for n in names:
+            yield prefix + Path(n).with_suffix("").as_posix().replace("/", "__"), (lambda n=n: zipfile.ZipFile(zp).open(n))
     if os.path.isdir(src):
         for p in sorted(Path(src).rglob("*.mvnx")):
             yield p.relative_to(src).with_suffix("").as_posix().replace("/", "__"), (lambda p=p: open(p, "rb"))
+        for zp in sorted(Path(src).rglob("*.zip")):
+            yield from of_zip(zp)
     else:
-        z = zipfile.ZipFile(src)
-        for n in sorted(k for k in z.namelist() if k.lower().endswith(".mvnx")):
-            yield Path(n).with_suffix("").as_posix().replace("/", "__"), (lambda n=n: zipfile.ZipFile(src).open(n))
+        yield from of_zip(src)
 
 
 def run(a):
