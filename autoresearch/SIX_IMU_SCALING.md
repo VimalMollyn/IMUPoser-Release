@@ -3688,3 +3688,27 @@ rotations seed 2 (45,000). Still running, each within two hours of its end: unif
 **Next.** When the conversion is through: AMASS + each of the four sets at 4.8 M, 90,000 steps, tokens, same clips —
 measured against synthetic sensors at fixed labels, and fit against suit-skeleton labels at fixed sensors — with the
 fine-tune and joint runs on DIP-IMU, whose sensors and labels are of the same kind as `nymeria_xdir`.
+
+### Update 02:02 ET, 6 Dec — uniform 3° mounting rotations: 11.46 on TotalCapture, two thirds of the per-sensor gain
+
+`s6_d256x6_noTC_ANBE_tok_mount3_90k` (4.8 M, 918 h, tokens; a random rotation of 3° per axis on every sensor, the same
+size for all six): TotalCapture 11.46 / 10.83 / 4.98 / 5.61 (SIP ° / angular ° / positional cm / mesh cm), not adapted.
+DIP-IMU test without adaptation 22.02 / 10.10 / 5.45 / 6.21.
+
+| mounting rotations in training | TotalCapture | seeds |
+|---|---|---|
+| none | 11.91 / 11.19 / 5.09 / 5.73 | 2 |
+| uniform 3° | 11.46 / 10.83 / 4.98 / 5.61 | 1 |
+| uniform 6° | 11.98 / 10.95 / 5.20 / 5.83 | 1 |
+| per sensor (8, 8, 4.5, 4.5, 2.5, 1.5°) | 11.24 / 10.51 / 4.85 / 5.54 | 2 |
+
+A size that was not read off the test set gets 0.45° of the 0.67° that the per-sensor sizes give, on all four
+measures, while twice that size gives nothing. So the gain is real but the size matters: small rotations help, large
+ones on the trunk and head cost as much as they give. One seed; TotalCapture seeds are 0.04–0.16° apart. Its last five
+evaluations were 11.58, 11.49, 11.55, 11.49, 11.46, so the level is steady. Fine-tune and joint run follow on GPU 1.
+
+Nymeria Xsens: 434 of 1,100 sequences downloaded (7 without a SMPL file), 175 converted; for 7 of those 175 the SMPL
+fit's frames could not be matched to the trackers well enough and only the two suit-skeleton sets were written. Over
+the converted sequences the trackers sit 5–12° from the fit's bones and 0.5–1.2° from the suit-skeleton labels.
+Interim: twist only 11.33 at step 85,000; online with mounting rotations 12.76 at step 85,000; 25 M with RoMo under
+joint training 11.89 / 6.11 / 3.94 on DIP-IMU test at step 4,500 of 7,500.
