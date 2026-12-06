@@ -3987,3 +3987,24 @@ Runs: ten training, no new final. Four-way pretraining at step 75,000 on TotalCa
 and 12.02, synthetic 12.22 and 12.22. Suit-skeleton labels at step 70,000: measured 11.67 and 11.74, synthetic 11.84
 and 12.12. 10.7 M on AMASS + the measured set: 11.65 at step 70,000. A run that adds the public Xsens sets waits for
 Virginia Tech to be converted, so that the addition is tens of hours and not seven.
+
+### Update 17:55 ET, 6 Dec — Virginia Tech converted: 43.9 h of public measured Xsens data in total; two runs queued on it
+
+- Virginia Tech Natural Motion: 25 archives (91 GB) downloaded and converted in ten minutes on twelve processes. All
+  67 recordings from 17 people (some two hours long); seven MVNX files are truncated or damaged in the source and are
+  kept up to the damage. Trackers 0.49° (median; worst 2.2°) from the label bones, measured against synthesised
+  acceleration 0.79.
+- Quality filter (`xsens_mvnx_convert.py select`: tracker more than 3° from the skeleton, or acceleration correlation
+  below 0.5): two Virginia Tech recordings rejected (1.8 h), nothing from the others.
+- Public measured Xsens data now on fig3: Virginia Tech 36.65 h (65 recordings), AnDy 7.03 h (195), Emokine 0.20 h (63)
+  = 43.9 h, next to Nymeria's 264 h. All with suit-skeleton labels on the convention constants taken from Nymeria.
+
+Queued (4.8 M, tokens, 90,000 steps, with fine-tune and joint run):
+- `s6_d256x6_noTC_AXdirP_tok_90k` — AMASS + measured Nymeria + the public sets (GPU 3, after the four-way chain there);
+  against `AXdir` (11.76 on TotalCapture, 12.22 joint) it shows what 44 h from other people and suits add.
+- `s6_d256x6_XdirP_tok_90k` — measured data only, no AMASS at all: measured Nymeria + the public sets (308 h; GPU 1).
+  Validation and test sets are asked with Nymeria's dataset vector, as there is no AMASS vector to ask for.
+
+No training final since 15:02 ET. Four-way at step 80,000 on TotalCapture, SMPL-fit labels: measured 11.88 and 12.07,
+synthetic 12.22 and 12.22. Second seed of the measured mix: 11.91 at step 25,000. 25 M on the measured mix with RoMo:
+first evaluation 14.04 at step 5,000.

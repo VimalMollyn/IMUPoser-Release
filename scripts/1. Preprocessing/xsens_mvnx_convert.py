@@ -31,8 +31,14 @@ FIELDS = ("orientation", "position", "sensorFreeAcceleration", "sensorOrientatio
 def read_mvnx(f):
     """One MVNX file (path or file object) -> dict(rate, segments, sensors, tpose (23,4), seg_q (T,23,4), pelvis (T,3),
     sen_q (T,S,4), sen_fa (T,S,3)), or a string saying why it cannot be used."""
-    seg, sen, rate, cal = [], [], 240.0, {}; fr = {k: [] for k in FIELDS}; missing = 0
-    for ev, el in ET.iterparse(f, events=("start", "end")):
+    seg, sen, rate, cal = [], [], 240.0, {}; fr = {k: [] for k in FIELDS}; missing = 0; it = ET.iterparse(f, events=("start", "end")); damaged = ""
+    while True:
+        try:
+            ev, el = next(it)
+        except StopIteration:
+            break
+        except ET.ParseError as e:                               # a truncated or damaged file: keep the frames before the damage
+            damaged = str(e); break
         tag = el.tag.rsplit("}", 1)[-1]
         if ev == "start":
             if tag == "subject":
@@ -61,7 +67,7 @@ def read_mvnx(f):
     S = len(sen); sq = np.stack(fr["sensorOrientation"]); sa = np.stack(fr["sensorFreeAcceleration"])
     if sq.shape[1] != 4 * S or sa.shape[1] != 3 * S:
         return f"sensor arrays do not match the sensor list ({sq.shape[1]}, {sa.shape[1]} numbers for {S} sensors)"
-    return dict(rate=rate, sensors=sen, tpose=cal["tpose"].reshape(23, 4), seg_q=np.stack(fr["orientation"]).reshape(T, 23, 4), pelvis=np.stack(fr["position"])[:, :3],
+    return dict(rate=rate, sensors=sen, damaged=damaged, tpose=cal["tpose"].reshape(23, 4), seg_q=np.stack(fr["orientation"]).reshape(T, 23, 4), pelvis=np.stack(fr["position"])[:, :3],
                 sen_q=sq.reshape(T, S, 4), sen_fa=sa.reshape(T, S, 3))
 
 
@@ -91,7 +97,7 @@ def convert(rec, name, Cbar, body, fix, dev):
     pose = M.rotation_matrix_to_axis_angle(Pb.reshape(-1, 3, 3)).view(-1, 24, 3); tran = torch.from_numpy(rec["pelvis"][f]).float() @ C.XB.T; shape = torch.zeros(10)
     Rb, vert = P.fk_sensors(body, pose, shape, tran, dev)
     D, H, res = C.fit_heading(Rb.double(), Rs); ori = (Rs @ D).float(); acc_syn = P.syn_acc(vert); asm = C.tri(acc.double())
-    st = {"frames": int(len(f)), "hours": len(f) / 216000, "rate": rec["rate"], "bad_pct": [float(v * 100) for v in bad], "offset_deg": [float(v) for v in C.ang(D)],
+    st = {"frames": int(len(f)), "hours": len(f) / 216000, "rate": rec["rate"], "damaged": rec.get("damaged", ""), "bad_pct": [float(v * 100) for v in bad], "offset_deg": [float(v) for v in C.ang(D)],
           "res_median": [float(v) for v in res.median(0).values], "res_p90": [float(v) for v in res.quantile(0.9, dim=0)],
           "heading_range_deg": float(torch.rad2deg(torch.atan2(H[:, 0, 2], H[:, 0, 0])).max() - torch.rad2deg(torch.atan2(H[:, 0, 2], H[:, 0, 0])).min()),
           "acc_corr": [C.corr(asm[20:-20, i], acc_syn[20:-20, i].double()) for i in range(6)], "acc_rms_real": [float(v) for v in acc.pow(2).sum(-1).mean(0).sqrt()],
@@ -124,6 +130,28 @@ def consts(a):
                                        "spread_p90_deg": [float(v) for v in spread.quantile(0.9, dim=0)]}))
     print("constant per joint (deg):", [round(float(v), 1) for v in C.ang(Cbar)]); print("spread across sequences, median (deg):", [round(float(v), 1) for v in spread.median(0).values])
     print("XSENS CONSTS DONE", flush=True)
+
+
+def select(a):
+    """Move recordings that are unusable (tracker more than 3 deg from the suit's skeleton, or measured acceleration not
+    following the skeleton: correlation below 0.5) to <set>/_rejected.  Idempotent."""
+    import shutil
+    out = Path(a.out) / f"xsens_{a.name}"; keep = rej = 0; hk = hr = 0.0
+    for f in sorted((out / "_stats").glob("*.json")):
+        s = json.loads(f.read_text())
+        if "skip" in s:
+            continue
+        bad = np.mean(s["res_median"]) > 3 or np.mean(s["acc_corr"]) < 0.5; src = [p for p in (out / f"{f.stem}.pt", out / "_rejected" / f"{f.stem}.pt") if p.exists()]
+        if src:
+            dst = (out / "_rejected" if bad else out) / f"{f.stem}.pt"
+            if dst != src[0]:
+                dst.parent.mkdir(exist_ok=True); shutil.move(str(src[0]), str(dst))
+                for ext in (".x.f16", ".y.f16", ".idx.json"):
+                    q = Path(str(src[0]) + ext)
+                    if q.exists():
+                        q.unlink()
+        keep += not bad; rej += bad; hk += 0 if bad else s["hours"]; hr += s["hours"] if bad else 0
+    print(f"xsens_{a.name}: kept {keep} recordings ({hk:.2f} h), rejected {rej} ({hr:.2f} h)"); print("XSENS SELECT DONE", flush=True)
 
 
 def members(src):
@@ -170,5 +198,6 @@ if __name__ == "__main__":
     c = sub.add_parser("consts"); c.add_argument("--raw", required=True); c.add_argument("--out", required=True); c.add_argument("--every", type=int, default=5)
     r = sub.add_parser("convert"); r.add_argument("--src", required=True); r.add_argument("--name", required=True); r.add_argument("--out", required=True); r.add_argument("--const", required=True)
     r.add_argument("--label_fix", default=""); r.add_argument("--fix_key", default="nymeria"); r.add_argument("--part", default="0/1"); r.add_argument("--device", default="cpu"); r.add_argument("--threads", type=int, default=4)
+    q = sub.add_parser("select"); q.add_argument("--name", required=True); q.add_argument("--out", required=True)
     a = ap.parse_args(); torch.set_num_threads(8)
-    consts(a) if a.cmd == "consts" else run(a)
+    {"consts": consts, "convert": run, "select": select}[a.cmd](a)
