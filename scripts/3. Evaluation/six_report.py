@@ -223,7 +223,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                    + ("" if "across" not in t else f"Fitted on the other subjects it still reaches {f2(t['across']['sip'])}°: most of it is a twist of the forearm and lower-leg sensors that all subjects share. ")
                    + ("The next lever is on the sensor side (mounting and calibration), not more motion.</li>" if not any(done(r) for r in ("s6_d256x6_noTC_ANBE_tok_mount_90k", "s6_d256x6_noTC_ANBE_tok_mount_90k_s2")) else
                       f"Training with a random constant rotation of each sensor on every window takes the same 4.8 M recipe to {f2(mval([r for r in ('s6_d256x6_noTC_ANBE_tok_mount_90k', 's6_d256x6_noTC_ANBE_tok_mount_90k_s2') if done(r)], 'tc'))}° on TotalCapture, "
-                      "the best score here, at some cost in angular accuracy on DIP-IMU; the rotation sizes were informed by the diagnostic, and runs that avoid that are in progress.</li>"))
+                      "the best score here, at some cost in angular accuracy on DIP-IMU; the rotation sizes were informed by the diagnostic"
+                      + (", and runs that avoid that are in progress.</li>" if not done("s6_d256x6_noTC_ANBE_tok_mount3_90k") else
+                         f", but 3° on every sensor, chosen without it, still reaches {f2(val('s6_d256x6_noTC_ANBE_tok_mount3_90k', 'tc'))}°.</li>")))
     romo_sz = ""                                                  # RoMo (918 h -> 1,876 h) against model size, TotalCapture before adaptation
     if done("s6_d384x6_noTC_ANBER_tok_90k") and done("s6_d512x8_noTC_ANBER_tok_90k"):
         rg = lambda d, k="sip": mval(seeds(f"s6_{d}_noTC_ANBE_tok_90k"), "tc", k) - mval(seeds(f"s6_{d}_noTC_ANBER_tok_90k"), "tc", k)
@@ -472,7 +474,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           "Two caveats. The sizes per sensor were taken from the diagnostic above, which used TotalCapture's labels, so the setting is informed by the test set"
           + ("; the runs with one size for every sensor test whether that matters. " if not done("s6_d256x6_noTC_ANBE_tok_mount6_90k") else
              f", and it matters: with 6° on every sensor the gain is gone ({quad('s6_d256x6_noTC_ANBE_tok_mount6_90k', 'tc')}, no better than without the option in SIP and worse in position). "
-             "The likeliest reason is the pelvis: it is the reference for every other sensor, the per-sensor setting turns it by 2° and the uniform one by 10°. Runs with 3° on every sensor and with a twist on the four limb sensors only, a setting that needs no test data to justify, are in progress. ")
+             "The likeliest reason is the pelvis: it is the reference for every other sensor, the per-sensor setting turns it by 2° and the uniform one by 10°. "
+             + ("Runs with 3° on every sensor and with a twist on the four limb sensors only, a setting that needs no test data to justify, are in progress. " if not done("s6_d256x6_noTC_ANBE_tok_mount3_90k") else
+                f"With 3° on every sensor, a size that was not read off the test set, the model reaches {quad('s6_d256x6_noTC_ANBE_tok_mount3_90k', 'tc')}: {f2(m90 - val('s6_d256x6_noTC_ANBE_tok_mount3_90k', 'tc'))}° of the {f2(m90 - mt('sip'))}° that the per-sensor sizes give (one seed). So the gain does not depend on the test-informed sizes, but small rotations help and large ones do not. "
+                + ("The run with a twist on the four limb sensors only is in its last steps. " if not done("s6_d256x6_noTC_ANBE_tok_mounttw10_90k") else
+                   f"A 10° twist on the four limb sensors only, which needs no test data to justify either, gives {quad('s6_d256x6_noTC_ANBE_tok_mounttw10_90k', 'tc')}. ")))
           + "And it is not free on DIP-IMU, where sensors and labels agree by construction: before adaptation its angular error there is about 2.4° higher, and after the standard fine-tune 0.45° higher, with SIP unchanged. The output is also less smooth. "
           + ("" if not done("s6_d256x6_noTC_mount_90k") else
              f"On AMASS alone the option gives {f2(val('s6_d256x6_noTC_mount_90k', 'tc'))}° at the checkpoint the validation set picked (step 45,000, the best of the run on TotalCapture by chance) and 11.86° on average over the last nine evaluations, against {f2(a90)}° without it: about 0.8°, so the option and the added data are close to additive. "
