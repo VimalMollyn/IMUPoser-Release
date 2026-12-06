@@ -3598,7 +3598,7 @@ Online, 4.8 M, joint training, two seeds a side:
 
 | | AMASS only | 918 h mix | difference of means | closest pair |
 |---|---|---|---|---|
-| DIP-IMU test SIP ° | 14.74, 14.17 | 13.69, 13.69 | 0.77 | 0.48 |
+| DIP-IMU test SIP ° | 14.74, 14.17 | 13.69, 13.69 | 0.76 | 0.48 |
 | DIP-IMU test position cm | 5.20, 4.85 | 4.65, 4.69 | 0.36 | 0.16 |
 | TotalCapture SIP ° afterwards | 14.00, 13.82 | 13.01, 12.94 | 0.94 | 0.81 |
 
