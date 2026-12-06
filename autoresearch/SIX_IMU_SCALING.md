@@ -3934,3 +3934,23 @@ Reading.
 Started on the freed slots: the mix with measured Nymeria and uniform 3° mounting rotations
 (`s6_d256x6_noTC_AXdirBE_tok_mount3_90k`, GPU 2), a 25 M model on that mix plus RoMo (`s6_d512x8_noTC_AXdirBER_tok_90k`,
 GPU 2), and the second seed of the mix with measured Nymeria (GPU 4).
+
+### Update 15:40 ET, 6 Dec — direction: measured Xsens data is the standard; public Xsens datasets downloading
+
+User, after the joint-training result: "yeah so we need to use the xsens measured data from the actual imus". From here
+on Nymeria in every new recipe is the measured set (`nymeria_xdir`); the synthetic Nymeria sets remain as controls. The
+six runs paused on 6 December all trained on synthetic Nymeria mixes and are not resumed as they are.
+
+More data of this kind. DynaIP (CVPR 2024, arXiv 2312.02196) trains on real Xsens recordings instead of synthetic
+sensors and maps the Xsens skeleton to SMPL directly; its datasets are public: AnDy (Zenodo 3254403, CC-BY 4.0,
+`xens_mnvx.zip` 14.7 GB), Emokine (Zenodo 7821844, CC-BY 4.0, 1.7 GB), CIP (Zenodo 5801928, CC-BY 4.0, `MTwAwinda.zip`
+13.5 GB, spreadsheets instead of MVNX), UNIPD-BPE (OSF yj9q4) and the Virginia Tech Natural Motion Dataset
+(doi 10.7294/2v3w-sb92). The first three are downloading to `/mnt/mx500-3/vimal_imuposer/xsens_public/` on fig3
+(`ranged_fetch.py`: Zenodo gives about 0.1 MB/s per connection, eight at once give 7 MB/s). They are tens of hours in
+total against Nymeria's 264, but other people and other suits. They need an MVNX converter (tracker orientation and
+free acceleration, skeleton → SMPL as for Nymeria); having no SMPL fit, their label convention has to be carried over
+from Nymeria.
+
+Runs: no new final since 15:02 ET. Four-way pretraining at step 70,000 on TotalCapture, two seeds each: SMPL-fit
+labels, measured 11.97 against synthetic 12.23; at step 65,000 with suit-skeleton labels, measured 11.77 against
+synthetic 12.03. 10.7 M on AMASS + the measured set: 11.70 at step 65,000.
