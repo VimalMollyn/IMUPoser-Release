@@ -3813,3 +3813,18 @@ of 1,100 sequences. fig3 has five more empty 1.8 TB disks (`/mnt/mx500-3` … `-
 ever used `/mnt/mx500-2`. The device recordings now live on `/mnt/mx500-3/vimal_imuposer/nymeria_real/devices` (linked
 from the old place; `tools/nymeria_devices_fetch.sh`), and the download continues there: 583 of 1,100 at 04:02 ET.
 Nothing was deleted.
+
+### Update 04:32 ET, 6 Dec — all Nymeria sensor data downloaded; Xsens runs at step 5,000 (too early to read)
+
+The device recordings finished: `motion.vrs` of the glasses and both wristbands for all 1,100 sequences (3,297 files:
+head 1,100, left wrist 1,099, right wrist 1,098; 662 GB unpacked on `/mnt/mx500-3`), no failures. With the Xsens
+tracker data of 1,073 sequences this is every sensor stream the link file offers. The device recordings are not used
+by anything yet (raw accelerometer / gyroscope in VRS; they need a reader and their own calibration).
+
+First evaluations of the ten Xsens runs, step 5,000 of 90,000 (TotalCapture SIP / DIP-IMU SIP, not adapted): AMASS +
+xdir 14.38 / 24.32 and 13.77 / 23.99 (two seeds), + xdsyn 13.93 / 23.95 and 14.05 / 24.14, + xsens 14.34 / 24.70 and
+13.70 / 24.25, + xsyn 14.69 / 25.11 and 14.06 / 24.12; mix with measured Nymeria 13.99 / 24.94; 10.7 M on AMASS + xdir
+14.17 / 25.12. For reference at the same step: AMASS alone 13.44 / 25.24, AMASS + the old synthetic Nymeria set 13.95 /
+24.29. The two seeds of a set are further apart (0.6°) than the sets are from each other, as expected this early:
+nothing to read yet. Training losses differ by construction (measured sensors with fit labels 0.0084, with skeleton
+labels 0.0052, synthetic 0.0040–0.0050): the fit's labels cannot be predicted from trackers that sit 10° off them.
