@@ -4262,3 +4262,22 @@ Interim on TotalCapture: twist-only rotations are well ahead of their partners m
 11.78 at step 15,000 (without rotations 12.37 and 12.75 there), the measured mix 11.83 at step 20,000 (12.36 and 12.31).
 The mix with 3° rotations 11.62 at step 80,000. With the public Xsens sets 12.61 at step 25,000 (without 12.06 and
 11.98). Measured data only 16.81 at step 25,000. Joint run of the mix's second seed: 12.28 on DIP-IMU test at step 3,000.
+
+### Update 01:02 ET, 7 Dec — the mix with measured Nymeria under joint training, second seed: 12.26 on DIP-IMU test, TotalCapture 11.63
+
+`jt_d256x6_noTC_AXdirBE_tok_90k_s2`: 12.26 / 6.10 / 4.04 / 4.83 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm),
+TotalCapture 11.63 / 11.10 / 5.02 / 5.66 afterwards (seed 1: 12.40 / 6.18 / 4.08 / 4.87 and 11.68).
+
+| 4.8 M four-set mix, joint training | DIP-IMU test | TotalCapture after joint | seeds |
+|---|---|---|---|
+| Nymeria as before | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 | 12.53, 12.45 |
+| Nymeria measured, suit-skeleton labels | 12.33 / 6.14 / 4.06 / 4.85 | 11.66 | 12.40, 12.26 |
+
+Two seeds a side: 0.16° on DIP-IMU test (ranges just apart) and 0.39° on TotalCapture. Of the 4.8 M models usable on
+both test sets this mix is now the best on TotalCapture (11.66) and the two-set model (AMASS + measured Nymeria) the
+best on DIP-IMU test (12.22, TotalCapture 11.87).
+
+Started on the free slot of GPU 4, evaluation only: eleven existing models on the public Xsens recordings (40 AnDy
+trials, 8 Virginia Tech recordings, 20 Emokine clips, measured sensors, suit-skeleton labels) that none of them
+trained on (`six_eval_files.py`, `mount_oracle/xsens_public_eval.json`): a third real-sensor test, from other people
+and other suits, of what the label source and the measured sensors are worth.
