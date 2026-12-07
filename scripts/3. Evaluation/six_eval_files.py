@@ -1,7 +1,7 @@
 """6-IMU study: score checkpoints on arbitrary six60 data files (for example the Nymeria sets with measured Xsens trackers).
 
   python six_eval_files.py --data <six60> --ckpt name=<run>/best.pt[,name=...] --files "nymeria_xsyn/A.pt,nymeria_xsens/A.pt" [--token nymeria] [--out result.json]
-  --files also takes <folder>:<n>: the first n files of a folder taken at even spacing (the same n names for every folder)."""
+  --files also takes <folder>:<n> (n files of a folder at even spacing) and globs relative to --data (e.g. "xsens_andy/Participant_9*.pt")."""
 import argparse, importlib.util, json
 from pathlib import Path
 import torch
@@ -15,7 +15,9 @@ if __name__ == "__main__":
         torch.cuda.set_per_process_memory_fraction(a.mem, 0)
     groups = {}
     for spec_ in a.files.split(","):
-        if ":" in spec_:
+        if "*" in spec_ or "[" in spec_:                              # a glob relative to --data
+            groups.setdefault(spec_.split("/")[0], []).extend(sorted(str(p.relative_to(a.data)) for p in Path(a.data).glob(spec_)))
+        elif ":" in spec_:
             folder, n = spec_.split(":"); fs = sorted(p.name for p in (Path(a.data) / folder).glob("*.pt")); n = int(n); groups[folder] = [f"{folder}/{fs[i * len(fs) // n]}" for i in range(n)]
         else:
             groups.setdefault(spec_.split("/")[0], []).append(spec_)

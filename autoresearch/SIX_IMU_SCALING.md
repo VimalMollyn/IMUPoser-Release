@@ -4425,3 +4425,34 @@ RoMo 11.94 / 11.60, 57 M on the old mix 12.17 / 11.55. One seed (joint seeds hav
 test); its second seed is at step 35,000 of pretraining.
 
 Started on the free slot of GPU 4: `s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k`, the same recipe at 10.7 M.
+
+### Update 11:32 ET, 7 Dec — measured data only (no AMASS): 16.85 on TotalCapture, 12.57 after the fine-tune; the public Xsens sets do not help TotalCapture
+
+Finished (4.8 M, tokens, 90,000 steps; SIP ° / angular ° / positional cm / mesh cm):
+
+- `s6_d256x6_XdirP_tok_90k` (measured data only: Nymeria + public Xsens sets, 308 h, no AMASS): TotalCapture 16.85 / 13.02 /
+  6.24 / 7.08; DIP-IMU test not adapted 20.06 / 9.57 / 6.04 / 7.10. Its fine-tune: 12.57 / 6.41 / 4.34 / 5.19.
+- `s6_d256x6_noTC_AXdirP_tok_90k` (AMASS + measured Nymeria + all public Xsens sets): TotalCapture 11.95 / 11.24 / 5.16 / 5.80.
+- `s6_d256x6_noTC_AXdirPh_tok_90k` (the same with whole subjects of the public sets held out): 11.78 / 11.18 / 5.18 / 5.85.
+
+| training data | TotalCapture, not adapted | DIP-IMU test, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| AMASS alone | 12.63 / 11.58 / 5.47 / 6.21 | 24.3 | 12.58 / 6.28 / 4.35 / 5.20 |
+| AMASS + measured Nymeria (2 seeds) | 11.76 / 11.16 / 5.06 / 5.71 | 22.9 | 12.41 / 6.33 / 4.26 / 5.09 |
+| AMASS + measured Nymeria + public Xsens (all) | 11.95 / 11.24 / 5.16 / 5.80 | 22.9 | running |
+| AMASS + measured Nymeria + public Xsens (subjects held out) | 11.78 / 11.18 / 5.18 / 5.85 | 23.4 | running |
+| measured Nymeria + public Xsens, no AMASS | 16.85 / 13.02 / 6.24 / 7.08 | 20.1 | 12.57 / 6.41 / 4.34 / 5.19 |
+
+Reading.
+
+- **Without AMASS the model is 5° worse on TotalCapture and 3° better on DIP-IMU test before adaptation.** It answers in
+  the habits of an Xsens skeleton, which is DIP-IMU's side of the label difference (DIP-IMU's labels come from Xsens
+  trackers) and not TotalCapture's (optical mocap, AMASS-style). The same label effect as in the four-way comparison,
+  at full strength: these two numbers are about which labelling a model speaks, not about how well it tracks motion.
+- **After the fine-tune it is level with AMASS alone (12.57 against 12.58) and 0.16° behind AMASS + measured Nymeria
+  (12.41).** So 308 h of measured Xsens data do not replace AMASS; the two together are better than either. AMASS
+  still adds something the Xsens recordings lack (probably its range of motions and bodies).
+- **The public Xsens sets add nothing on TotalCapture** (11.78 and 11.95 against 11.76), with slightly worse position
+  error. They are 44 h next to 312, from the same kind of suit. Whether they help on DIP-IMU test and on held-out Xsens
+  subjects is what the adaptation runs and the evaluation started now show (`xsens_eval/heldout_eval.json`: AnDy
+  participants 909 / 9266 / 9875, Virginia Tech workers W1–W4, Emokine).
