@@ -4230,3 +4230,22 @@ Interim (TotalCapture / DIP-IMU test not adapted): measured data only, no AMASS 
 answers in the Xsens skeleton's habits, which is DIP-IMU's side of the label difference and not TotalCapture's.
 With the public Xsens sets (`AXdirP`): 13.23 / 23.25 at step 10,000. Second seed of the measured mix: 11.50 at step
 70,000. Measured mix with 3° rotations: 11.60 at step 60,000. 25 M on the measured mix with RoMo: 12.27 at step 15,000.
+
+### Update 00:02 ET, 7 Dec — the four-set mix with measured Nymeria, second seed: 11.53 on TotalCapture (seed 1: 11.54)
+
+`s6_d256x6_noTC_AXdirBE_tok_90k_s2`: TotalCapture 11.53 / 11.09 / 4.96 / 5.60 (SIP ° / angular ° / positional cm / mesh cm),
+not adapted; DIP-IMU test not adapted 22.67 / 8.72 / 5.31 / 6.08.
+
+| 4.8 M, four-set mix, 90,000 steps | TotalCapture, not adapted | seeds |
+|---|---|---|
+| Nymeria as before (synthetic sensors, SMPL fit) | 11.91 / 11.19 / 5.09 / 5.73 | 11.95, 11.86 |
+| Nymeria with measured trackers and suit-skeleton labels | 11.54 / 11.08 / 4.94 / 5.57 | 11.54, 11.53 |
+
+The 0.37° of the first seed repeats to within 0.01°: two seeds a side, no overlap, all four measures. From the
+four-way comparison about 0.2° of it is the label source and 0.1–0.2° the measured sensors.
+
+Its fine-tune is at step 1,250 of 1,500 (12.56 on DIP-IMU test; seed 1 finished at 12.65). Interim on TotalCapture:
+the mix with 3° rotations 11.45 at step 75,000; the mix with twist-only rotations 11.85 at step 15,000 (the mix
+without rotations read 12.43 and 12.49 there); AMASS + measured Nymeria with twist-only rotations 12.36 at step 10,000;
+with the public Xsens sets 12.76 at step 20,000 (without them 12.60 and 12.13); measured data only 17.42 at step
+20,000 (DIP-IMU not adapted 20.27); 25 M on the measured mix with RoMo 12.11 at step 20,000.
