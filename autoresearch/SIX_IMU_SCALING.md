@@ -4249,3 +4249,16 @@ the mix with 3° rotations 11.45 at step 75,000; the mix with twist-only rotatio
 without rotations read 12.43 and 12.49 there); AMASS + measured Nymeria with twist-only rotations 12.36 at step 10,000;
 with the public Xsens sets 12.76 at step 20,000 (without them 12.60 and 12.13); measured data only 17.42 at step
 20,000 (DIP-IMU not adapted 20.27); 25 M on the measured mix with RoMo 12.11 at step 20,000.
+
+### Update 00:32 ET, 7 Dec — the mix with measured Nymeria, second seed fine-tuned: 12.55
+
+`ft_d256x6_noTC_AXdirBE_tok_90k_s2`: 12.55 / 6.31 / 4.34 / 5.12 on DIP-IMU test (seed 1: 12.65 / 6.32 / 4.34 / 5.13). Two
+seeds: 12.60 / 6.32 / 4.34 / 5.13, against 12.74 / 6.40 / 4.38 / 5.19 for the four-set mix as before (12.77, 12.71).
+0.14° in SIP with ranges that do not overlap, small in the other measures: after the standard fine-tune the mix
+keeps less of the gain than the two-set model does (12.41), as noted before — the 640 h of synthetic sets with other
+label habits dilute it.
+
+Interim on TotalCapture: twist-only rotations are well ahead of their partners mid-schedule — AMASS + measured Nymeria
+11.78 at step 15,000 (without rotations 12.37 and 12.75 there), the measured mix 11.83 at step 20,000 (12.36 and 12.31).
+The mix with 3° rotations 11.62 at step 80,000. With the public Xsens sets 12.61 at step 25,000 (without 12.06 and
+11.98). Measured data only 16.81 at step 25,000. Joint run of the mix's second seed: 12.28 on DIP-IMU test at step 3,000.
