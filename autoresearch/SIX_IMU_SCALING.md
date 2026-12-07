@@ -4349,3 +4349,17 @@ all of Emokine). With it the public sets can serve as training data and as a sub
 
 Interim: measured data only (`XdirP`) 16.65 on TotalCapture and 19.68 on DIP-IMU test (not adapted) at step 35,000;
 25 M on the measured mix with RoMo 11.85 at step 25,000; with all public sets (`AXdirP`) 12.46 at step 30,000.
+
+### Update 03:02 ET, 7 Dec — the measured mix with 3° rotations under joint training: 12.47 on DIP-IMU test, TotalCapture 11.47
+
+`jt_d256x6_noTC_AXdirBE_tok_mount3_90k`: 12.47 / 6.35 / 4.20 / 5.00 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm),
+TotalCapture 11.47 / 10.98 / 4.91 / 5.55 afterwards. The measured mix without rotations (two seeds): 12.33 / 6.14 /
+4.06 / 4.85 and 11.66. So under joint training the 3° rotations cost 0.14° SIP, 0.21° angular and 0.14 cm on
+DIP-IMU test (SIP inside the seed spread, the other two consistent with every rotation run so far) and give 0.19° on
+TotalCapture. A trade, not a gain; one seed.
+
+Interim on TotalCapture: the measured mix with twist-only rotations 10.98 / 10.31 / 4.90 at step 55,000 — the first
+reading below 11° of any 4.8 M model (10.7 M with per-sensor rotations on the old mix touched 10.95 once mid-schedule);
+its second seed started on the free slot of GPU 2. AMASS + measured Nymeria with twist-only rotations 11.75 at step
+30,000. With all public sets 12.20 at step 40,000. 25 M on AMASS + measured Nymeria 11.91 at step 10,000. Measured
+data only 17.00 at step 40,000.
