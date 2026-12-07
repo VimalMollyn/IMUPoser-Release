@@ -4139,3 +4139,30 @@ measured one. Same reading as after the fine-tune: the labels, not the signals.
 
 Started: `s6_d256x6_XdirP_tok_90k` (measured data only, no AMASS) on GPU 1. `AXdirP` (AMASS + measured Nymeria + public
 Xsens sets) starts on GPU 3 when the last joint run there ends.
+
+### Update 21:02 ET, 6 Dec — synthetic sensors with SMPL-fit labels under joint training: 12.61; two runs started
+
+`jt_d256x6_noTC_AXsyn_tok_90k` and `_s2`: 12.60 / 6.23 / 4.20 / 5.03 and 12.61 / 6.25 / 4.29 / 5.14 on DIP-IMU test;
+TotalCapture afterwards 12.28 and 12.27.
+
+Joint training, AMASS + Nymeria on identical clips, two seeds each (SIP ° / angular ° / positional cm / mesh cm):
+
+| sensors | labels | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|
+| synthetic | SMPL fit | 12.61 / 6.24 / 4.25 / 5.09 | 12.28 |
+| measured | SMPL fit | 12.78 / 7.08 / 4.35 / 5.16 | 12.19 |
+| synthetic | suit skeleton | step 6,000 of 7,500: 12.19, 12.39 | (11.92, 12.05) |
+| measured | suit skeleton | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 |
+
+With SMPL-fit labels, measured sensors are 0.17° worse than synthetic in SIP and 0.84° worse in angular error under
+joint training. The remaining cell finishes within the half hour and is tracking the measured one.
+
+A note on the caveat about the synthetic control: it concerns the SMPL-fit pair only (the fit's frame-to-frame noise
+goes into the synthesised acceleration). The suit-skeleton pair has no such problem — the suit's pose is smooth and its
+synthesised acceleration matches the measured one in size (rms 2.9 against 3.1 m/s²) — so the 0.20° that measured
+sensors give on TotalCapture with suit-skeleton labels (11.76 against 11.96) does not depend on it.
+
+Started on the two free slots: `s6_d384x6_noTC_AXdir_tok_90k_s2` (second seed of the 10.7 M model whose fine-tune
+gave 12.10; GPU 1) and `s6_d512x8_noTC_AXdir_tok_90k` (25 M on the same data; GPU 3). Running since the last note:
+`AXdirP` (with the public Xsens sets; 14.00 on TotalCapture at step 5,000) and `XdirP` (measured data only, no AMASS;
+18.14 at step 5,000 — far behind at this step, to be watched).
