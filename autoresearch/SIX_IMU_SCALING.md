@@ -4536,3 +4536,25 @@ a measured-only model on Nymeria alone might be 0.2–0.3° better than 12.68.)
 Started on the free slot of GPU 1: `s6_d256x6_noTC_AXdirBE_tok_mounttw5_90k`, the measured mix with a 5° twist instead of
 10°: the 10° twist gained 0.45° on TotalCapture and cost 0.2° of angular error on DIP-IMU and 1.4–2.5° on well-calibrated
 Xsens recordings; the question is how much of the gain a smaller twist keeps.
+
+### Update 13:32 ET, 7 Dec — all public sets under joint training: 12.63; a control for why they hurt
+
+`jt_d256x6_noTC_AXdirP_tok_90k` (AMASS + measured Nymeria + all public Xsens sets, joint training): 12.63 / 6.28 / 4.22 / 5.04
+on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm), TotalCapture 12.00 afterwards.
+
+| AMASS + measured Nymeria … | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| alone (2 seeds) | 11.76 | 12.41 | 12.22 | 11.87 |
+| + public Xsens sets, all | 11.95 | 12.74 | 12.63 | 12.00 |
+| + public Xsens sets, subjects held out | 11.78 | 12.77 | 12.58 | 11.87 |
+
+Four adapted results now agree: the public sets cost 0.33–0.41° on DIP-IMU test.
+
+Control for the reading given at 12:02 (that it is the labels' convention constants: one mean constant per joint for
+everybody in the public sets, fitted per recording in Nymeria): `nymeria_xbar`, the measured Nymeria set converted
+again with the SAME mean constants the public sets use, everything else as in `nymeria_xdir`
+(`nymeria_xsens_convert.py --bar_const`; converting on GPU 3). `s6_d256x6_noTC_AXbar_tok_90k` (AMASS + `nymeria_xbar`)
+starts on GPU 3 when the conversion ends. If it adapts to DIP-IMU test like `AXdir` (12.41 / 12.22), mean constants are
+harmless and the public sets hurt for another reason (their content, the mean body shape, their own dataset vector);
+if it drops to about 12.7, the constants are the reason, and Xsens data without a fit needs a per-recording
+calibration of its labels before it is worth adding.

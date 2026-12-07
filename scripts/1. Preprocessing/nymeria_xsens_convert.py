@@ -34,7 +34,8 @@ M = P.M
 
 NAMES = ["left forearm", "right forearm", "left lower leg", "right lower leg", "head", "pelvis"]
 SENSOR = [9, 5, 15, 12, 2, 0]                                     # of the 17 trackers: LeftForeArm, RightForeArm, LeftLowerLeg, RightLowerLeg, Head, Pelvis
-A = torch.tensor([[1, 0, 0], [0, 0, 1], [0, -1, 0.]])             # the z-up world of the files -> the y-up world of the other sets
+A = torch.tensor([[1, 0, 0], [0, 0, 1], [0, -1, 0.]])
+CBAR = None                                                       # --bar_const: mean per-joint constants instead of the per-sequence fit             # the z-up world of the files -> the y-up world of the other sets
 
 
 def q2m(q):
@@ -183,7 +184,7 @@ def convert(name, raw, body, fix, dev):
     # (so that on average they agree with labels A, while frame by frame they follow the suit).
     Rg = q2m(torch.from_numpy(x["segment_qWXYZ"][keep]).double().view(-1, 23, 4)); Tp = q2m(torch.from_numpy(x["tpose_segment_qWXYZ"]).double().view(23, 4))
     Gd = (W @ Rg @ Tp.transpose(-1, -2) @ W.T)[:, SEG_OF_JOINT]
-    Cj, Hl, rl = fit_heading(Ga, Gd); Gb = Gd @ Cj; Pb = local_of(Gb).float(); Pb[:, 22:] = Pa[:, 22:]
+    Cj, Hl, rl = fit_heading(Ga, Gd); Gb = Gd @ (Cj if CBAR is None else CBAR); Pb = local_of(Gb).float(); Pb[:, 22:] = Pa[:, 22:]      # CBAR: one constant for everybody (--bar_const)
     Hl32 = Hl.float()
     if fix is not None:
         Pa = fix[1] @ Pa @ fix[0]; Pb = fix[1] @ Pb @ fix[0]
@@ -218,17 +219,25 @@ def save(obj, path):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--raw", required=True); ap.add_argument("--out", required=True); ap.add_argument("--label_fix", default=""); ap.add_argument("--fix_key", default="nymeria")
     ap.add_argument("--check", type=int, default=0, help="print the fit quality of the first N sequences and write nothing"); ap.add_argument("--follow", default="", help="fetch log: keep converting until it says the xsens stage is done")
-    ap.add_argument("--part", default="0/1"); a = ap.parse_args()
+    ap.add_argument("--part", default="0/1")
+    ap.add_argument("--bar_const", default="", help="json of xsens_mvnx_convert.py consts: write only <out>/nymeria_xbar, the measured set whose labels use the mean per-joint constants "
+                    "(as the public Xsens sets have to) instead of the constants fitted per sequence; only for the sequences kept in nymeria_xdir")
+    a = ap.parse_args()
+    if a.bar_const:
+        CBAR = torch.tensor(json.loads(Path(a.bar_const).read_text())["C"], dtype=torch.float64)
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu"); raw, out = Path(a.raw), Path(a.out); body = P.ParametricModel(str(P.SMPL), device=dev)
     fix = P.label_fix_of(a.label_fix, a.fix_key) if a.label_fix else None; pi, pn = (int(v) for v in a.part.split("/"))
-    SETS = {"fit": "nymeria_xsens", "syn": "nymeria_xsyn", "dir": "nymeria_xdir", "dsyn": "nymeria_xdsyn"}
-    for d in ("nymeria_xsens/_stats", "nymeria_xsyn", "nymeria_xdir", "nymeria_xdsyn"):
+    SETS = {"fit": "nymeria_xsens", "syn": "nymeria_xsyn", "dir": "nymeria_xdir", "dsyn": "nymeria_xdsyn"} if CBAR is None else {"dir": "nymeria_xbar"}
+    SD = out / ("nymeria_xsens" if CBAR is None else "nymeria_xbar") / "_stats"
+    for d in (("nymeria_xsens/_stats", "nymeria_xsyn", "nymeria_xdir", "nymeria_xdsyn") if CBAR is None else ("nymeria_xbar/_stats",)):
         (out / d).mkdir(parents=True, exist_ok=True)
     done = 0; hours = 0.0; t0 = time.time()
     while True:
         over = bool(a.follow) and Path(a.follow).exists() and "STAGE xsens DONE" in Path(a.follow).read_text(errors="replace")
         names = sorted(f.stem for f in (raw / "xsens").glob("*.npz") if (raw / "smpl" / f.name).exists()); names = [n for n in names if int.from_bytes(n.encode()[-6:], "big") % pn == pi]
-        todo = [n for n in names if not (out / "nymeria_xsens" / "_stats" / f"{n}.json").exists()]
+        if CBAR is not None:
+            names = [n for n in names if (out / "nymeria_xdir" / f"{n}.pt").exists()]
+        todo = [n for n in names if not (SD / f"{n}.json").exists()]
         if a.check:
             todo = names[:a.check]
         for n in todo:
@@ -247,7 +256,7 @@ if __name__ == "__main__":
                     if st["fit_ok"] or tag in ("dir", "dsyn"):
                         save(res[tag], out / folder / f"{n}.pt")
                 done += 1; hours += st["hours"]
-            (out / "nymeria_xsens" / "_stats" / f"{n}.json").write_text(json.dumps(st))
+            (SD / f"{n}.json").write_text(json.dumps(st))
             print(f"{n}: " + (f"skipped ({st['skip']})" if res is None else f"{st['hours'] * 60:.1f} min, tracker vs label bone (median deg): SMPL fit {np.mean(st['fit']['res_median']):.1f}, suit skeleton {np.mean(st['dir']['res_median']):.1f}, acc corr fit {np.mean(st['acc_corr']):.2f} skeleton {np.mean(st['acc_corr_dir']):.2f}" + ("" if st["fit_ok"] else " (fit sets not written)"))
                   + f" | {done} written, {hours:.1f} h, {(time.time() - t0) / max(done, 1):.1f} s each", flush=True)
         if a.check or not a.follow or (over and not todo):
