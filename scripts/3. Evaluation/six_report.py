@@ -249,7 +249,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     f"Under joint training: {quad(['jt_d256x6_noTC_AXdir_tok_90k', 'jt_d256x6_noTC_AXdir_tok_90k_s2'])} against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))}, the lowest DIP-IMU test SIP of any 4.8 M model here. ")
                  + ("Runs that separate the sensors from the label version are in progress.</li>" if not done("ft_d256x6_noTC_AXdsyn_tok_90k_s2") else
                     f"<b>The four-way comparison shows the DIP-IMU gain is the label source, not the measured signals:</b> synthetic sensors on the suit-skeleton labels fine-tune to {quad(['ft_d256x6_noTC_AXdsyn_tok_90k', 'ft_d256x6_noTC_AXdsyn_tok_90k_s2'])}, level with the measured ones, "
-                    f"while measured sensors with SMPL-fit labels give {quad(['ft_d256x6_noTC_AXsens_tok_90k', 'ft_d256x6_noTC_AXsens_tok_90k_s2'])}. Measured sensors add about 0.2° on TotalCapture before adaptation.</li>"))
+                    f"while measured sensors with SMPL-fit labels give {quad(['ft_d256x6_noTC_AXsens_tok_90k', 'ft_d256x6_noTC_AXsens_tok_90k_s2'])}. Measured sensors add about 0.2° on TotalCapture before adaptation"
+                    + ("" if not D.get("xsens_public_eval") else (lambda q: f", and {f2(q['A+Nym_syn_skel|nymeria|xsens_andy']['sip'] - q['A+Nym_meas_skel|nymeria|xsens_andy']['sip'])}° and {f2(q['A+Nym_syn_skel|nymeria|xsens_virginia']['sip'] - q['A+Nym_meas_skel|nymeria|xsens_virginia']['sip'])}° on two sets of other people's Xsens recordings that no model trained on")(D["xsens_public_eval"]))
+                    + ".</li>"))
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
@@ -548,6 +550,25 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  f"Joint training gives the same answer: {fq('dsyn', 'jt_')} with synthetic and {fq('dir', 'jt_')} with measured sensors on suit-skeleton labels, {fq('syn', 'jt_')} and {fq('sens', 'jt_')} on SMPL-fit labels; "
                  f"TotalCapture afterwards {f2(fv('dsyn', 'jt_', 'tc'))}°, {f2(fv('dir', 'jt_', 'tc'))}°, {f2(fv('syn', 'jt_', 'tc'))}° and {f2(fv('sens', 'jt_', 'tc'))}°.")
               + "</p>")
+
+    pe = D.get("xsens_public_eval")
+    if pe:
+        sets_ = [("xsens_andy", "AnDy, 40 trials"), ("xsens_virginia", "Virginia Tech, 8 recordings"), ("xsens_emokine", "Emokine, 20 clips")]
+        def pick(name):
+            toks = sorted({k.split("|")[1] for k in pe if k.split("|")[0] == name})
+            return min(toks, key=lambda t: sum(pe[f"{name}|{t}|{g}"]["sip"] for g, _ in sets_)) if toks else None
+        prow = [("AMASS alone", "AMASS"), ("AMASS + Nymeria, synthetic sensors, SMPL-fit labels", "A+Nym_syn_fit"), ("AMASS + Nymeria, measured sensors, SMPL-fit labels", "A+Nym_meas_fit"),
+                ("AMASS + Nymeria, synthetic sensors, suit-skeleton labels", "A+Nym_syn_skel"), ("AMASS + Nymeria, measured sensors, suit-skeleton labels", "A+Nym_meas_skel"),
+                ("Four-set mix as before", "mix_old"), ("Four-set mix, Nymeria measured, suit-skeleton labels", "mix_meas_skel")]
+        cellp = lambda n, g: " / ".join(f2(pe[f"{n}|{pick(n)}|{g}"][k]) for k in ("sip", "ang", "pos_cm")); sp = lambda n, g, k="sip": pe[f"{n}|{pick(n)}|{g}"][k]
+        A("<h4>A third real-sensor test: other people's Xsens recordings</h4>")
+        A(table(["4.8 M, not adapted"] + [lab for _, lab in sets_], [[lab] + [cellp(n, g) for g, _ in sets_] for lab, n in prow if pick(n)]))
+        A("<p class='muted'>SIP ° / angular ° / position cm. Public Xsens recordings from other laboratories (other people, other suits), measured sensors, labels from the suit's skeleton; none of these models trained on them. Each model is asked with the dataset vector that suits it best. "
+          f"<b>Here the measured sensors do matter:</b> with the same suit-skeleton labels in training, measured instead of synthetic Nymeria sensors take AnDy from {f2(sp('A+Nym_syn_skel', 'xsens_andy'))}° to {f2(sp('A+Nym_meas_skel', 'xsens_andy'))}° "
+          f"and Virginia Tech from {f2(sp('A+Nym_syn_skel', 'xsens_virginia'))}° to {f2(sp('A+Nym_meas_skel', 'xsens_virginia'))}°, and position error by {f2(sp('A+Nym_syn_skel', 'xsens_andy', 'pos_cm') - sp('A+Nym_meas_skel', 'xsens_andy', 'pos_cm'))} and {f2(sp('A+Nym_syn_skel', 'xsens_virginia', 'pos_cm') - sp('A+Nym_meas_skel', 'xsens_virginia', 'pos_cm'))} cm. "
+          "These recordings come out of the same Xsens software as Nymeria's, so a model trained on measured trackers has seen their kind of signal; DIP-IMU and TotalCapture did not show this (nothing and 0.2°). "
+          f"The label source moves the numbers even more ({f2(sp('A+Nym_syn_fit', 'xsens_andy'))}° to {f2(sp('A+Nym_syn_skel', 'xsens_andy'))}° on AnDy), but part of that is by construction: these test labels are made the same way as the suit-skeleton training labels. The sensor comparison has no such advantage. "
+          "Measured sensors with SMPL-fit labels are again the cell to avoid: asked with Nymeria's vector that model's angular error here is 15–19°.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")

@@ -27,6 +27,9 @@ import glob
 out["mount_oracle_more"] = {os.path.basename(f)[:-5]: json.load(open(f)) for f in glob.glob(os.path.dirname(M) + "/*.json") if not os.path.basename(f).startswith(("twist_", "s6_d256x6_noTC_ANBE_tok_90k"))}
 # six_twist_scan.py: fixed forearm twist, by model
 out["twist_scan"] = {os.path.basename(f)[6:-5]: json.load(open(f))["twists"] for f in glob.glob(os.path.dirname(M) + "/twist_*.json")}
+# six_eval_files.py: existing models on public Xsens recordings they did not train on
+X = "/mnt/mx500-2/vimal_imuposer/imuposer_data/xsens_eval/public_eval.json"
+if os.path.isfile(X): out["xsens_public_eval"] = json.load(open(X))
 json.dump(out, sys.stdout)
 PY' > autoresearch/six_runs.json.tmp
 python3 -c "import json; d = json.load(open('autoresearch/six_runs.json.tmp')); print(len(d['runs']), 'runs,', sum('final' in v for v in d['runs'].values()), 'finished')"

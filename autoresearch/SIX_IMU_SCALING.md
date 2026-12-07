@@ -4281,3 +4281,44 @@ Started on the free slot of GPU 4, evaluation only: eleven existing models on th
 trials, 8 Virginia Tech recordings, 20 Emokine clips, measured sensors, suit-skeleton labels) that none of them
 trained on (`six_eval_files.py`, `mount_oracle/xsens_public_eval.json`): a third real-sensor test, from other people
 and other suits, of what the label source and the measured sensors are worth.
+
+### Update 01:32 ET, 7 Dec — a third real-sensor test (other people's Xsens recordings): here the measured sensors are worth 1.5–2°
+
+`six_eval_files.py` on public Xsens recordings that none of these models trained on: 40 AnDy trials (310,000 frames),
+8 Virginia Tech recordings (747,000 frames), 20 Emokine clips; measured sensors, labels from the suit's skeleton with
+the convention constants from Nymeria. 4.8 M models, not adapted; each asked with the dataset vector that suits it best
+(SIP ° / angular ° / positional cm):
+
+| model | AnDy | Virginia Tech | Emokine |
+|---|---|---|---|
+| AMASS alone | 17.25 / 7.61 / 5.77 | 27.75 / 10.21 / 9.41 | 17.78 / 7.49 / 5.41 |
+| AMASS + Nymeria, synthetic sensors, SMPL fit | 17.08 / 8.03 / 6.30 | 22.69 / 8.91 / 8.32 | 18.54 / 7.99 / 5.71 |
+| AMASS + Nymeria, measured sensors, SMPL fit | 15.94 / 8.03 / 5.17 | 23.75 / 10.45 / 8.44 | 15.96 / 8.15 / 4.93 |
+| AMASS + Nymeria, synthetic sensors, suit skeleton | 11.74 / 5.64 / 4.71 | 18.81 / 7.24 / 6.71 | 12.52 / 5.31 / 4.17 |
+| AMASS + Nymeria, measured sensors, suit skeleton | 10.22 / 4.97 / 3.89 | 16.85 / 6.88 / 5.82 | 11.72 / 5.02 / 3.72 |
+| four-set mix as before | 16.35 / 7.52 / 5.44 | 23.42 / 9.09 / 8.03 | 17.15 / 7.57 / 5.26 |
+| four-set mix, Nymeria measured, suit skeleton | 9.78 / 4.91 / 3.79 | 15.62 / 6.53 / 5.48 | 11.85 / 4.97 / 3.67 |
+
+Reading.
+
+- **Measured against synthetic sensors, same suit-skeleton labels: 1.52° on AnDy, 1.96° on Virginia Tech, 0.80° on
+  Emokine, and 0.8–0.9 cm in position.** Far more than on TotalCapture (0.2°) or DIP-IMU test (nothing). These
+  recordings come out of the same Xsens software as Nymeria's (orientation and free acceleration of the trackers after
+  the suit's own processing), so a model trained on measured trackers has seen their kind of signal. DIP-IMU test is
+  only scored after adaptation on DIP-IMU's own real sensors, which teaches that anyway; TotalCapture's sensors sit 5°
+  from its labels, which is a different problem. So "measured sensors do not matter" (the 20:02 note) holds for those
+  two benchmarks and NOT for Xsens recordings in general. One model per cell here (seed 1), but the effect is ten
+  times the seed spread.
+- The label source moves these numbers most (17.1 → 11.7 on AnDy), but part of that is by construction: the test
+  labels are made by the same procedure as the suit-skeleton training labels. The sensor comparison has no such help.
+- The four-set mix with the measured set is the best model on AnDy and Virginia Tech (9.78, 15.62): BONES-SEED and
+  Embody 3D help here too.
+- Measured sensors with SMPL-fit labels, asked with Nymeria's vector: 15–19° angular error (the model has learnt that
+  trackers sit 10° from the bones). The cell to avoid.
+- The mounting-rotation model on the old mix does not help on these recordings (15.90 / 10.67 on AnDy).
+- Virginia Tech is much harder than AnDy for every model (hours of unscripted work with crouching, crawling, sitting).
+
+Housekeeping: the joint-training rows of this evaluation used `best.pt`, which for a joint run is the checkpoint the
+synthetic validation picks (step 0, the pretrained weights), so they repeat the pretraining rows; joint and fine-tuned
+models have to be scored from `last.pt`. The AnDy / Virginia Tech / Emokine files used here are in the training data
+of `AXdirP` and `XdirP`, so those two runs cannot be scored on them; a subject-wise hold-out is needed for that.
