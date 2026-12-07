@@ -4585,3 +4585,25 @@ Finished (4.8 M; SIP ° / angular ° / positional cm / mesh cm):
   two-set model without rotations stays the best fine-tuned one (12.41) and the one with the lowest angular error.
 
 Control set `nymeria_xbar`: 630 of 1,012 sequences converted.
+
+### Update 15:32 ET, 7 Dec — the twist-only measured mix under joint training, second seed: 12.17 / 11.51 (seed 1: 12.13 / 11.42)
+
+`jt_d256x6_noTC_AXdirBE_tok_mounttw10_90k_s2`: 12.17 / 6.24 / 4.08 / 4.88 on DIP-IMU test (SIP ° / angular ° / positional cm /
+mesh cm), TotalCapture 11.51 / 10.91 / 4.95 / 5.57 afterwards.
+
+| 4.8 M four-set mix with measured Nymeria, joint training | DIP-IMU test | TotalCapture after joint | seeds |
+|---|---|---|---|
+| no rotations | 12.33 / 6.14 / 4.06 / 4.85 | 11.66 | 12.40, 12.26 |
+| twist only | 12.15 / 6.25 / 4.10 / 4.90 | 11.47 | 12.13, 12.17 |
+
+With two seeds a side the twist is worth 0.18° on DIP-IMU test (ranges apart) and 0.19° on TotalCapture after joint
+training, for 0.11° more angular error and 0.04 cm more position error on DIP-IMU. Best 4.8 M model usable on both
+test sets: 12.15 / 11.47 (the mix as it was on 5 December: 12.49 / 12.05).
+
+Control set `nymeria_xbar` is converted (1,012 sequences; trackers 0.73° from the label bones, as with per-sequence
+constants, since the tracker offsets are fitted to whatever the labels are); `s6_d256x6_noTC_AXbar_tok_90k` is training on
+GPU 3. Started on the free slot of GPU 2: `s6_d256x6_Xdir_tok_90k`, measured Nymeria alone (no AMASS, no public sets),
+to separate "no AMASS" from "with the public sets" in the measured-only result of this morning.
+
+Interim on TotalCapture: 10.7 M twist mix 11.36 at step 40,000 (4.8 M: 11.52 and 11.35 there); 25 M on AMASS +
+measured Nymeria 11.66 at step 35,000; the two-set twist model under joint training 12.18 on DIP-IMU test at step 4,500.
