@@ -4045,3 +4045,36 @@ DIP-IMU test with 7.0° angular error — no better than the old synthetic set's
 12.41 / 6.33. If that holds, the DIP-IMU gain comes with the suit-skeleton labels, not from the measured sensors
 alone; `AXdsyn` (synthetic sensors on those labels; pretraining ends within the hour) decides between "the labels" and
 "measured sensors that agree with their labels".
+
+### Update 19:32 ET, 6 Dec — four-way complete before adaptation; with SMPL-fit labels the measured sensors do not help DIP-IMU
+
+Finished: `AXdsyn` pretraining (synthetic sensors, suit-skeleton labels) 11.84 / 11.16 / 5.10 / 5.71 and 12.07 / 11.23 /
+5.13 / 5.75 on TotalCapture; fine-tunes of `AXsens` 12.90 / 6.94 / 4.49 / 5.35 and 12.91 / 6.91 / 4.50 / 5.36, of `AXsyn`
+12.90 / 6.45 / 4.45 / 5.28 and 12.63 / 6.36 / 4.35 / 5.20 on DIP-IMU test.
+
+AMASS + Nymeria (264 h, identical clips), 4.8 M, two seeds each (SIP ° / angular ° / positional cm / mesh cm):
+
+| sensors | labels | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| synthetic | SMPL fit | 12.24 / 11.27 / 5.22 / 5.86 | 12.77 / 6.41 / 4.40 / 5.24 |
+| measured | SMPL fit | 11.97 / 11.24 / 5.23 / 5.90 | 12.91 / 6.93 / 4.50 / 5.36 |
+| synthetic | suit skeleton | 11.96 / 11.20 / 5.12 / 5.73 | running (12.46 at step 250) |
+| measured | suit skeleton | 11.76 / 11.16 / 5.06 / 5.71 | 12.41 / 6.33 / 4.26 / 5.09 |
+
+(Old synthetic Nymeria set, for reference: 11.94 and 12.77 / 6.40 / 4.49 / 5.31.)
+
+Reading.
+
+- **TotalCapture, before adaptation: two effects of about the same size that add up.** Measured instead of synthetic
+  sensors: 0.27° (SMPL-fit labels) and 0.20° (suit-skeleton labels). Suit-skeleton instead of SMPL-fit labels: 0.28°
+  (synthetic sensors) and 0.21° (measured). Each from two seeds a side whose ranges just do not overlap; the caveat of
+  the previous note about the synthetic control (it is 0.3° worse than the old synthetic set) applies to the first.
+- **DIP-IMU after the fine-tune: with SMPL-fit labels the measured sensors do not help** — 12.91 against 12.77 in SIP
+  (inside the seed range) and 0.5° WORSE in angular error (6.93 against 6.41, both seeds). Sensors that sit 10° from
+  the bones they are labelled with teach the model a wrong sensor-to-bone relation, and the fine-tune does not undo it.
+- So the 12.41 of `AXdir` is not "measured sensors" as such. It needs the suit-skeleton labels; whether it needs the
+  measured sensors as well is what the `AXdsyn` fine-tune and joint run show (first reading 12.46 at step 250 of 1,500,
+  which would mean the labels do most of it — not final).
+
+Joint runs of `AXsens` / `AXsyn` at step 1,500 of 7,500 on DIP-IMU test: 13.02 and 12.89 (angular 7.4) against 12.64
+and 12.55 (angular 6.3). 10.7 M on AMASS + `xdir`: 11.69 at step 85,000.
