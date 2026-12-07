@@ -4206,3 +4206,27 @@ Started on GPU 5 (free after these chains): `s6_d384x6_noTC_AXdirBE_tok_90k` (10
 Nymeria) and `s6_d256x6_noTC_AXdir_tok_mounttw10_90k` (AMASS + measured Nymeria with the twist-only mounting rotations).
 Interim: 10.7 M on AMASS + measured Nymeria under joint training 12.21 at step 6,000; the measured mix with 3° mounting
 rotations 11.49 on TotalCapture at step 55,000; 25 M on the measured mix with RoMo 12.27 at step 15,000.
+
+### Update 22:02 ET, 6 Dec — 10.7 M on AMASS + measured Nymeria under joint training: 12.22 on DIP-IMU test, TotalCapture 11.69
+
+`jt_d384x6_noTC_AXdir_tok_90k`: 12.22 / 6.15 / 4.14 / 4.95 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm),
+TotalCapture 11.69 / 11.23 / 5.08 / 5.73 afterwards.
+
+| AMASS + measured Nymeria (suit-skeleton labels) | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 4.8 M (2 seeds) | 11.76 | 12.41 / 6.33 / 4.26 / 5.09 | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 |
+| 10.7 M (1 seed) | 11.69 | 12.10 / 6.22 / 4.18 / 5.00 | 12.22 / 6.15 / 4.14 / 4.95 | 11.69 |
+
+The larger model is level with the smaller one on DIP-IMU test under joint training and 0.18° better on TotalCapture
+afterwards; its 0.31° lead after the fine-tune is one seed (second seed running). Fine-tune (12.10) and joint (12.22)
+now give about the same DIP-IMU score for this data, where on earlier mixes the fine-tune was clearly behind: with
+labels of DIP-IMU's kind in pretraining, the short fine-tune has less to repair.
+
+Started on the free slot of GPU 4: `s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k` (the four-set mix with measured Nymeria
+and the twist-only mounting rotations: the two levers that helped held-out TotalCapture, together).
+
+Interim (TotalCapture / DIP-IMU test not adapted): measured data only, no AMASS (`XdirP`): 17.66 / 21.02 at step
+10,000 — much worse than every other run on TotalCapture and the best so far on DIP-IMU; without AMASS the model
+answers in the Xsens skeleton's habits, which is DIP-IMU's side of the label difference and not TotalCapture's.
+With the public Xsens sets (`AXdirP`): 13.23 / 23.25 at step 10,000. Second seed of the measured mix: 11.50 at step
+70,000. Measured mix with 3° rotations: 11.60 at step 60,000. 25 M on the measured mix with RoMo: 12.27 at step 15,000.
