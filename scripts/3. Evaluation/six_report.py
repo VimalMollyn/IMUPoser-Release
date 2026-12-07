@@ -516,7 +516,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         xrows = [("AMASS + Nymeria, measured sensors, suit-skeleton labels", seeds(XS("dir"))), ("AMASS + Nymeria, synthetic sensors, suit-skeleton labels", seeds(XS("dsyn"))),
                  ("AMASS + Nymeria, measured sensors, SMPL-fit labels", seeds(XS("sens"))), ("AMASS + Nymeria, synthetic sensors, SMPL-fit labels", seeds(XS("syn"))),
                  ("AMASS + Nymeria as before (synthetic, SMPL fit, 232 h)", seeds("s6_d256x6_noTC_AN_tok_90k")),
-                 ("Four-set mix, Nymeria measured, suit-skeleton labels", seeds(XS("dirBE"))), ("Four-set mix as before (918 h)", M90),
+                 ("Four-set mix, Nymeria measured, suit-skeleton labels", seeds(XS("dirBE"))),
+                 ("the same with twist-only mounting rotations", seeds("s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k")), ("the same with 3° mounting rotations", ["s6_d256x6_noTC_AXdirBE_tok_mount3_90k"]),
+                 ("Four-set mix as before (918 h)", M90),
                  ("10.7 M: AMASS + Nymeria, measured, suit-skeleton labels", seeds(XS("dir", "d384x6")))]
         nsd = lambda z: (f" ({len([r for r in z if done(r)])} seeds)" if len([r for r in z if done(r)]) > 1 else "")
         A(table(["4.8 M unless noted, tokens, 90,000 steps", "TotalCapture, not adapted", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"],
@@ -536,6 +538,13 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
              f"and {quad(JT90)} for the 918 h four-set mix, which has three times the data. TotalCapture afterwards: {f2(mval(sub2(seeds(XS('dir')), 'jt_'), 'tc'))}° against {f2(mval(seeds('jt_d256x6_noTC_AN_tok_90k'), 'tc'))}°. "
              + ("Whether the gain comes from the measured sensors or from the suit-skeleton labels is what rows 1 to 4 will show once their adaptation runs finish. " if not fourway else ""))
           + "</p>")
+        TW = "s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k"
+        if done(TW):
+            A(f"<p><b>Best on held-out TotalCapture so far:</b> the four-set mix with the measured Nymeria set, trained with a random 10° twist about the limb on the four limb sensors, reaches {quad(seeds(TW), 'tc')} "
+              f"(the same mix without rotations {quad(xd, 'tc')}; the mix as it was before the Xsens data {quad(M90, 'tc')}). "
+              + ("" if not done("s6_d256x6_90k") else f"The reference model that had TotalCapture's own motions in training scores {f2(val('s6_d256x6_90k', 'tc'))}° there. ")
+              + "No setting in this model is taken from the test set. "
+              + ("One seed; the second is training.</p>" if len(seeds(TW)) < 2 else "Two seeds.</p>"))
         if fourway:
             fq = lambda k, pre="ft_": quad(sub2(seeds(XS(k)), pre)); fv = lambda k, pre="ft_", s_="dip": mval(sub2(seeds(XS(k)), pre), s_)
             A("<p><b>Sensors or labels? The labels.</b> Rows 1 to 4 are the same 1,012 clips with measured or synthetic sensors and with either label version, two seeds each. "

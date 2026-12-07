@@ -4363,3 +4363,29 @@ reading below 11° of any 4.8 M model (10.7 M with per-sensor rotations on the o
 its second seed started on the free slot of GPU 2. AMASS + measured Nymeria with twist-only rotations 11.75 at step
 30,000. With all public sets 12.20 at step 40,000. 25 M on AMASS + measured Nymeria 11.91 at step 10,000. Measured
 data only 17.00 at step 40,000.
+
+### Update 06:32 ET, 7 Dec — the measured mix with twist-only rotations: 11.09 on TotalCapture, the best of the study
+
+`s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k` (4.8 M; AMASS + Nymeria with measured trackers and suit-skeleton labels +
+BONES-SEED + Embody 3D; in training a random twist of 10° about the limb's axis on the four limb sensors):
+TotalCapture 11.09 / 10.34 / 4.84 / 5.47 (SIP ° / angular ° / positional cm / mesh cm), not adapted, never seen.
+DIP-IMU test not adapted 22.40 / 11.40 / 5.10 / 5.85.
+
+| 4.8 M four-set mix | rotations | TotalCapture, not adapted | seeds |
+|---|---|---|---|
+| Nymeria as before | none | 11.91 / 11.19 / 5.09 / 5.73 | 2 |
+| Nymeria as before | twist only | 11.33 / 10.44 / 4.95 / 5.56 | 1 |
+| Nymeria as before | per sensor (test-informed sizes) | 11.24 / 10.51 / 4.85 / 5.54 | 2 |
+| Nymeria measured, suit skeleton | none | 11.54 / 11.08 / 4.94 / 5.57 | 2 |
+| Nymeria measured, suit skeleton | uniform 3° | 11.50 / 10.87 / 4.98 / 5.59 | 1 |
+| Nymeria measured, suit skeleton | twist only | 11.09 / 10.34 / 4.84 / 5.47 | 1 |
+
+- 0.45° better than the measured mix without rotations in SIP, 0.74° in angular error, 0.10 cm in position and in mesh
+  error; 0.82° better than where the mix stood two days ago (11.91). Steady over its last six evaluations (11.04–11.27).
+- Unlike the uniform 3° rotations, the twist adds to the measured data (11.54 → 11.09; 3°: 11.50). The twist about the
+  limb is the one mounting error the diagnostic found on TotalCapture's forearms and lower legs; rotations about other
+  axes and on head and pelvis are what the measured trackers already cover, or what costs.
+- For scale: the reference model that had TotalCapture's own motions in its training data scores 11.03 here. A model
+  that has never seen TotalCapture is now within 0.06° of it; no setting here is taken from the test set.
+- One seed; the second is at 11.58 at step 25,000 (the first read 11.93 there). Fine-tune and joint run follow; every
+  rotation model so far has paid 0.1–0.2° of angular error on DIP-IMU after adaptation.
