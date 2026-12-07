@@ -4514,3 +4514,25 @@ positional cm):
 
 Started on the free slot of GPU 4: `s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k` (25 M, measured mix with RoMo, twist-only
 rotations).
+
+### Update 13:02 ET, 7 Dec — measured data only under joint training: 12.68 on DIP-IMU test
+
+`jt_d256x6_XdirP_tok_90k` (measured Nymeria + public Xsens sets, no AMASS; joint training): 12.68 / 6.42 / 4.39 / 5.26 on
+DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm), TotalCapture 16.86 afterwards.
+
+| 4.8 M | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|
+| AMASS alone (2 seeds) | 12.58 | 13.14 | 12.71 |
+| measured Xsens data only (308 h) | 12.57 | 12.68 | 16.86 |
+| AMASS + measured Nymeria (2 seeds) | 12.41 | 12.22 | 11.87 |
+| AMASS + measured Nymeria + public Xsens | 12.74 | 12.58 (subjects held out) | 11.87 |
+
+Under joint training the measured-only model is 0.46° better than AMASS alone on DIP-IMU test and 0.46° worse than
+AMASS + measured Nymeria; on TotalCapture it stays 5° behind, which is its label habits and not its tracking (see the
+11:32 note). The picture across both adaptations: AMASS and measured Xsens data each bring something the other lacks,
+and the pair is the best of the three. (This measured-only model includes the public sets, which cost the pair 0.3°;
+a measured-only model on Nymeria alone might be 0.2–0.3° better than 12.68.)
+
+Started on the free slot of GPU 1: `s6_d256x6_noTC_AXdirBE_tok_mounttw5_90k`, the measured mix with a 5° twist instead of
+10°: the 10° twist gained 0.45° on TotalCapture and cost 0.2° of angular error on DIP-IMU and 1.4–2.5° on well-calibrated
+Xsens recordings; the question is how much of the gain a smaller twist keeps.
