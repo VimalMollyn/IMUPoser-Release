@@ -4558,3 +4558,30 @@ starts on GPU 3 when the conversion ends. If it adapts to DIP-IMU test like `AXd
 harmless and the public sets hurt for another reason (their content, the mean body shape, their own dataset vector);
 if it drops to about 12.7, the constants are the reason, and Xsens data without a fit needs a per-recording
 calibration of its labels before it is worth adding.
+
+### Update 14:32 ET, 7 Dec — the twist-only measured mix repeats: 11.18 and 12.35 (seed 1: 11.09 and 12.36); the two-set model with twist 11.47
+
+Finished (4.8 M; SIP ° / angular ° / positional cm / mesh cm):
+
+- `s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k_s2`: TotalCapture 11.18 / 10.25 / 4.90 / 5.53; fine-tuned 12.35 / 6.51 / 4.23 / 5.05
+  on DIP-IMU test.
+- `s6_d256x6_noTC_AXdir_tok_mounttw10_90k` (AMASS + measured Nymeria with twist-only rotations): TotalCapture 11.47 / 10.48 /
+  4.98 / 5.60; fine-tuned 12.52 / 6.56 / 4.31 / 5.14.
+
+| 4.8 M | rotations | TotalCapture, not adapted | DIP-IMU test, fine-tuned | seeds |
+|---|---|---|---|---|
+| AMASS + measured Nymeria | none | 11.76 / 11.16 / 5.06 / 5.71 | 12.41 / 6.33 / 4.26 / 5.09 | 2 |
+| AMASS + measured Nymeria | twist only | 11.47 / 10.48 / 4.98 / 5.60 | 12.52 / 6.56 / 4.31 / 5.14 | 1 |
+| four-set mix, Nymeria measured | none | 11.54 / 11.08 / 4.94 / 5.57 | 12.60 / 6.32 / 4.34 / 5.13 | 2 |
+| four-set mix, Nymeria measured | twist only | 11.14 / 10.30 / 4.87 / 5.50 | 12.36 / 6.53 / 4.24 / 5.06 | 2 |
+
+- **The best TotalCapture result holds with two seeds: 11.09 and 11.18, against 11.54 and 11.53 without the twist**
+  (0.40°, no overlap, all four measures). After the fine-tune the twist mix is also ahead in SIP with two seeds (12.36,
+  12.35 against 12.65, 12.55) and position, and 0.2° behind in angular error, as always with rotations.
+- On the two-set model the twist gives 0.29° on TotalCapture and costs 0.11° SIP and 0.23° angular after the
+  fine-tune: a smaller gain and a net loss on DIP-IMU. The twist pays more on the mix.
+- The four-set mix with measured Nymeria and twist is thus the best 4.8 M recipe on TotalCapture before and after
+  adaptation and on DIP-IMU test under joint training (12.13, one seed; second seed's joint run in progress); the
+  two-set model without rotations stays the best fine-tuned one (12.41) and the one with the lowest angular error.
+
+Control set `nymeria_xbar`: 630 of 1,012 sequences converted.
