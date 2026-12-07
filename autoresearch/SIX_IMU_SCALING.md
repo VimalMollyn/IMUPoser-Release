@@ -4078,3 +4078,38 @@ Reading.
 
 Joint runs of `AXsens` / `AXsyn` at step 1,500 of 7,500 on DIP-IMU test: 13.02 and 12.89 (angular 7.4) against 12.64
 and 12.55 (angular 6.3). 10.7 M on AMASS + `xdir`: 11.69 at step 85,000.
+
+### Update 20:02 ET, 6 Dec — the deciding cell: synthetic sensors on suit-skeleton labels fine-tune to 12.39, level with measured (12.41). The DIP-IMU gain is the labels
+
+Finished: fine-tunes of `AXdsyn` (synthetic sensors, suit-skeleton labels) 12.38 / 6.37 / 4.31 / 5.17 and 12.39 / 6.32 /
+4.23 / 5.06 on DIP-IMU test; `s6_d384x6_noTC_AXdir_tok_90k` (10.7 M on AMASS + measured Nymeria) 11.69 / 11.22 / 5.08 /
+5.72 on TotalCapture (4.8 M: 11.76; no size gain, as with every two-set mix).
+
+AMASS + Nymeria, identical clips, 4.8 M, two seeds each (SIP ° / angular ° / positional cm / mesh cm):
+
+| sensors | labels | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| synthetic | SMPL fit | 12.24 / 11.27 / 5.22 / 5.86 | 12.77 / 6.41 / 4.40 / 5.24 |
+| measured | SMPL fit | 11.97 / 11.24 / 5.23 / 5.90 | 12.91 / 6.93 / 4.50 / 5.36 |
+| synthetic | suit skeleton | 11.96 / 11.20 / 5.12 / 5.73 | 12.39 / 6.35 / 4.27 / 5.12 |
+| measured | suit skeleton | 11.76 / 11.16 / 5.06 / 5.71 | 12.41 / 6.33 / 4.26 / 5.09 |
+
+**After the standard fine-tune the whole gain on DIP-IMU test is the label source.** Suit-skeleton labels instead of the
+SMPL fit: 0.38° (synthetic sensors) and 0.50° (measured), 0.13–0.24 cm in position. Measured instead of synthetic
+sensors: +0.02° with suit-skeleton labels (level on all four measures) and +0.14° with SMPL-fit labels (worse, with
+0.5° more angular error). So the statement of the 14:02 and 15:02 notes ("the measured set is ahead under every
+protocol") was right about the set and wrong about the reason I leaned towards: it is not the measured signals.
+
+Why the labels would do this: DIP-IMU's own labels were made from its Xsens trackers, so they have the habits of an
+Xsens skeleton (how a bend is shared between spine segments, collars and upper arms, how the forearm twists). A model
+pretrained on labels with the same habits needs less from 1,500 fine-tuning steps. The SMPL fit of Nymeria re-poses the
+same motion with other habits.
+
+What the measured sensors still give: about 0.2° on TotalCapture before adaptation (two seeds a side, ranges just not
+overlapping, and with the caveat that the synthetic control may be weaker than it should be). Joint-training runs of
+`AXdsyn`, `AXsens` and `AXsyn` are in progress and complete the picture (interim at step 4,500: `AXsens` 12.73 and 12.89,
+`AXsyn` 12.59; `AXdir` finished at 12.22).
+
+Consequences for the plan: (1) suit-skeleton labels are the thing to keep for Nymeria and for the public Xsens sets;
+(2) measured sensors are optional on top — useful, not decisive; (3) measured sensors must not be paired with labels
+they disagree with (the SMPL fit).

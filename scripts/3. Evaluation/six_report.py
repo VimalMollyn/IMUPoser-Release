@@ -247,7 +247,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     f"AMASS + the measured set, fine-tuned, reaches {quad(['ft_d256x6_noTC_AXdir_tok_90k', 'ft_d256x6_noTC_AXdir_tok_90k_s2'])} on DIP-IMU test against {quad(seeds('ft_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria (two seeds a side): the first added data that survives the standard fine-tune. ")
                  + ("" if not done("jt_d256x6_noTC_AXdir_tok_90k_s2") else
                     f"Under joint training: {quad(['jt_d256x6_noTC_AXdir_tok_90k', 'jt_d256x6_noTC_AXdir_tok_90k_s2'])} against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))}, the lowest DIP-IMU test SIP of any 4.8 M model here. ")
-                 + "Runs that separate the sensors from the label version are in progress.</li>")
+                 + ("Runs that separate the sensors from the label version are in progress.</li>" if not done("ft_d256x6_noTC_AXdsyn_tok_90k_s2") else
+                    f"<b>The four-way comparison shows the DIP-IMU gain is the label source, not the measured signals:</b> synthetic sensors on the suit-skeleton labels fine-tune to {quad(['ft_d256x6_noTC_AXdsyn_tok_90k', 'ft_d256x6_noTC_AXdsyn_tok_90k_s2'])}, level with the measured ones, "
+                    f"while measured sensors with SMPL-fit labels give {quad(['ft_d256x6_noTC_AXsens_tok_90k', 'ft_d256x6_noTC_AXsens_tok_90k_s2'])}. Measured sensors add about 0.2° on TotalCapture before adaptation.</li>"))
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
@@ -518,6 +520,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A(table(["4.8 M unless noted, tokens, 90,000 steps", "TotalCapture, not adapted", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"],
                 [[n + nsd(z), cell(z, "tc", True), cell(z), cell(sub2(z, "ft_")), cell(sub2(z, "jt_")), (f2(mval([r for r in sub2(z, "jt_") if done(r)], "tc")) if any(done(r) for r in sub2(z, "jt_")) else "–")] for n, z in xrows], num=(5,)))
         xd = [r for r in seeds(XS("dirBE")) if done(r)]; JT90 = [r for r in seeds("jt_d256x6_noTC_ANBE_tok_90k") if done(r)]
+        fourway = all(done(r.replace("s6_", "ft_", 1) + sfx) for r in (XS("dir"), XS("dsyn"), XS("sens"), XS("syn")) for sfx in ("", "_s2"))
         A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; a step count means the run is still training. Rows 1 against 2 and 3 against 4 compare measured with synthetic sensors on the same clips and labels; rows 1 against 3 compare the two label versions. "
           + ("" if not xd else f"First result: the four-set mix with the measured Nymeria set reaches {quad(xd, 'tc')} on held-out TotalCapture, against {quad(M90, 'tc')} for the same mix with synthetic Nymeria: "
              f"{f2(m90 - mval(xd, 'tc'))}° in SIP, better on all four measures and more than twice the largest difference between two seeds. That comparison changes sensors, label version and hours at once; the first four rows separate them when they finish. ")
@@ -529,8 +532,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + ("" if not all(done(r) for r in sub2(seeds(XS("dir")), "jt_")) or len(seeds(XS("dir"))) < 2 else
              f"<b>Under joint training it is the best 4.8 M model on DIP-IMU test:</b> {quad(sub2(seeds(XS('dir')), 'jt_'))}, against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria (two seeds a side, no overlap) "
              f"and {quad(JT90)} for the 918 h four-set mix, which has three times the data. TotalCapture afterwards: {f2(mval(sub2(seeds(XS('dir')), 'jt_'), 'tc'))}° against {f2(mval(seeds('jt_d256x6_noTC_AN_tok_90k'), 'tc'))}°. "
-             "Whether the gain comes from the measured sensors or from the suit-skeleton labels is what rows 1 to 4 will show once their adaptation runs finish. ")
+             + ("Whether the gain comes from the measured sensors or from the suit-skeleton labels is what rows 1 to 4 will show once their adaptation runs finish. " if not fourway else ""))
           + "</p>")
+        if fourway:
+            fq = lambda k, pre="ft_": quad(sub2(seeds(XS(k)), pre)); fv = lambda k, pre="ft_", s_="dip": mval(sub2(seeds(XS(k)), pre), s_)
+            A("<p><b>Sensors or labels? The labels.</b> Rows 1 to 4 are the same 1,012 clips with measured or synthetic sensors and with either label version, two seeds each. "
+              f"After the standard fine-tune, synthetic sensors on the suit-skeleton labels reach {fq('dsyn')} on DIP-IMU test, level with the measured sensors on the same labels ({fq('dir')}). "
+              f"With the SMPL-fit labels the measured sensors reach {fq('sens')} against {fq('syn')} for synthetic ones: no better in SIP and half a degree worse in angular error, because those sensors sit 10° from the bones they are labelled with. "
+              f"So on DIP-IMU the gain is the label source ({f2(fv('syn') - fv('dsyn'))}° and {f2(fv('sens') - fv('dir'))}° in SIP), not the measured signals ({f2(fv('dsyn') - fv('dir'))}°). "
+              "A likely reason: DIP-IMU's own labels were made from its Xsens trackers, so labels taken from an Xsens skeleton have the same habits, and the SMPL fit does not. "
+              f"On TotalCapture before adaptation both count and add up: measured sensors are worth {f2(mval(seeds(XS('dsyn')), 'tc') - mval(seeds(XS('dir')), 'tc'))}° and {f2(mval(seeds(XS('syn')), 'tc') - mval(seeds(XS('sens')), 'tc'))}°, "
+              f"the suit-skeleton labels {f2(mval(seeds(XS('sens')), 'tc') - mval(seeds(XS('dir')), 'tc'))}° and {f2(mval(seeds(XS('syn')), 'tc') - mval(seeds(XS('dsyn')), 'tc'))}°. "
+              "One caveat on the sensor effect: the synthetic control here is 0.3° worse on TotalCapture than the old synthetic Nymeria set, so part of it may be a weak control.</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
