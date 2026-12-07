@@ -4456,3 +4456,26 @@ Reading.
   error. They are 44 h next to 312, from the same kind of suit. Whether they help on DIP-IMU test and on held-out Xsens
   subjects is what the adaptation runs and the evaluation started now show (`xsens_eval/heldout_eval.json`: AnDy
   participants 909 / 9266 / 9875, Virginia Tech workers W1–W4, Emokine).
+
+### Update 12:02 ET, 7 Dec — the public Xsens sets, fine-tuned: 12.74 and 12.77 on DIP-IMU test — worse than without them (12.41)
+
+- `ft_d256x6_noTC_AXdirP_tok_90k` (AMASS + measured Nymeria + all public Xsens sets): 12.74 / 6.41 / 4.38 / 5.22 on DIP-IMU test.
+- `ft_d256x6_noTC_AXdirPh_tok_90k` (the same with subjects held out): 12.77 / 6.39 / 4.38 / 5.20.
+- Without the public sets (`AXdir`, two seeds): 12.41 / 6.33 / 4.26 / 5.09 (12.40, 12.42).
+
+Two independent runs agree to 0.03°: adding 31–44 h of public Xsens recordings costs 0.33–0.36° SIP and 0.12 cm on
+DIP-IMU test after the standard fine-tune, and gave nothing on TotalCapture before adaptation. Their joint runs are
+heading the same way (subjects-held-out run 12.61 at step 3,000; `AXdir` finished at 12.22).
+
+Why data of the right kind would hurt: these sets differ from the Nymeria set in how their labels had to be made —
+one set of convention constants for everybody (the mean over Nymeria) instead of constants fitted per recording, and
+the mean body shape instead of the subject's. Across Nymeria the per-recording constants scatter by 3–5° (trunk, legs)
+to 9–16° (arms) around that mean, so a public recording's labels can sit that far from where a fitted version would
+put them: a constant label error per subject, which is exactly the kind of thing the four-way comparison showed
+DIP-IMU test to be sensitive to. They also get a dataset vector of their own that the fine-tune never asks for. This
+is a reading, not a tested explanation; the test would be the same sets with constants fitted per subject against a
+pose that is known (the T-pose / N-pose frames every MVNX file carries).
+
+Interim, measured data only under joint training (`jt_d256x6_XdirP_tok_90k`), step 3,000: 12.78 on DIP-IMU test,
+TotalCapture 16.99. The 25 M measured mix with RoMo: 11.33 on TotalCapture at step 50,000. Second seed of the twist
+mix: 11.12 at step 70,000 (first seed 11.20 there, final 11.09).
