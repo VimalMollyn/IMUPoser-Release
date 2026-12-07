@@ -4607,3 +4607,24 @@ to separate "no AMASS" from "with the public sets" in the measured-only result o
 
 Interim on TotalCapture: 10.7 M twist mix 11.36 at step 40,000 (4.8 M: 11.52 and 11.35 there); 25 M on AMASS +
 measured Nymeria 11.66 at step 35,000; the two-set twist model under joint training 12.18 on DIP-IMU test at step 4,500.
+
+### Update 16:02 ET, 7 Dec — the two-set model with twist under joint training: 12.16 on DIP-IMU test, TotalCapture 11.59
+
+`jt_d256x6_noTC_AXdir_tok_mounttw10_90k`: 12.16 / 6.29 / 4.15 / 4.98 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm),
+TotalCapture 11.59 afterwards. Without the twist (two seeds): 12.22 / 6.18 / 4.11 / 4.93 and 11.87.
+
+Twist-only rotations, all four adapted comparisons (twist minus no twist; DIP-IMU SIP / DIP-IMU angular / TotalCapture SIP):
+
+| | fine-tuned | joint |
+|---|---|---|
+| AMASS + measured Nymeria (1 seed with twist) | +0.11 / +0.23 / – | −0.06 / +0.11 / −0.28 |
+| four-set mix with measured Nymeria (2 seeds) | −0.24 / +0.21 / – | −0.18 / +0.11 / −0.19 |
+
+The pattern is the same on both data mixes under joint training: TotalCapture 0.2–0.3° better, DIP-IMU SIP level to
+slightly better, DIP-IMU angular error 0.1° worse.
+
+Started on the free slot of GPU 5: `s6_d256x6_noTC_AXdirBE_tok_mounttw15_90k` (a 15° twist), to go with the 5° run on GPU 1
+and the finished 10° runs: the size of the twist against its gain on TotalCapture and its cost in angular error.
+
+Interim on TotalCapture: 5° twist mix 12.15 at step 15,000; 10.7 M measured mix 11.47 at step 60,000; 25 M measured mix
+with RoMo 11.46 at step 60,000 (11.33–11.35 over the two evaluations before).
