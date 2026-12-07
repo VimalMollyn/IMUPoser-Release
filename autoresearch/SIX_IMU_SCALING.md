@@ -4008,3 +4008,40 @@ Queued (4.8 M, tokens, 90,000 steps, with fine-tune and joint run):
 No training final since 15:02 ET. Four-way at step 80,000 on TotalCapture, SMPL-fit labels: measured 11.88 and 12.07,
 synthetic 12.22 and 12.22. Second seed of the measured mix: 11.91 at step 25,000. 25 M on the measured mix with RoMo:
 first evaluation 14.04 at step 5,000.
+
+### Update 19:02 ET, 6 Dec — four-way, SMPL-fit labels: measured sensors 11.97, synthetic 12.24 on TotalCapture; but the old synthetic set gave 11.94
+
+Finished (AMASS + Nymeria, 4.8 M, tokens, 90,000 steps, TotalCapture not adapted; SIP ° / angular ° / positional cm / mesh cm):
+
+- `AXsens` (measured sensors, SMPL-fit labels): 11.92 / 11.28 / 5.27 / 5.95 and 12.02 / 11.20 / 5.19 / 5.85.
+- `AXsyn` (synthetic sensors, SMPL-fit labels, same clips): 12.30 / 11.29 / 5.24 / 5.87 and 12.17 / 11.25 / 5.20 / 5.84.
+
+| AMASS + Nymeria | sensors | labels | TotalCapture | seeds |
+|---|---|---|---|---|
+| as before (old pipeline, 232 h) | synthetic | SMPL fit | 11.94 / 11.26 / 5.17 / 5.82 | 2 |
+| `AXsyn` (264 h) | synthetic | SMPL fit | 12.24 / 11.27 / 5.22 / 5.86 | 2 |
+| `AXsens` | measured | SMPL fit | 11.97 / 11.24 / 5.23 / 5.90 | 2 |
+| `AXdsyn` | synthetic | suit skeleton | step 85,000: 11.85, 12.07 | – |
+| `AXdir` | measured | suit skeleton | 11.76 / 11.16 / 5.06 / 5.71 | 2 |
+
+Reading, with a caveat about the control.
+
+- On the same clips and SMPL-fit labels, measured sensors are 0.27° ahead of synthetic in SIP (11.92, 12.02 against
+  12.17, 12.30: no overlap) and level in angular error, position and mesh error. A gain in SIP only.
+- **The new synthetic control is 0.30° worse than the old synthetic Nymeria set (12.24 against 11.94), which is the
+  same kind of data.** So the control is weaker than what we had, and against the old set the measured sensors with
+  SMPL-fit labels are level (11.97 against 11.94). The two synthetic sets differ in how they were made: the old one came
+  through 50 fps copies (two interpolations, which smooth the pose) and a spike repair; the new one takes every fourth
+  240 Hz frame of the fit as it is, so its synthesised acceleration carries the fit's frame-to-frame noise (its rms was
+  above the measured acceleration's: 3.6 against 3.1 m/s² at the median). Until that is checked (a synthetic set made
+  from the new download with the old smoothing), "measured beats synthetic by 0.27°" should be read as "beats THIS
+  synthetic control".
+- What does stand without that caveat: `AXdir` (measured sensors + suit-skeleton labels) at 11.76 is ahead of the old
+  synthetic set (11.94) and of everything else in the table, on all four measures.
+- The suit-skeleton labels look worth about as much as the sensors: with measured sensors 11.76 against 11.97.
+
+Their fine-tunes are running; at step 750 of 1,500 the measured-sensor / SMPL-fit models read 12.87 and 12.94 on
+DIP-IMU test with 7.0° angular error — no better than the old synthetic set's 12.77 / 6.40, and far from `AXdir`'s
+12.41 / 6.33. If that holds, the DIP-IMU gain comes with the suit-skeleton labels, not from the measured sensors
+alone; `AXdsyn` (synthetic sensors on those labels; pretraining ends within the hour) decides between "the labels" and
+"measured sensors that agree with their labels".
