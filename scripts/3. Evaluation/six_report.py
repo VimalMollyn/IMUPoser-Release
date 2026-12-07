@@ -581,6 +581,26 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           f"The label source moves the numbers even more ({f2(sp('A+Nym_syn_fit', 'xsens_andy'))}° to {f2(sp('A+Nym_syn_skel', 'xsens_andy'))}° on AnDy), but part of that is by construction: these test labels are made the same way as the suit-skeleton training labels. The sensor comparison has no such advantage. "
           "Measured sensors with SMPL-fit labels are again the cell to avoid: asked with Nymeria's vector that model's angular error here is 15–19°.</p>")
 
+    ph = D.get("xsens_heldout_eval")
+    if ph:
+        hs = [("xsens_andy", "AnDy, 3 held-out participants"), ("xsens_virginia", "Virginia Tech, 4 held-out workers"), ("xsens_emokine", "Emokine, all clips")]
+        hc = lambda n, t, g: " / ".join(f2(ph[f"{n}|{t}|{g}"][k]) for k in ("sip", "ang", "pos_cm")); hv = lambda n, t, g, k="sip": ph[f"{n}|{t}|{g}"][k]
+        hrow = [("AMASS alone", "AMASS", "-"), ("AMASS + Nymeria, synthetic sensors, suit-skeleton labels", "A+Nym_syn_skel", "nymeria"), ("AMASS + Nymeria, measured sensors, suit-skeleton labels", "A+Nym_meas_skel", "nymeria"),
+                ("+ the other subjects of the public sets, asked with Nymeria's vector", "A+Nym+public_train", "nymeria"), ("the same model asked with the public sets' own vector", "A+Nym+public_train", "spare1"),
+                ("Four-set mix, Nymeria measured", "mix_meas_skel", "nymeria"), ("the same with twist-only mounting rotations", "mix_meas_skel_twist", "nymeria")]
+        hrow = [r for r in hrow if f"{r[1]}|{r[2]}|xsens_andy" in ph]
+        A("<h4>The same test on subjects no model saw, with one model trained on the other subjects</h4>")
+        A(table(["4.8 M, not adapted"] + [lab for _, lab in hs], [[lab] + [hc(n, t, g) for g, _ in hs] for lab, n, t in hrow]))
+        A("<p class='muted'>SIP ° / angular ° / position cm. Held out by subject: AnDy participants 909, 9266 and 9875 (45 trials), the four Virginia Tech workers (22 recordings), all of Emokine. "
+          f"Measured against synthetic sensors again: {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_andy'))}° → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_andy'))}° on AnDy and {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_virginia'))}° → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_virginia'))}° on Virginia Tech "
+          f"(position {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_virginia', 'pos_cm'))} → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_virginia', 'pos_cm'))} cm). "
+          + ("" if "A+Nym+public_train|spare1|xsens_andy" not in ph else
+             f"Training on the other subjects of these sets helps where the held-out people did the same protocol (AnDy: {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_andy'))}° → {f2(hv('A+Nym+public_train', 'spare1', 'xsens_andy'))}° with the sets' own vector) "
+             f"and not where they are a different group (Virginia Tech workers: {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_virginia'))}° → {f2(hv('A+Nym+public_train', 'nymeria', 'xsens_virginia'))}°). On DIP-IMU test the same addition costs 0.3° after adaptation (table above). ")
+          + ("" if "mix_meas_skel_twist|nymeria|xsens_andy" not in ph else
+             f"The twist-only rotations, which help TotalCapture, cost angular accuracy on these well-calibrated recordings ({f2(hv('mix_meas_skel', 'nymeria', 'xsens_andy', 'ang'))}° → {f2(hv('mix_meas_skel_twist', 'nymeria', 'xsens_andy', 'ang'))}° on AnDy, {f2(hv('mix_meas_skel', 'nymeria', 'xsens_virginia', 'ang'))}° → {f2(hv('mix_meas_skel_twist', 'nymeria', 'xsens_virginia', 'ang'))}° on Virginia Tech) with SIP unchanged.")
+          + "</p>")
+
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")
     d = lambda a, b, k="sip": f2(mval(b, "dip", k) - mval(a, "dip", k))

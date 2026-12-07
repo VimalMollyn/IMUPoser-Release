@@ -4479,3 +4479,38 @@ pose that is known (the T-pose / N-pose frames every MVNX file carries).
 Interim, measured data only under joint training (`jt_d256x6_XdirP_tok_90k`), step 3,000: 12.78 on DIP-IMU test,
 TotalCapture 16.99. The 25 M measured mix with RoMo: 11.33 on TotalCapture at step 50,000. Second seed of the twist
 mix: 11.12 at step 70,000 (first seed 11.20 there, final 11.09).
+
+### Update 12:32 ET, 7 Dec — held-out Xsens subjects: measured sensors worth 1.6° / 0.8°; public sets help their own protocol only, and cost DIP-IMU 0.36° under joint training too
+
+`jt_d256x6_noTC_AXdirPh_tok_90k` (AMASS + measured Nymeria + public Xsens sets with subjects held out, joint training):
+12.58 / 6.26 / 4.21 / 5.05 on DIP-IMU test, TotalCapture 11.87 afterwards. Without the public sets: 12.22 / 6.18 / 4.11 /
+4.93 and 11.87. So under joint training too the public sets cost 0.36° on DIP-IMU test and change nothing on TotalCapture.
+
+Evaluation on subjects of the public sets that no model saw (`xsens_eval/heldout_eval.json`; AnDy participants 909, 9266,
+9875 = 45 trials; Virginia Tech workers W1–W4 = 22 recordings; all 63 Emokine clips; 4.8 M, not adapted; SIP ° / angular ° /
+positional cm):
+
+| model | AnDy | Virginia Tech | Emokine |
+|---|---|---|---|
+| AMASS alone | 16.62 / 7.55 / 5.37 | 23.06 / 9.03 / 7.79 | 18.30 / 7.46 / 5.62 |
+| four-set mix as before | 13.96 / 7.20 / 4.97 | 21.93 / 9.57 / 7.80 | 16.29 / 7.31 / 4.71 |
+| AMASS + Nymeria, synthetic sensors, suit skeleton | 11.34 / 5.75 / 4.67 | 17.95 / 7.78 / 7.40 | 12.48 / 5.25 / 4.10 |
+| AMASS + Nymeria, measured sensors, suit skeleton (seed 1) | 9.81 / 5.00 / 3.84 | 17.11 / 7.26 / 6.08 | 11.76 / 5.03 / 3.82 |
+| the same, seed 2 | 9.71 / 4.91 / 3.59 | 17.14 / 7.27 / 6.03 | 11.86 / 4.97 / 3.74 |
+| + other subjects of the public sets, Nymeria's vector | 9.25 / 4.77 / 3.58 | 17.18 / 7.29 / 6.11 | 11.65 / 4.91 / 3.63 |
+| the same model, the public sets' own vector | 8.43 / 3.77 / 2.85 | 17.73 / 7.42 / 6.55 | 14.75 / 5.79 / 4.52 |
+| four-set mix, Nymeria measured | 8.99 / 4.85 / 3.62 | 17.02 / 7.14 / 6.08 | 11.73 / 4.88 / 3.62 |
+| four-set mix, Nymeria measured, twist-only rotations | 9.16 / 6.20 / 3.58 | 17.24 / 9.61 / 6.04 | 11.35 / 6.02 / 3.45 |
+
+- **Measured against synthetic sensors on unseen people:** 1.58° SIP and 0.95 cm on AnDy, 0.83° and 1.35 cm on
+  Virginia Tech, 0.67° on Emokine; the two measured seeds are 0.03–0.10° apart. The earlier table (files from all
+  subjects) said the same.
+- **Training on the public sets helps the held-out AnDy participants** (9.76 → 8.43 with the sets' own vector, 9.25 with
+  Nymeria's) — the same scripted protocol by other people — **and not the Virginia Tech workers** (17.12 → 17.18 / 17.73),
+  who are a different group doing unscripted work, nor Emokine. So what these 31 h teach is their own protocol.
+- Twist-only rotations: SIP unchanged, angular error much worse on these well-calibrated recordings (4.85 → 6.20 on
+  AnDy, 7.14 → 9.61 on Virginia Tech). The rotations buy TotalCapture (trackers 5° off its labels) at the price of
+  recordings whose trackers agree with their labels; they are a remedy for one kind of test data, not a free gain.
+
+Started on the free slot of GPU 4: `s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k` (25 M, measured mix with RoMo, twist-only
+rotations).
