@@ -4322,3 +4322,30 @@ Housekeeping: the joint-training rows of this evaluation used `best.pt`, which f
 synthetic validation picks (step 0, the pretrained weights), so they repeat the pretraining rows; joint and fine-tuned
 models have to be scored from `last.pt`. The AnDy / Virginia Tech / Emokine files used here are in the training data
 of `AXdirP` and `XdirP`, so those two runs cannot be scored on them; a subject-wise hold-out is needed for that.
+
+### Update 02:02 ET, 7 Dec — the measured mix with 3° mounting rotations: 11.50 on TotalCapture, no gain over the measured mix (11.54)
+
+- `s6_d256x6_noTC_AXdirBE_tok_mount3_90k` (four-set mix with measured Nymeria + a random 3° rotation of every sensor):
+  TotalCapture 11.50 / 10.87 / 4.98 / 5.59 (SIP ° / angular ° / positional cm / mesh cm), not adapted.
+- Its fine-tune: 12.56 / 6.52 / 4.33 / 5.13 on DIP-IMU test.
+
+| 4.8 M four-set mix | rotations | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| Nymeria as before | none | 11.91 / 11.19 / 5.09 / 5.73 | 12.74 / 6.40 / 4.38 / 5.19 |
+| Nymeria as before | uniform 3° | 11.46 / 10.83 / 4.98 / 5.61 | 12.65 / 6.61 / 4.43 / 5.24 |
+| Nymeria measured, suit skeleton | none (2 seeds) | 11.54 / 11.08 / 4.94 / 5.57 | 12.60 / 6.32 / 4.34 / 5.13 |
+| Nymeria measured, suit skeleton | uniform 3° | 11.50 / 10.87 / 4.98 / 5.59 | 12.56 / 6.52 / 4.33 / 5.13 |
+
+The two TotalCapture levers do not add up in SIP. Each takes the old mix to about 11.5 (rotations 11.46, measured
+Nymeria 11.54); together 11.50. Only the angular error still gains from the rotations (11.08 → 10.87), at the usual
+price of 0.2° angular error on DIP-IMU after the fine-tune. A plausible reading: both give the model sensors that are
+not perfectly bone-aligned — the measured trackers by being real, the rotations by construction — so they overlap.
+One seed. The twist-only version of the same mix is at 11.22 at step 45,000 (not final).
+
+Started on the free slot of GPU 4: `s6_d256x6_noTC_AXdirPh_tok_90k` — AMASS + measured Nymeria + the public Xsens sets
+with whole subjects held out (training: AnDy participants not starting with 9, 150 of 195 trials; Virginia Tech
+participants P1–P13, 43 of 65 recordings; held out: AnDy participants 909, 9266, 9875, Virginia Tech workers W1–W4,
+all of Emokine). With it the public sets can serve as training data and as a subject-wise test at once.
+
+Interim: measured data only (`XdirP`) 16.65 on TotalCapture and 19.68 on DIP-IMU test (not adapted) at step 35,000;
+25 M on the measured mix with RoMo 11.85 at step 25,000; with all public sets (`AXdirP`) 12.46 at step 30,000.
