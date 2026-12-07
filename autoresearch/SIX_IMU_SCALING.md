@@ -4401,3 +4401,27 @@ seeds differ by 0.2–0.3° in SIP).
 Its joint run is at step 3,000 of 7,500: 12.17 / 6.33 / 4.10 on DIP-IMU test with TotalCapture at 11.43. Interim on
 TotalCapture: second seed of the twist mix 11.62 at step 30,000 (first seed 11.59 there); AMASS + measured Nymeria with
 twist 11.52 at step 50,000; the subject-wise hold-out run 11.89 at step 45,000; measured data only 16.63 at step 65,000.
+
+### Update 07:32 ET, 7 Dec — the twist-only measured mix under joint training: 12.13 on DIP-IMU test, 11.42 on TotalCapture — best 4.8 M model on both
+
+`jt_d256x6_noTC_AXdirBE_tok_mounttw10_90k`: 12.13 / 6.26 / 4.11 / 4.91 on DIP-IMU test (SIP ° / angular ° / positional cm /
+mesh cm), TotalCapture 11.42 / 10.90 / 4.90 / 5.54 afterwards.
+
+4.8 M models that stay usable on both test sets (joint training):
+
+| training data | rotations | DIP-IMU test | TotalCapture after joint | seeds |
+|---|---|---|---|---|
+| four-set mix as before | none | 12.49 / 6.19 / 4.11 / 4.89 | 12.05 | 2 |
+| four-set mix as before | uniform 3° | 12.36 / 6.31 / 4.17 / 4.97 | 11.52 | 1 |
+| AMASS + measured Nymeria | none | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 | 2 |
+| four-set mix, Nymeria measured | none | 12.33 / 6.14 / 4.06 / 4.85 | 11.66 | 2 |
+| four-set mix, Nymeria measured | uniform 3° | 12.47 / 6.35 / 4.20 / 5.00 | 11.47 | 1 |
+| four-set mix, Nymeria measured | twist only | 12.13 / 6.26 / 4.11 / 4.91 | 11.42 | 1 |
+
+The twist model has the lowest DIP-IMU test SIP and the lowest TotalCapture SIP of the 4.8 M models, at 0.1° more
+angular error and 0.05 cm more position error on DIP-IMU than the same mix without rotations. Against the mix as it
+was two days ago: 0.36° on DIP-IMU test and 0.63° on TotalCapture. Larger models for scale: 25 M on the old mix with
+RoMo 11.94 / 11.60, 57 M on the old mix 12.17 / 11.55. One seed (joint seeds have differed by up to 0.4° on DIP-IMU
+test); its second seed is at step 35,000 of pretraining.
+
+Started on the free slot of GPU 4: `s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k`, the same recipe at 10.7 M.
