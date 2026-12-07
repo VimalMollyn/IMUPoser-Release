@@ -543,7 +543,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               "A likely reason: DIP-IMU's own labels were made from its Xsens trackers, so labels taken from an Xsens skeleton have the same habits, and the SMPL fit does not. "
               f"On TotalCapture before adaptation both count and add up: measured sensors are worth {f2(mval(seeds(XS('dsyn')), 'tc') - mval(seeds(XS('dir')), 'tc'))}° and {f2(mval(seeds(XS('syn')), 'tc') - mval(seeds(XS('sens')), 'tc'))}°, "
               f"the suit-skeleton labels {f2(mval(seeds(XS('sens')), 'tc') - mval(seeds(XS('dir')), 'tc'))}° and {f2(mval(seeds(XS('syn')), 'tc') - mval(seeds(XS('dsyn')), 'tc'))}°. "
-              "One caveat on the sensor effect: the synthetic control here is 0.3° worse on TotalCapture than the old synthetic Nymeria set, so part of it may be a weak control.</p>")
+              "One caveat on the sensor effect with SMPL-fit labels: that synthetic control is 0.3° worse on TotalCapture than the old synthetic Nymeria set, so part of it may be a weak control; the suit-skeleton pair has no such problem. "
+              + ("" if not all(done(r.replace("s6_", "jt_", 1) + sfx) for r in (XS("dir"), XS("dsyn"), XS("sens"), XS("syn")) for sfx in ("", "_s2")) else
+                 f"Joint training gives the same answer: {fq('dsyn', 'jt_')} with synthetic and {fq('dir', 'jt_')} with measured sensors on suit-skeleton labels, {fq('syn', 'jt_')} and {fq('sens', 'jt_')} on SMPL-fit labels; "
+                 f"TotalCapture afterwards {f2(fv('dsyn', 'jt_', 'tc'))}°, {f2(fv('dir', 'jt_', 'tc'))}°, {f2(fv('syn', 'jt_', 'tc'))}° and {f2(fv('sens', 'jt_', 'tc'))}°.")
+              + "</p>")
 
     A("<h3>The same question under every protocol</h3>")
     A("<p>918 h against AMASS alone on DIP-IMU test, 4.8 M model. Negative means the larger data is better.</p>")

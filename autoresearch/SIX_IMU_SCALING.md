@@ -4166,3 +4166,43 @@ Started on the two free slots: `s6_d384x6_noTC_AXdir_tok_90k_s2` (second seed of
 gave 12.10; GPU 1) and `s6_d512x8_noTC_AXdir_tok_90k` (25 M on the same data; GPU 3). Running since the last note:
 `AXdirP` (with the public Xsens sets; 14.00 on TotalCapture at step 5,000) and `XdirP` (measured data only, no AMASS;
 18.14 at step 5,000 — far behind at this step, to be watched).
+
+### Update 21:32 ET, 6 Dec — four-way complete under all three protocols: the labels decide DIP-IMU; measured sensors add 0.1–0.2° on TotalCapture
+
+`jt_d256x6_noTC_AXdsyn_tok_90k` and `_s2` (synthetic sensors, suit-skeleton labels, joint training): 12.16 / 6.23 / 4.18 /
+5.03 and 12.33 / 6.26 / 4.19 / 5.02 on DIP-IMU test; TotalCapture afterwards 11.92 and 12.03.
+
+AMASS + Nymeria (264 h, identical 1,012 clips), 4.8 M, tokens, 90,000 steps, two seeds in every cell
+(SIP ° / angular ° / positional cm / mesh cm):
+
+| sensors | labels | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|---|
+| synthetic | SMPL fit | 12.24 / 11.27 / 5.22 / 5.86 | 12.77 / 6.41 / 4.40 / 5.24 | 12.61 / 6.24 / 4.25 / 5.09 | 12.28 |
+| measured | SMPL fit | 11.97 / 11.24 / 5.23 / 5.90 | 12.91 / 6.93 / 4.50 / 5.36 | 12.78 / 7.08 / 4.35 / 5.16 | 12.19 |
+| synthetic | suit skeleton | 11.96 / 11.20 / 5.12 / 5.73 | 12.39 / 6.35 / 4.27 / 5.12 | 12.25 / 6.25 / 4.19 / 5.03 | 11.98 |
+| measured | suit skeleton | 11.76 / 11.16 / 5.06 / 5.71 | 12.41 / 6.33 / 4.26 / 5.09 | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 |
+
+Effects (differences of two-seed means, SIP):
+
+| | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| suit-skeleton labels instead of SMPL fit (synthetic sensors) | 0.28 | 0.38 | 0.36 | 0.30 |
+| suit-skeleton labels instead of SMPL fit (measured sensors) | 0.21 | 0.50 | 0.56 | 0.32 |
+| measured instead of synthetic sensors (suit-skeleton labels) | 0.20 | −0.02 | 0.03 | 0.11 |
+| measured instead of synthetic sensors (SMPL-fit labels) | 0.27 | −0.14 | −0.17 | 0.09 |
+
+Conclusions.
+
+1. **The label source is the main effect, everywhere:** 0.2–0.3° on TotalCapture and 0.4–0.6° on DIP-IMU test, under
+   both adaptations, with either kind of sensor.
+2. **Measured sensor signals do nothing for DIP-IMU test** (−0.02° and 0.03° with matching labels; they hurt, mostly in
+   angular error, with labels they disagree with) and **0.1–0.2° for TotalCapture** when paired with matching labels
+   (with small gains in position: 0.06–0.08 cm).
+3. The best cell on every column is measured sensors with suit-skeleton labels, so the runs in progress use the right
+   set; but a synthetic-sensor version of any Xsens-skeleton data is nearly as good, which matters for data that has a
+   skeleton and no usable tracker streams.
+
+Started on GPU 5 (free after these chains): `s6_d384x6_noTC_AXdirBE_tok_90k` (10.7 M on the four-set mix with measured
+Nymeria) and `s6_d256x6_noTC_AXdir_tok_mounttw10_90k` (AMASS + measured Nymeria with the twist-only mounting rotations).
+Interim: 10.7 M on AMASS + measured Nymeria under joint training 12.21 at step 6,000; the measured mix with 3° mounting
+rotations 11.49 on TotalCapture at step 55,000; 25 M on the measured mix with RoMo 12.27 at step 15,000.
