@@ -4113,3 +4113,29 @@ overlapping, and with the caveat that the synthetic control may be weaker than i
 Consequences for the plan: (1) suit-skeleton labels are the thing to keep for Nymeria and for the public Xsens sets;
 (2) measured sensors are optional on top — useful, not decisive; (3) measured sensors must not be paired with labels
 they disagree with (the SMPL fit).
+
+### Update 20:32 ET, 6 Dec — 10.7 M on AMASS + measured Nymeria, fine-tuned: 12.10 (best fine-tuned model so far); measured sensors with SMPL-fit labels under joint training 12.78
+
+- `ft_d384x6_noTC_AXdir_tok_90k` (10.7 M, AMASS + Nymeria with measured trackers and suit-skeleton labels, standard
+  fine-tune): **12.10 / 6.22 / 4.18 / 5.00** on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm). Fine-tuned
+  models so far: 4.8 M on the same data 12.41 (two seeds); 10.7 M on the 918 h mix 12.60; 25 M on the 918 h mix 12.35;
+  25 M on AMASS 12.31; 57 M 12.48–12.52. One seed; fine-tuned seeds differ by 0.2–0.3°. Before adaptation it was at
+  11.69 on TotalCapture (4.8 M: 11.76), so the size gain shows after the fine-tune and not before.
+- `jt_d256x6_noTC_AXsens_tok_90k` and `_s2` (measured sensors, SMPL-fit labels, joint training): 12.78 / 7.03 / 4.35 /
+  5.15 and 12.78 / 7.12 / 4.35 / 5.16 on DIP-IMU test; TotalCapture afterwards 12.11 and 12.26.
+
+Joint training, AMASS + Nymeria on identical clips (two seeds each where finished):
+
+| sensors | labels | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|
+| synthetic | SMPL fit | step 6,000–7,000: 12.60, 12.61 | – |
+| measured | SMPL fit | 12.78 / 7.08 / 4.35 / 5.16 | 12.19 |
+| synthetic | suit skeleton | step 3,000: 12.20, 12.42 | – |
+| measured | suit skeleton | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 |
+
+Under joint training too, the measured sensors with SMPL-fit labels are the worst cell so far (0.9° more angular
+error than the suit-skeleton version, 0.56° more SIP), and the synthetic-sensor / suit-skeleton cell is tracking the
+measured one. Same reading as after the fine-tune: the labels, not the signals.
+
+Started: `s6_d256x6_XdirP_tok_90k` (measured data only, no AMASS) on GPU 1. `AXdirP` (AMASS + measured Nymeria + public
+Xsens sets) starts on GPU 3 when the last joint run there ends.
