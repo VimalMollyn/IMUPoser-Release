@@ -4389,3 +4389,15 @@ DIP-IMU test not adapted 22.40 / 11.40 / 5.10 / 5.85.
   that has never seen TotalCapture is now within 0.06° of it; no setting here is taken from the test set.
 - One seed; the second is at 11.58 at step 25,000 (the first read 11.93 there). Fine-tune and joint run follow; every
   rotation model so far has paid 0.1–0.2° of angular error on DIP-IMU after adaptation.
+
+### Update 07:02 ET, 7 Dec — the twist-only measured mix, fine-tuned: 12.36 on DIP-IMU test
+
+`ft_d256x6_noTC_AXdirBE_tok_mounttw10_90k`: 12.36 / 6.54 / 4.25 / 5.07 on DIP-IMU test (SIP ° / angular ° / positional cm /
+mesh cm). The measured mix without rotations, fine-tuned (two seeds): 12.60 / 6.32 / 4.34 / 5.13; with 3° rotations
+12.56 / 6.52 / 4.33 / 5.13. So after the fine-tune the twist model is 0.24° better in SIP and 0.09 cm in position
+than the same mix without rotations and, like every rotation model, 0.22° worse in angular error. One seed (fine-tuned
+seeds differ by 0.2–0.3° in SIP).
+
+Its joint run is at step 3,000 of 7,500: 12.17 / 6.33 / 4.10 on DIP-IMU test with TotalCapture at 11.43. Interim on
+TotalCapture: second seed of the twist mix 11.62 at step 30,000 (first seed 11.59 there); AMASS + measured Nymeria with
+twist 11.52 at step 50,000; the subject-wise hold-out run 11.89 at step 45,000; measured data only 16.63 at step 65,000.
