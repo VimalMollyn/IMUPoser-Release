@@ -4717,3 +4717,24 @@ Interim: 10.7 M measured mix under joint training, step 1,500 of 7,500: 11.92 / 
 TotalCapture at 11.57. 10.7 M two-set model, second seed, joint: 12.25 at step 6,000. TotalCapture, pretraining: 5° twist
 11.16 at step 70,000; 15° twist 11.31 at step 50,000; control with mean label constants 11.88 at step 60,000 (normal
 seeds 11.66 and 11.93); measured Nymeria alone 16.82 at step 80,000.
+
+### Update 02:02 ET, 8 Dec — 10.7 M on AMASS + measured Nymeria under joint training, second seed: 12.25 / 11.71 (seed 1: 12.22 / 11.69)
+
+`jt_d384x6_noTC_AXdir_tok_90k_s2`: 12.25 / 6.12 / 4.09 / 4.87 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm),
+TotalCapture 11.71 afterwards.
+
+| AMASS + measured Nymeria (two seeds each) | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|
+| 4.8 M | 12.41 / 6.33 / 4.26 / 5.09 | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 |
+| 10.7 M | 12.18 / 6.25 / 4.19 / 5.00 | 12.24 / 6.14 / 4.12 / 4.91 | 11.70 |
+
+Under joint training size changes nothing on DIP-IMU test for this two-set data (12.22 against 12.24) and gives 0.17°
+on TotalCapture; after the fine-tune it gives 0.23°. At 10.7 M the fine-tune (12.18) is as good as joint training
+(12.24) on DIP-IMU test, with the usual difference that the fine-tuned model is unusable elsewhere.
+
+Started on the free slot of GPU 1: `s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k_s2`, the second seed of the model that gave
+10.84 on TotalCapture.
+
+Interim: joint runs at step 3,000 of 7,500 on DIP-IMU test — 10.7 M measured mix 11.92 / 6.05 / 4.00 (TotalCapture
+11.53), 10.7 M twist-only measured mix 11.85 / 6.16 / 3.98 (TotalCapture 11.44). Pretraining on TotalCapture: 5° twist
+11.14 at step 75,000; 15° twist 11.20 at step 55,000; measured Nymeria alone 16.84 at step 85,000.
