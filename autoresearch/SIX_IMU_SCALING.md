@@ -4952,3 +4952,24 @@ well-calibrated data, as on the public Xsens recordings. 10° stays the default;
 **Started (slots of the two finished chains):** the online (causal) version of the best recipe, which did not exist yet:
 card 3 `d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k` (4.8 M; compare with the old online 4.8 M: TotalCapture 13.22, 12.76 with mounting
 rotations; joint 13.69 / 13.48) and card 2 `d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k` (10.7 M; old online 10.7 M: 13.19, joint 13.53).
+
+### Update 10:03 ET, 8 Dec — 15° twist, joint training: 12.00; twist-size table complete; online no-twist control started
+
+`jt_d256x6_noTC_AXdirBE_tok_mounttw15_90k`: DIP-IMU test 12.00 / 6.27 / 3.97 / 4.76, TotalCapture afterwards 11.52 / 10.88 / 4.91 / 5.54
+(SIP ° / angular ° / positional cm / mesh cm). Twist size on the 4.8 M measured mix, complete:
+
+| twist | TotalCapture, not adapted | fine-tuned | joint | TotalCapture after joint |
+|---|---|---|---|---|
+| none (2 seeds) | 11.53 | 12.60 / 6.32 / 4.34 / 5.13 | 12.33 / 6.14 / 4.06 / 4.85 | 11.65 |
+| 5° | 11.21 | 12.72 / 6.44 / 4.36 / 5.14 | 12.17 / 6.16 / 4.02 / 4.81 | 11.48 |
+| 10° (2 seeds) | 11.14 | 12.36 / 6.53 / 4.24 / 5.06 | 12.15 / 6.25 / 4.10 / 4.90 | 11.46 |
+| 15° | 11.16 | 12.45 / 6.75 / 4.24 / 5.07 | 12.00 / 6.27 / 3.97 / 4.76 | 11.52 |
+
+Reading: any twist of 5-15° gives 0.3-0.4° on TotalCapture before adaptation and 0.13-0.19° after joint training, and 0.16-0.33° SIP on
+DIP-IMU test under joint training (each inside the 0.4° joint seed spread, but all three the same sign). The size of the twist does not
+matter within 5-15° on any SIP column; only the fine-tuned angular error rises with it. 15° has the lowest joint SIP, positional and mesh
+error of the four (one seed). No reason to change the 10° default; a 15° run at 10.7 M would be the test if DIP-IMU SIP were the target.
+
+Card 5 (slot of the finished 15° chain): `d256x6_noTC_AXdirBE_tok_causal_90k` — the online 4.8 M measured mix WITHOUT the twist, so that
+the two online runs started at 08:33 can be read as measured data and twist separately (old online 4.8 M: 13.22 without, 12.76 with
+mounting rotations).

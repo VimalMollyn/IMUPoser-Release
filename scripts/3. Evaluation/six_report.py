@@ -895,7 +895,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             rows.append(["online, AMASS only (control)" + ns(seeds("s6_" + C)), cell(seeds("s6_" + C), "tc"), jit(seeds("s6_" + C), "tc"), cell(seeds("ft_" + C)), cell(seeds("jt_" + C), bold=True), cell(seeds("jt_" + C), "tc"), jit(seeds("jt_" + C), "tc")])
         if last("s6_d384x6_noTC_ANBE_tok_causal_90k"):
             C2 = "d384x6_noTC_ANBE_tok_causal_90k"; rows.append(["online, 918 h, 10.7 M model", cell(["s6_" + C2], "tc"), jit(["s6_" + C2], "tc"), cell(["ft_" + C2]), cell(["jt_" + C2], bold=True), cell(["jt_" + C2], "tc"), jit(["jt_" + C2], "tc")])
-        for lab, CX in (("online, measured mix + 10° twist (950 h; started 8 December)", "d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k"), ("online, measured mix + 10° twist, 10.7 M model", "d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k")):
+        for lab, CX in (("online, measured mix (950 h; started 8 December)", "d256x6_noTC_AXdirBE_tok_causal_90k"), ("online, measured mix + 10° twist", "d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k"),
+                        ("online, measured mix + 10° twist, 10.7 M model", "d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k")):
             if last("s6_" + CX):
                 rows.append([lab, cell(["s6_" + CX], "tc"), jit(["s6_" + CX], "tc"), cell(["ft_" + CX]), cell(["jt_" + CX], bold=True), cell(["jt_" + CX], "tc"), jit(["jt_" + CX], "tc")])
         A(table(["4.8 M model unless noted, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint", "jitter"], rows, num=(2, 6)))
