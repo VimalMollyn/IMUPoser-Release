@@ -4797,3 +4797,28 @@ speaks the other labelling. The joint run of the measured-only model is training
 
 Ten chains on cards 1-5 (two per card, 7.1-9.4 GB each, 100 %), card 0 free, no errors, 218 GB free on the data disk. The two entries
 above were first written with clock times 25-40 minutes too late (my estimate, not the clock); corrected here.
+
+### Update 03:40 ET, 8 Dec — 10.7 M measured mix without twist, joint: 11.88; measured Nymeria alone, joint: 12.59 (qualifies the 02:32 correction)
+
+SIP ° / angular ° / positional cm / mesh cm on DIP-IMU test after joint training; TotalCapture afterwards in brackets.
+
+| joint training | DIP-IMU test | TotalCapture after |
+|---|---|---|
+| 10.7 M measured mix + 10° twist (`jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k`) | 11.77 / 6.10 / 3.97 / 4.77 | 11.22 / 10.90 / 4.80 / 5.41 |
+| 10.7 M measured mix, no twist (`jt_d384x6_noTC_AXdirBE_tok_90k`, new) | 11.88 / 6.03 / 3.99 / 4.79 | 11.42 / 11.06 / 4.91 / 5.52 |
+| 10.7 M old mix (synthetic Nymeria) | 12.14 / 6.09 / 4.05 / 4.83 | 11.86 |
+| 25 M old mix + RoMo (best before) | 11.94 / 6.10 / 3.95 / 4.73 | 11.60 |
+| 4.8 M measured Nymeria alone, no AMASS (`jt_d256x6_Xdir_tok_90k`, new) | 12.59 / 6.35 / 4.28 / 5.13 | 16.76 / 12.97 / 6.16 / 7.01 |
+| 4.8 M measured Nymeria + public Xsens, no AMASS | 12.68 / 6.42 / 4.39 / 5.26 | 16.86 |
+| 4.8 M AMASS + measured Nymeria (2 seeds) | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 |
+
+- Both 10.7 M measured-mix models are 0.25-0.37° below the 10.7 M old mix and below the 25 M model in SIP, with or without the twist;
+  the 0.1° between them is inside the joint-training seed spread (up to 0.4°). One seed each; second pretraining seeds of both are running.
+- **Qualification of the 02:32 entry.** There: measured Nymeria alone equals AMASS + measured Nymeria after the fine-tune (12.40 / 12.41).
+  Under joint training it does not: 12.59 against 12.22, worse on all four measures (one seed against two). So "AMASS adds nothing on
+  DIP-IMU test" holds for the standard fine-tune only; with joint training, and on TotalCapture, AMASS is needed.
+- Public Xsens sets: worse in all four pairings on DIP-IMU test (+0.33 ft / +0.41 jt next to AMASS; +0.18 ft / +0.09 jt without).
+- Slots: card 5 had room for a 25 M run (one 4.8 M beside it), so the queued same-recipe run `d512x8_noTC_AXdirBE_tok_mounttw10_90k`
+  (25 M, measured mix + twist, no RoMo) was started there instead of waiting for card 1. Card 2:
+  `d384x6_noTC_AXdirBER_tok_mounttw10_90k` (10.7 M measured mix + RoMo + twist, 1,908 h: does the next 958 h help the best recipe).
+- Page: two paragraphs added to the Xsens section (best joint result; is AMASS still needed).

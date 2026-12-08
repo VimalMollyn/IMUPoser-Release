@@ -676,6 +676,28 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  f"<b>At 10.7 M the same recipe reaches {quad('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k', 'tc')}</b> (one seed): the first model here below 11° on TotalCapture, and below the reference that had seen its motions. "
                  f"The 10.7 M mix without the twist is at {quad('s6_d384x6_noTC_AXdirBE_tok_90k', 'tc')} and the 10.7 M mix before the Xsens data at {quad('s6_d384x6_noTC_ANBE_tok_90k', 'tc')}.")
               + "</p>")
+        J1, J2, J0 = "jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k", "jt_d384x6_noTC_AXdirBE_tok_90k", "jt_d384x6_noTC_ANBE_tok_90k"
+        if done(J1) and done(J2) and done(J0):
+            jb = "jt_d512x8_noTC_ANBER_tok_90k"
+            A(f"<p><b>Best on DIP-IMU test under joint training so far:</b> the two 10.7 M models on the measured mix, {quad(seeds(J1))} with the twist and {quad(seeds(J2))} without "
+              f"(TotalCapture afterwards {f2(mval(seeds(J1), 'tc'))}° and {f2(mval(seeds(J2), 'tc'))}°), against {quad(J0)} for the 10.7 M mix before the Xsens data (TotalCapture {f2(val(J0, 'tc'))}°)"
+              + ("" if not done(jb) else f" and {quad(jb)} for the best earlier model (25 M, the old mix with RoMo; TotalCapture {f2(val(jb, 'tc'))}°)")
+              + f". Both land {f2(val(J0) - mval(seeds(J2)))}–{f2(val(J0) - mval(seeds(J1)))}° below the 10.7 M mix before the Xsens data, and the gain is in SIP and on TotalCapture: angular, position and mesh error are level with the 25 M model. "
+              + ("Two models agree, but each is one seed and joint training has differed by up to 0.4° between seeds, so the second seeds (training) decide how much of it holds; the 0.1° between twist and no twist is inside that spread." if len(seeds(J1)) < 2 or len(seeds(J2)) < 2 else "Two seeds each.")
+              + "</p>")
+        XO, jx = "s6_d256x6_Xdir_tok_90k", "jt_d256x6_Xdir_tok_90k"
+        if done(XO) and done("ft_d256x6_Xdir_tok_90k"):
+            dP = lambda pre: mval([r for r in sub2(seeds(XS("dirP")), pre) if done(r)]) - mval([r for r in sub2(seeds(XS("dir")), pre) if done(r)])
+            oP = lambda pre: val(pre + "d256x6_XdirP_tok_90k") - val(pre + "d256x6_Xdir_tok_90k")
+            pub = all(done(pre + n) for pre in ("ft_", "jt_") for n in ("d256x6_XdirP_tok_90k", "d256x6_Xdir_tok_90k", "d256x6_noTC_AXdirP_tok_90k"))
+            A("<p><b>Is AMASS still needed next to the measured data?</b> "
+              f"For TotalCapture, yes: measured Nymeria alone (264 h) reaches {f2(val(XO, 'tc'))}° there, against {f2(mval(seeds(XS('dir')), 'tc'))}° with AMASS in the mix. "
+              f"For DIP-IMU test after the standard fine-tune, no: {quad('ft_d256x6_Xdir_tok_90k')} without AMASS against {quad(sub2(seeds(XS('dir')), 'ft_'))} with it. "
+              + ("Its joint run is training. " if not done(jx) else f"Under joint training the model without AMASS is behind on all four measures: {quad(jx)} against {quad(sub2(seeds(XS('dir')), 'jt_'))}. ")
+              + "The models without AMASS are one seed each. "
+              + ("" if not pub else f"Adding the public Xsens sets (44 h) made DIP-IMU test worse in all four pairings: by {f2(dP('ft_'))}° and {f2(dP('jt_'))}° (fine-tune, joint training) next to AMASS, and by {f2(oP('ft_'))}° and {f2(oP('jt_'))}° without it. "
+                 "Their labels use dataset-mean constants in place of a per-recording fit; the control for that is the “labels from dataset-mean constants” row.")
+              + "</p>")
         if fourway:
             fq = lambda k, pre="ft_": quad(sub2(seeds(XS(k)), pre)); fv = lambda k, pre="ft_", s_="dip": mval(sub2(seeds(XS(k)), pre), s_)
             A("<p><b>Sensors or labels? The labels.</b> Rows 1 to 4 are the same 1,012 clips with measured or synthetic sensors and with either label version, two seeds each. "
