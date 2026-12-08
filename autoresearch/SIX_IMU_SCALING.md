@@ -4776,3 +4776,19 @@ speaks the other labelling. The joint run of the measured-only model is training
   (3) one figure with every model of the Xsens table on a line: TotalCapture not adapted, and DIP-IMU test after fine-tune and after joint
   training. Runs still training are drawn (open marker) only from two thirds of their schedule. The table also gained the rows that were
   missing: two-set + twist, 5° and 15° twist, and the mean-constants label control.
+
+### Update 03:50 ET, 8 Dec — free slot on card 4: a failed start (my error), cleaned up; runs launched
+
+- The slot freed by the 10.7 M twist chain on card 4. I started the 25 M four-set measured mix + 10° twist WITHOUT RoMo there
+  (`d512x8_noTC_AXdirBE_tok_mounttw10_90k`: the same recipe as the 4.8 M and 10.7 M twist models, so the size line has one recipe;
+  the 25 M runs so far all contain RoMo). It ran out of memory at once: two 25 M models need 10.6 GiB and the 2080 Ti has 10.57 GiB
+  usable. **Two 25 M runs do not fit on one card.**
+- `six_run.sh` then went on to the fine-tune and joint stages from the step-0 `best.pt` (untrained weights). I stopped the chain within
+  three minutes; nothing finished, no score was written. Its three run folders and logs are moved out of the results folders
+  (`ckpt_six_failed/20261208_oom/`, `logs/six_failed_20261208/`). The other nine chains were not touched (checked by process list;
+  the 25 M + RoMo twist run on the same card continued).
+- Fix: `six_run.sh` now stops a chain when a stage leaves no `final.json` ("SIX CHAIN STOPPED" in `chain_gpu<N>.log`). Chains already
+  running keep the old behaviour; if one of their pretraining runs crashes, its ft / jt results must be discarded.
+- Running instead on card 4: `s6_d384x6_noTC_AXdirBE_tok_90k_s2` (second seed of the 10.7 M measured mix without twist; 949.8 h, 8.6 GB
+  on the card with the 25 M run). Queued for card 1 behind the 5° twist chain (`after_log.sh` on its joint log):
+  the 25 M same-recipe twist run above.

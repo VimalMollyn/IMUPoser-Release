@@ -11,5 +11,7 @@ for spec in "$@"; do
   [ -f "$J/ckpt_six/$name/final.json" ] && { echo "skip $name (done)"; continue; }
   # shellcheck disable=SC2086
   CUDA_VISIBLE_DEVICES="$gpu" uv run python "scripts/2. Train/six_imu.py" train --data "$J/six60" --out "$J/ckpt_six/$name" $args > "$J/logs/six/$name.log" 2>&1
+  # a run that did not finish (crash, out of memory) must not feed the next stage: its best.pt can be the untrained step-0 weights
+  [ -f "$J/ckpt_six/$name/final.json" ] || { echo "SIX CHAIN STOPPED gpu $gpu: $name did not finish" >> "$J/logs/six/chain_gpu$gpu.log"; exit 1; }
 done
 echo "SIX CHAIN DONE gpu $gpu" >> "$J/logs/six/chain_gpu$gpu.log"
