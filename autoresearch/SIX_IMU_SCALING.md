@@ -4628,3 +4628,15 @@ and the finished 10° runs: the size of the twist against its gain on TotalCaptu
 
 Interim on TotalCapture: 5° twist mix 12.15 at step 15,000; 10.7 M measured mix 11.47 at step 60,000; 25 M measured mix
 with RoMo 11.46 at step 60,000 (11.33–11.35 over the two evaluations before).
+
+### Update 23:02 ET, 7 Dec — 10.7 M on AMASS + measured Nymeria, second seed: 11.59 on TotalCapture (seed 1: 11.69)
+
+`s6_d384x6_noTC_AXdir_tok_90k_s2`: TotalCapture 11.59 / 11.17 / 4.99 / 5.62 (SIP ° / angular ° / positional cm / mesh cm), not
+adapted. Two seeds at 10.7 M: 11.64 / 11.20 / 5.04 / 5.67; two seeds at 4.8 M: 11.76 / 11.16 / 5.06 / 5.71. Size gives
+0.12° on this two-set data before adaptation (ranges 11.59–11.69 against 11.72–11.81: just apart). Its fine-tune is
+running; the first seed's fine-tune gave 12.10, the best fine-tuned score so far, and this seed says whether that holds.
+
+Interim on TotalCapture: 10.7 M twist-only measured mix 10.94 at step 80,000 (10.81–10.94 over its last four
+evaluations); 10.7 M measured mix 11.36 at step 85,000; 5° twist 11.28 at step 55,000 (10° twist: 10.98 and 11.47
+there); 25 M measured mix with RoMo 11.29 at step 75,000; control with mean label constants 12.13 at step 45,000
+(normal seeds 11.83 and 11.87); measured Nymeria alone 16.77 at step 60,000.
