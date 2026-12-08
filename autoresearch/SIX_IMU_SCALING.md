@@ -4911,7 +4911,7 @@ With per-recording constants (2 seeds): TotalCapture 11.76 / 11.16 / 5.06 / 5.71
   or content). Joint run of the control is training.
 - No card idle. First evaluation of the 25 M same-recipe twist run arrived (step 5,000), so the run I watched at 06:32 is fine.
 
-### Update 08:45 ET, 8 Dec — 25 M measured mix + RoMo joint 11.93 (= 10.7 M, = old 25 M + RoMo); label control joint 12.06; 15° twist; online runs started
+### Update 08:33 ET, 8 Dec — 25 M measured mix + RoMo joint 11.93 (= 10.7 M, = old 25 M + RoMo); label control joint 12.06; 15° twist; online runs started
 
 SIP ° / angular ° / positional cm / mesh cm.
 
