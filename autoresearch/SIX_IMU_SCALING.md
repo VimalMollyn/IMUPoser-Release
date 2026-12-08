@@ -4822,3 +4822,10 @@ SIP ° / angular ° / positional cm / mesh cm on DIP-IMU test after joint traini
   (25 M, measured mix + twist, no RoMo) was started there instead of waiting for card 1. Card 2:
   `d384x6_noTC_AXdirBER_tok_mounttw10_90k` (10.7 M measured mix + RoMo + twist, 1,908 h: does the next 958 h help the best recipe).
 - Page: two paragraphs added to the Xsens section (best joint result; is AMASS still needed).
+
+### Check 04:02 ET, 8 Dec — no new finals
+
+Ten chains on cards 1-5 (two per card, 7.1-9.3 GB, 100 %), card 0 free, no errors or stopped chains, 217 GB free. Mid-schedule TotalCapture
+readings (not results): 25 M measured mix + RoMo + twist 11.01 at 40k; 25 M measured mix + RoMo 11.30 at 85k; 25 M AMASS + measured
+Nymeria 11.78 at 55k; 5° twist 11.18 at 85k; 15° twist 11.13 at 65k; mean-constants control 11.74 at 70k. The runs started at 03:08 and
+03:35 are at step 0-5k (about 27 h for a 10.7 M run on a shared card).
