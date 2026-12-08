@@ -4656,3 +4656,23 @@ comparison, fine-tuned models on the old mixes: 12.60 at 10.7 M, 12.35 at 25 M, 
 
 Interim on TotalCapture: 15° twist 11.45 at step 40,000; 5° twist 11.38 at step 60,000; measured Nymeria alone 16.86
 at step 65,000.
+
+### Update 00:32 ET, 8 Dec — 10.7 M on the measured mix: 11.32 on TotalCapture
+
+`s6_d384x6_noTC_AXdirBE_tok_90k` (10.7 M; AMASS + measured Nymeria + BONES-SEED + Embody 3D, no rotations): TotalCapture
+11.32 / 11.05 / 4.87 / 5.49 (SIP ° / angular ° / positional cm / mesh cm), not adapted. DIP-IMU test not adapted 22.45 / 8.72.
+
+| four-set mix, TotalCapture not adapted | 4.8 M | 10.7 M |
+|---|---|---|
+| Nymeria as before (synthetic sensors, SMPL fit) | 11.91 (2 seeds) | 11.79 |
+| Nymeria measured, suit-skeleton labels | 11.54 (2 seeds) | 11.32 |
+| the same with twist-only rotations | 11.14 (2 seeds) | step 85,000: 10.87 |
+
+Size is worth more on the measured mix than it was on the old one: 0.22° from 4.8 M to 10.7 M here, 0.12° there; and
+the measured Nymeria set is worth more at 10.7 M (0.47°) than at 4.8 M (0.37°). One seed at 10.7 M. Its fine-tune is
+running (12.43 at step 250).
+
+Interim on TotalCapture: 10.7 M twist-only measured mix 10.87 at step 85,000 (final at the next evaluation); 25 M
+twist-only measured mix with RoMo 10.99 / 10.20 / 4.80 at step 30,000 — below 11° a third of the way in; 25 M measured
+mix with RoMo, no rotations, 11.29 at step 80,000; 5° twist 11.26 at step 65,000; 15° twist 11.50 at step 45,000;
+measured Nymeria alone 16.88 at step 75,000.
