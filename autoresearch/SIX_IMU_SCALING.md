@@ -4910,3 +4910,45 @@ With per-recording constants (2 seeds): TotalCapture 11.76 / 11.16 / 5.06 / 5.71
   not worth building for DIP-IMU; the cost is something else about those sets (other suits / body measurements / software settings,
   or content). Joint run of the control is training.
 - No card idle. First evaluation of the 25 M same-recipe twist run arrived (step 5,000), so the run I watched at 06:32 is fine.
+
+### Update 08:45 ET, 8 Dec — 25 M measured mix + RoMo joint 11.93 (= 10.7 M, = old 25 M + RoMo); label control joint 12.06; 15° twist; online runs started
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+**25 M measured mix + RoMo, joint training** (`jt_d512x8_noTC_AXdirBER_tok_90k`): DIP-IMU test 11.93 / 6.12 / 4.03 / 4.84, TotalCapture
+afterwards 11.45 / 11.06 / 4.81 / 5.44.
+
+| joint training | DIP-IMU test | TotalCapture after |
+|---|---|---|
+| 25 M measured mix + RoMo (new) | 11.93 / 6.12 / 4.03 / 4.84 | 11.45 |
+| 25 M old mix + RoMo | 11.94 / 6.10 / 3.95 / 4.73 | 11.60 |
+| 25 M old mix | 12.34 / 6.12 / 4.05 / 4.82 | 11.68 |
+| 10.7 M measured mix | 11.88 / 6.03 / 3.99 / 4.79 | 11.42 |
+| 10.7 M measured mix + twist | 11.77 / 6.10 / 3.97 / 4.77 | 11.22 |
+
+The 25 M measured mix + RoMo is flat against the 10.7 M measured mix under all three protocols now (TotalCapture 11.28 / 11.32,
+fine-tune 12.16 / 12.23, joint 11.93 / 11.88), and on DIP-IMU test under joint training it equals the 25 M old mix + RoMo (11.93 / 11.94;
+0.08 cm behind in position). So at 25 M with RoMo, measured Nymeria shows on TotalCapture (0.15-0.20°) and in the fine-tune (0.25°, one
+seed spread), not under joint training. Joint-training DIP-IMU test sits at 11.8-11.9 for four different models: that looks like a floor of
+this protocol more than a property of any one recipe. One seed each.
+
+**Label control, joint** (`jt_d256x6_noTC_AXbar_tok_90k`): 12.06 / 6.13 / 4.12 / 4.93, TotalCapture 11.85; with per-recording constants
+12.22 / 6.18 / 4.11 / 4.93 (12.28, 12.16), TotalCapture 11.87. The control is level or slightly ahead: dataset-mean constants are as
+good as the per-recording fit under all three protocols.
+
+**15° twist** (`..._mounttw15_90k`, one seed): TotalCapture 11.16 / 10.45 / 4.88 / 5.51; fine-tuned 12.45 / 6.75 / 4.24 / 5.07.
+
+| twist | TotalCapture SIP / angular | fine-tuned SIP / angular / position |
+|---|---|---|
+| none (2 seeds) | 11.53 / 11.08 | 12.60 / 6.32 / 4.34 |
+| 5° | 11.21 / 10.60 | 12.72 / 6.44 / 4.36 |
+| 10° (2 seeds) | 11.14 / 10.30 | 12.36 / 6.53 / 4.24 |
+| 15° | 11.16 / 10.45 | 12.45 / 6.75 / 4.24 |
+
+TotalCapture SIP saturates at 5-15° (11.14-11.21, all 0.3-0.4° under no twist). After the fine-tune SIP is within one seed spread for
+all four, but the angular error on DIP-IMU test rises with the twist (6.32 → 6.44 → 6.53 → 6.75): the twist costs angular accuracy on
+well-calibrated data, as on the public Xsens recordings. 10° stays the default; 15° joint run is training.
+
+**Started (slots of the two finished chains):** the online (causal) version of the best recipe, which did not exist yet:
+card 3 `d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k` (4.8 M; compare with the old online 4.8 M: TotalCapture 13.22, 12.76 with mounting
+rotations; joint 13.69 / 13.48) and card 2 `d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k` (10.7 M; old online 10.7 M: 13.19, joint 13.53).

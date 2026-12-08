@@ -687,6 +687,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               + ("" if not done(jb) else f" and {quad(jb)} for the best earlier model (25 M, the old mix with RoMo; TotalCapture {f2(val(jb, 'tc'))}°)")
               + f". Both land {f2(val(J0) - mval(seeds(J2)))}–{f2(val(J0) - mval(seeds(J1)))}° below the 10.7 M mix before the Xsens data, and the gain is in SIP and on TotalCapture: angular, position and mesh error are level with the 25 M model. "
               + ("Two models agree, but each is one seed and joint training has differed by up to 0.4° between seeds, so the second seeds (training) decide how much of it holds; the 0.1° between twist and no twist is inside that spread." if len(seeds(J1)) < 2 or len(seeds(J2)) < 2 else "Two seeds each.")
+              + ("" if not done("jt_d512x8_noTC_AXdirBER_tok_90k") else
+                 f" The 25 M model on the measured mix with RoMo reaches {quad('jt_d512x8_noTC_AXdirBER_tok_90k')} (TotalCapture {f2(val('jt_d512x8_noTC_AXdirBER_tok_90k', 'tc'))}°): level with the 10.7 M models, and on DIP-IMU test level with the 25 M old mix + RoMo. "
+                 "So the step from 10.7 M to 25 M with RoMo adds nothing to the measured mix under this protocol (one seed each), and at 25 M with RoMo the measured set shows only on TotalCapture.")
               + "</p>")
         XO, jx = "s6_d256x6_Xdir_tok_90k", "jt_d256x6_Xdir_tok_90k"
         if done(XO) and done("ft_d256x6_Xdir_tok_90k"):
@@ -892,6 +895,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             rows.append(["online, AMASS only (control)" + ns(seeds("s6_" + C)), cell(seeds("s6_" + C), "tc"), jit(seeds("s6_" + C), "tc"), cell(seeds("ft_" + C)), cell(seeds("jt_" + C), bold=True), cell(seeds("jt_" + C), "tc"), jit(seeds("jt_" + C), "tc")])
         if last("s6_d384x6_noTC_ANBE_tok_causal_90k"):
             C2 = "d384x6_noTC_ANBE_tok_causal_90k"; rows.append(["online, 918 h, 10.7 M model", cell(["s6_" + C2], "tc"), jit(["s6_" + C2], "tc"), cell(["ft_" + C2]), cell(["jt_" + C2], bold=True), cell(["jt_" + C2], "tc"), jit(["jt_" + C2], "tc")])
+        for lab, CX in (("online, measured mix + 10° twist (950 h; started 8 December)", "d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k"), ("online, measured mix + 10° twist, 10.7 M model", "d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k")):
+            if last("s6_" + CX):
+                rows.append([lab, cell(["s6_" + CX], "tc"), jit(["s6_" + CX], "tc"), cell(["ft_" + CX]), cell(["jt_" + CX], bold=True), cell(["jt_" + CX], "tc"), jit(["jt_" + CX], "tc")])
         A(table(["4.8 M model unless noted, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint", "jitter"], rows, num=(2, 6)))
         if done("jt_" + ON):
             d = lambda k, s="dip": f2(mval(seeds("jt_" + ON), s, k) - mval(seeds("jt_" + OFF), s, k))
