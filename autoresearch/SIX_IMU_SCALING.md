@@ -4871,7 +4871,7 @@ It is the lowest fine-tuned SIP at 25 M and 0.2-0.25° below the 25 M models wit
 recipe does not improve from 10.7 M to 25 M + RoMo. One seed. Its joint run has started.
 Interim: 5° twist joint run at step 3,000 of 7,500: 12.13 on DIP-IMU test, 11.39 on TotalCapture. No card idle.
 
-### Update 06:10 ET, 8 Dec — 5° twist, joint training: 12.17 (= 10° twist); 4.8 M measured mix + RoMo + twist started
+### Update 06:04 ET, 8 Dec — 5° twist, joint training: 12.17 (= 10° twist); 4.8 M measured mix + RoMo + twist started
 
 `jt_d256x6_noTC_AXdirBE_tok_mounttw5_90k`: DIP-IMU test 12.17 / 6.16 / 4.02 / 4.81, TotalCapture afterwards 11.48 / 10.99 / 4.97 / 5.60
 (SIP ° / angular ° / positional cm / mesh cm). Twist size on the 4.8 M measured mix, all three protocols:
