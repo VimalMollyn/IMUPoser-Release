@@ -4738,3 +4738,24 @@ Started on the free slot of GPU 1: `s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k_s2`
 Interim: joint runs at step 3,000 of 7,500 on DIP-IMU test — 10.7 M measured mix 11.92 / 6.05 / 4.00 (TotalCapture
 11.53), 10.7 M twist-only measured mix 11.85 / 6.16 / 3.98 (TotalCapture 11.44). Pretraining on TotalCapture: 5° twist
 11.14 at step 75,000; 15° twist 11.20 at step 55,000; measured Nymeria alone 16.84 at step 85,000.
+
+### Update 02:32 ET, 8 Dec — measured Nymeria alone (no AMASS), fine-tuned: 12.40 — level with AMASS + measured Nymeria. Correction to the 11:32 / 13:02 notes of 7 Dec
+
+- `s6_d256x6_Xdir_tok_90k` (4.8 M; measured Nymeria only, 264 h; no AMASS, no public sets): TotalCapture 16.72 / 13.01 / 6.23 /
+  7.07 (SIP ° / angular ° / positional cm / mesh cm); DIP-IMU test not adapted 19.97 / 9.46 / 6.05 / 7.04.
+- Its standard fine-tune `ft_d256x6_Xdir_tok_90k`: 12.40 / 6.39 / 4.27 / 5.12 on DIP-IMU test.
+
+| 4.8 M | hours | TotalCapture, not adapted | DIP-IMU, not adapted | DIP-IMU, fine-tuned |
+|---|---|---|---|---|
+| AMASS alone (2 seeds) | 48 | 12.63 | 24.3 | 12.58 / 6.28 / 4.35 / 5.20 |
+| measured Nymeria alone | 264 | 16.72 | 20.0 | 12.40 / 6.39 / 4.27 / 5.12 |
+| measured Nymeria + public Xsens, no AMASS | 308 | 16.85 | 20.1 | 12.57 / 6.41 / 4.34 / 5.19 |
+| AMASS + measured Nymeria (2 seeds) | 312 | 11.76 | 22.9 | 12.41 / 6.33 / 4.26 / 5.09 |
+
+**Correction.** On 7 December I concluded from the measured-only model that included the public sets (12.57) that
+"measured Xsens data does not replace AMASS; the pair is better than either", with the caveat that the public sets
+might be what cost it. They were: measured Nymeria alone fine-tunes to 12.40, the same as AMASS + measured Nymeria
+(12.41), and 0.18° better than AMASS alone. So for DIP-IMU test after the standard fine-tune AMASS adds nothing to the
+measured Nymeria set, and the public sets cost 0.17° here as they cost 0.33° next to AMASS. One seed for the
+measured-only models. What AMASS does add: TotalCapture (11.76 against 16.72 before adaptation), i.e. a model that also
+speaks the other labelling. The joint run of the measured-only model is training and says whether the same holds there.

@@ -524,7 +524,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("25 M: AMASS + Nymeria, measured", seeds(XS("dir", "d512x8"))), ("25 M: four-set mix, Nymeria measured, + RoMo", seeds(XS("dirBER", "d512x8"))),
                  ("25 M: the same with twist-only rotations", seeds("s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k")),
                  ("AMASS + Nymeria measured + public Xsens sets (44 h)", seeds(XS("dirP"))), ("the same with whole subjects of the public sets held out", seeds(XS("dirPh"))),
-                 ("Measured data only: Nymeria + public Xsens sets, no AMASS (308 h)", seeds("s6_d256x6_XdirP_tok_90k"))]
+                 ("Measured data only: Nymeria + public Xsens sets, no AMASS (308 h)", seeds("s6_d256x6_XdirP_tok_90k")),
+                 ("Measured Nymeria alone, no AMASS (264 h)", seeds("s6_d256x6_Xdir_tok_90k"))]
         nsd = lambda z: (f" ({len([r for r in z if done(r)])} seeds)" if len([r for r in z if done(r)]) > 1 else "")
         A(table(["4.8 M unless noted, tokens, 90,000 steps", "TotalCapture, not adapted", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"],
                 [[n + nsd(z), cell(z, "tc", True), cell(z), cell(sub2(z, "ft_")), cell(sub2(z, "jt_")), (f2(mval([r for r in sub2(z, "jt_") if done(r)], "tc")) if any(done(r) for r in sub2(z, "jt_")) else "–")] for n, z in xrows], num=(5,)))
