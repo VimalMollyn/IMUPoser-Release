@@ -4829,3 +4829,34 @@ Ten chains on cards 1-5 (two per card, 7.1-9.3 GB, 100 %), card 0 free, no error
 readings (not results): 25 M measured mix + RoMo + twist 11.01 at 40k; 25 M measured mix + RoMo 11.30 at 85k; 25 M AMASS + measured
 Nymeria 11.78 at 55k; 5° twist 11.18 at 85k; 15° twist 11.13 at 65k; mean-constants control 11.74 at 70k. The runs started at 03:08 and
 03:35 are at step 0-5k (about 27 h for a 10.7 M run on a shared card).
+
+### Update 04:32 ET, 8 Dec — 25 M measured mix + RoMo: TotalCapture 11.28 (no gain over 10.7 M without RoMo); 5° twist: 11.21, fine-tune 12.72
+
+TotalCapture, not adapted: SIP ° / angular ° / positional cm / mesh cm. Pretraining 90,000 steps, dataset vectors.
+
+| model | data | TotalCapture |
+|---|---|---|
+| 25 M (`s6_d512x8_noTC_AXdirBER_tok_90k`, new) | measured mix + RoMo, 1,908 h | 11.28 / 11.02 / 4.78 / 5.40 |
+| 25 M | old mix + RoMo, 1,876 h | 11.48 / 11.14 / 4.80 / 5.44 |
+| 25 M | old mix, 918 h | 11.74 / 11.26 / 5.02 / 5.67 |
+| 10.7 M | measured mix, 950 h | 11.32 / 11.05 / 4.87 / 5.49 |
+| 4.8 M (2 seeds) | measured mix, 950 h | 11.53 / 11.08 / 4.94 / 5.57 |
+
+- Measured in place of synthetic Nymeria is worth 0.20° at 25 M with RoMo on both sides (0.38° at 4.8 M and 0.47° at 10.7 M without RoMo);
+  positional and mesh error are equal at 25 M. Against the 10.7 M measured mix, 2.4 times the parameters and 958 h more data give
+  0.04° and 0.09 cm: on TotalCapture without the twist the measured recipe is flat from 10.7 M. One seed each. Its fine-tune is running
+  (12.16 on DIP-IMU test at step 500 of 1,500).
+- Twist size, 4.8 M measured mix (`..._mounttw5_90k`, one seed): TotalCapture 11.21 / 10.60 / 4.90 / 5.53; DIP-IMU test fine-tuned
+  12.72 / 6.44 / 4.36 / 5.14.
+
+| twist in training | TotalCapture SIP / angular | DIP-IMU, not adapted, angular | DIP-IMU test, fine-tuned |
+|---|---|---|---|
+| none (2 seeds) | 11.53 / 11.08 | 8.77 | 12.60 / 6.32 / 4.34 / 5.13 |
+| 5° (1 seed) | 11.21 / 10.60 | 9.35 | 12.72 / 6.44 / 4.36 / 5.14 |
+| 10° (2 seeds) | 11.14 / 10.30 | 11.45 | 12.36 / 6.53 / 4.24 / 5.06 |
+| 15° | training (11.26 at 70k) | | |
+
+  On TotalCapture 5° gives most of the gain (0.32 of 0.39° SIP) and the angular error falls steadily with the twist size. After the
+  fine-tune 5° shows none of the 10° model's gain (12.72 against 12.36 in both 10° seeds); one 5° seed, fine-tune seeds differ by
+  0.2-0.3°, so 5° = no twist there and whether 10° is really better than both waits for the 15° run and the joint runs.
+- No card idle: the two chains went on to their fine-tune / joint stages.
