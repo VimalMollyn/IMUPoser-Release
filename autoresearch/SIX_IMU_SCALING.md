@@ -4759,3 +4759,20 @@ might be what cost it. They were: measured Nymeria alone fine-tunes to 12.40, th
 measured Nymeria set, and the public sets cost 0.17° here as they cost 0.33° next to AMASS. One seed for the
 measured-only models. What AMASS does add: TotalCapture (11.76 against 16.72 before adaptation), i.e. a model that also
 speaks the other labelling. The joint run of the measured-only model is training and says whether the same holds there.
+
+### Update 03:25 ET, 8 Dec — 10.7 M measured mix + twist, joint training: 11.77 on DIP-IMU test (best joint result so far); measured-Xsens models added to the page's charts
+
+- `jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k` (10.7 M; AMASS + measured Nymeria + BONES-SEED + Embody 3D, 10° twist in pretraining; joint
+  phase 7,500 steps): DIP-IMU test **11.77 / 6.10 / 3.97 / 4.77** (SIP ° / angular ° / positional cm / mesh cm), TotalCapture afterwards
+  **11.22 / 10.90 / 4.80 / 5.41**. One seed (joint training differs by up to 0.4° between seeds; second pretraining seed is running).
+  For comparison under the same protocol: 10.7 M old mix 12.14 / 6.09 / 4.05 / 4.83 (TotalCapture 11.86), 25 M old mix + RoMo
+  11.94 / 6.10 / 3.95 / 4.73 (TotalCapture 11.60), 4.8 M measured mix + twist 12.15 (two seeds; TotalCapture 11.46).
+  So the gain is in SIP and on TotalCapture; angular, positional and mesh error on DIP-IMU test equal the 25 M model's.
+- The same recipe without the twist is at step 6,000 of its joint phase (11.84 on DIP-IMU test, 11.50 on TotalCapture).
+- Page (user asked whether the measured-Xsens models were in the graphs; they were in tables only): added
+  (1) to "Data against model size" the measured mix and its twist version as two more lines;
+  (2) in the Xsens section two charts against hours of data (TotalCapture not adapted; DIP-IMU test fine-tuned) with the synthetic ladder,
+  the measured ladder (48 → 312 → 950 h) and the twist version;
+  (3) one figure with every model of the Xsens table on a line: TotalCapture not adapted, and DIP-IMU test after fine-tune and after joint
+  training. Runs still training are drawn (open marker) only from two thirds of their schedule. The table also gained the rows that were
+  missing: two-set + twist, 5° and 15° twist, and the mean-constants label control.

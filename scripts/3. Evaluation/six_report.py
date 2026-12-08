@@ -62,7 +62,8 @@ def nice_ticks(lo, hi, target=5):
 
 
 def chart_xy(series, xlabel, ylabel, xticks, w=600, h=340, logx=True, ymin=None, ymax=None, band=None, right=118):
-    """series: [{name, slot (1-3), pts: [(x, y, tip, open?)], dash?}]; xticks: [(x, label)]; band: (y0, y1, label)."""
+    """series: [{name, slot (1-3), pts: [(x, y, tip, open?)], dash?}]; xticks: [(x, label)]; band: (y0, y1, label).
+    A dashed series (a variant of the solid series in the same hue) gets a dashed line and square markers."""
     Lm, Tm, Bm = 66, 14, 44
     xs = [p[0] for s in series for p in s["pts"]] + [t[0] for t in xticks]; ys = [p[1] for s in series for p in s["pts"]]
     if band:
@@ -87,13 +88,14 @@ def chart_xy(series, xlabel, ylabel, xticks, w=600, h=340, logx=True, ymin=None,
     for s in series:
         pts = sorted(s["pts"], key=lambda p: p[0]); c = f"var(--s{s['slot']})"
         solid = [p for p in pts if not (len(p) > 3 and p[3])]
+        dash = s.get("dash")
         if len(solid) > 1:
-            g.append(f"<polyline fill='none' stroke='{c}' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in solid) + "'/>")
+            g.append(f"<polyline fill='none' stroke='{c}' stroke-width='2' stroke-linejoin='round' " + ("stroke-dasharray='6 4'" if dash else "stroke-linecap='round'") + " points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in solid) + "'/>")
         if len(solid) and len(solid) < len(pts):                  # runs still training: joined with a thin line
             g.append(f"<polyline fill='none' stroke='{c}' stroke-width='1' opacity='.55' points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in pts) + "'/>")
         for p in pts:
-            op = len(p) > 3 and p[3]
-            g.append(f"<circle cx='{X(p[0]):.1f}' cy='{Y(p[1]):.1f}' r='4.5' fill='{'var(--panel)' if op else c}' stroke='{c if op else 'var(--panel)'}' stroke-width='2' class='pt' tabindex='0' data-tip='{esc(p[2], quote=True)}'/>")
+            op = len(p) > 3 and p[3]; shape = f"rect x='{X(p[0]) - 4.2:.1f}' y='{Y(p[1]) - 4.2:.1f}' width='8.4' height='8.4'" if dash else f"circle cx='{X(p[0]):.1f}' cy='{Y(p[1]):.1f}' r='4.5'"
+            g.append(f"<{shape} fill='{'var(--panel)' if op else c}' stroke='{c if op else 'var(--panel)'}' stroke-width='2' class='pt' tabindex='0' data-tip='{esc(p[2], quote=True)}'/>")
         ends.append([Y(pts[-1][1]), s["name"], X(pts[-1][0])])
     ends.sort()
     for i in range(1, len(ends)):                                 # keep the end labels apart
@@ -102,7 +104,7 @@ def chart_xy(series, xlabel, ylabel, xticks, w=600, h=340, logx=True, ymin=None,
     for y, name, xe in ends:
         g.append(f"<text x='{xe + 9:.1f}' y='{y + 4:.1f}' class='endlab'>{esc(name)}</text>")
     g.append("</svg>")
-    leg = "" if len(series) < 2 else "<div class='legend'>" + "".join(f"<span class='leg'><i style='background:var(--s{s['slot']})'></i>{esc(s.get('long', s['name']))}</span>" for s in series) + "</div>"
+    leg = "" if len(series) < 2 else "<div class='legend'>" + "".join(f"<span class='leg'><i " + (f"class='dash' style='border-color:var(--s{s['slot']})'" if s.get("dash") else f"style='background:var(--s{s['slot']})'") + f"></i>{esc(s.get('long', s['name']))}</span>" for s in series) + "</div>"
     return "<div class='chartwrap'>" + "".join(g) + "</div>" + leg
 
 
@@ -125,6 +127,46 @@ def chart_dots(rows, xlabel, band=None, lo=None, hi=None, w=720):
                  f"<text x='{X(r[1]) + 10:.1f}' y='{y + 4:.1f}' class='vallab'>{r[1]:.2f}</text>")
     g.append(f"<text x='{(Lm + w - Rm) / 2:.0f}' y='{h - 6}' class='axis' text-anchor='middle'>{esc(xlabel)}</text></svg>")
     return "<div class='chartwrap'>" + "".join(g) + "</div>"
+
+
+def chart_rows(rows, panels, w=980, Lm=300):
+    """One line per model, one panel per test set, on shared rows.
+    rows: a string (group heading) or (label, [per panel: [per series: None | (value, tip, open?)]], strong?);
+    panels: [{title, xlabel, series: [(name, slot)], lo, hi, band?: (x0, x1, label)}]. A value beyond a panel's range is drawn at its edge with an arrow."""
+    Tm, rowh, gap = 50, 23, 30; n = len(rows); h = Tm + rowh * n + 46; pw = (w - Lm - 8 - gap * (len(panels) - 1)) / len(panels)
+    g = [f"<svg viewBox='0 0 {w} {h}' class='chart' style='min-width:820px' role='img' aria-label='" + esc(" and ".join(p["title"] for p in panels), quote=True) + " by model'>"]
+    Yr = lambda i: Tm + rowh * i + rowh / 2
+    for i, r in enumerate(rows):
+        if isinstance(r, str):
+            g.append(f"<text x='14' y='{Yr(i) + 6:.1f}' class='ghead'>{esc(r.upper())}</text>")
+        else:
+            g.append(f"<text x='24' y='{Yr(i) + 4:.1f}' class='rowlab{' strong' if len(r) > 2 and r[2] else ''}'>{esc(r[0])}</text>")
+    for k, p in enumerate(panels):
+        x0 = Lm + k * (pw + gap); res = 58 + 42 * (len(p["series"]) - 1); lo, hi = p["lo"], p["hi"]
+        X = lambda v: x0 + (min(max(v, lo), hi) - lo) / (hi - lo) * (pw - res)
+        g.append(f"<text x='{x0:.1f}' y='18' class='ptitle'>{esc(p['title'])}</text>")
+        if p.get("band"):
+            b = p["band"]; g.append(f"<rect x='{X(b[0]):.1f}' width='{X(b[1]) - X(b[0]):.1f}' y='{Tm - 4}' height='{rowh * n + 4}' class='band'/><text x='{X(b[0]):.1f}' y='{Tm - 9}' class='note'>{esc(b[2])}</text>")
+        for t in nice_ticks(lo, hi, 4):
+            g.append(f"<line x1='{X(t):.1f}' x2='{X(t):.1f}' y1='{Tm - 4}' y2='{Tm + rowh * n}' class='grid'/><text x='{X(t):.1f}' y='{Tm + rowh * n + 15}' class='tick' text-anchor='middle'>{t:g}</text>")
+        g.append(f"<text x='{x0 + (pw - res) / 2:.1f}' y='{h - 8}' class='axis' text-anchor='middle'>{esc(p['xlabel'])}</text>")
+        for i, r in enumerate(rows):
+            if isinstance(r, str):
+                continue
+            cs = r[1][k]; have = [c for c in cs if c]
+            if not have:
+                continue
+            y = Yr(i); xr = max(X(c[0]) for c in have)
+            g.append(f"<line x1='{x0:.1f}' x2='{xr:.1f}' y1='{y:.1f}' y2='{y:.1f}' class='stem'/>")
+            for (name, slot), c in zip(p["series"], cs):
+                if c:
+                    col = f"var(--s{slot})"; op = len(c) > 2 and c[2]
+                    g.append(f"<circle cx='{X(c[0]):.1f}' cy='{y:.1f}' r='4.5' fill='{'var(--panel)' if op else col}' stroke='{col if op else 'var(--panel)'}' stroke-width='2' class='pt' tabindex='0' data-tip='{esc(c[1], quote=True)}'/>")
+            lab = " / ".join("–" if not c else f"{c[0]:.2f}" for c in cs) + (" →" if any(c[0] > hi for c in have) else "")
+            g.append(f"<text x='{xr + 12:.1f}' y='{y + 4:.1f}' class='vallab'>{lab}</text>")
+    g.append("</svg>")
+    leg = "<div class='legend'>" + "".join(f"<span class='leg'><i style='background:var(--s{slot})'></i>{esc(p['title'] if len(p['series']) == 1 else name)}</span>" for p in panels for name, slot in p["series"]) + "</div>"
+    return "<div class='chartwrap'>" + "".join(g) + "</div>" + leg
 
 
 def table(head, rows, num=(), cls=""):
@@ -165,12 +207,13 @@ table{border-collapse:collapse;width:100%;font-size:.9rem;margin:10px 0} th,td{t
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .nw{white-space:nowrap;font-variant-numeric:tabular-nums} td:first-child{white-space:nowrap} .tablewrap{overflow-x:auto} .mono{font-family:var(--mono);font-size:.82rem}
 .chip{display:inline-block;font-size:.7rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;white-space:nowrap}
 .chip.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)} .chip.run{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)} .chip.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)} .chip.wait{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
-.chartwrap{overflow-x:auto} .chart{width:100%;min-width:500px;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.chartwrap{overflow-x:auto} .chart{box-sizing:border-box;width:100%;min-width:500px;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:4px}
 .chart .grid{stroke:var(--grid);stroke-width:1} .chart .tick{fill:var(--muted);font-size:11px;font-family:var(--mono)} .chart .axis{fill:var(--fg);font-size:12px;font-family:var(--body)}
 .chart .endlab{fill:var(--fg);font-size:11.5px;font-family:var(--body)} .chart .rowlab{fill:var(--fg);font-size:12.5px;font-family:var(--body)} .chart .rowlab.strong{font-weight:600}
 .chart .vallab{fill:var(--muted);font-size:11px;font-family:var(--mono)} .chart .note{fill:var(--muted);font-size:10.5px;font-family:var(--body)} .chart .band{fill:var(--band)} .chart .stem{stroke:var(--grid);stroke-width:1}
+.chart .ptitle{fill:var(--fg);font-size:12.5px;font-weight:600;font-family:var(--body)} .chart .ghead{fill:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.07em;font-family:var(--body)}
 .chart .pt{cursor:default;outline:none} .chart .pt:hover,.chart .pt:focus-visible{stroke:var(--fg)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;margin:8px 0 0} .leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;margin:8px 0 0} .leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px} .leg i.dash{width:20px;height:0;border-top:3px dashed;border-radius:0;vertical-align:3px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start} .grid2>div{min-width:0}
 h4{font-family:var(--body);font-size:.92rem;font-weight:600;margin:1.3em 0 .5em} .grid2 h4{margin-top:.2em}
 ul{padding-left:1.2em;max-width:76ch} li{margin:.3em 0} code{font-family:var(--mono);font-size:.86em}
@@ -513,22 +556,100 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A("<p>Nymeria's motion was recorded with an Xsens suit. Until 6 December only its SMPL fit was used here, with sensors synthesised from it. The suit's 17 measured trackers (orientation and free acceleration at 240 Hz) are now downloaded for 1,073 of the 1,100 sequences, "
           "and 1,012 clean sequences (264 h) are converted into four sets with identical clips: measured or synthetic sensors, each with the dataset's SMPL fit as labels or with labels taken straight from the suit's skeleton (the way DIP-IMU's labels were made). "
           "The second label version exists because the SMPL fit follows the suit only loosely: the measured trackers sit 10.6° (median) from the fit's bones and 0.7° from the suit-skeleton labels; for scale, TotalCapture's real sensors sit about 5° from their labels and DIP-IMU's 1–2°.</p>")
-        xrows = [("AMASS + Nymeria, measured sensors, suit-skeleton labels", seeds(XS("dir"))), ("AMASS + Nymeria, synthetic sensors, suit-skeleton labels", seeds(XS("dsyn"))),
-                 ("AMASS + Nymeria, measured sensors, SMPL-fit labels", seeds(XS("sens"))), ("AMASS + Nymeria, synthetic sensors, SMPL-fit labels", seeds(XS("syn"))),
-                 ("AMASS + Nymeria as before (synthetic, SMPL fit, 232 h)", seeds("s6_d256x6_noTC_AN_tok_90k")),
-                 ("Four-set mix, Nymeria measured, suit-skeleton labels", seeds(XS("dirBE"))),
-                 ("the same with twist-only mounting rotations", seeds("s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k")), ("the same with 3° mounting rotations", ["s6_d256x6_noTC_AXdirBE_tok_mount3_90k"]),
-                 ("Four-set mix as before (918 h)", M90),
-                 ("10.7 M: AMASS + Nymeria, measured, suit-skeleton labels", seeds(XS("dir", "d384x6"))),
-                 ("10.7 M: four-set mix, Nymeria measured", seeds(XS("dirBE", "d384x6"))), ("10.7 M: the same with twist-only rotations", seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k")),
-                 ("25 M: AMASS + Nymeria, measured", seeds(XS("dir", "d512x8"))), ("25 M: four-set mix, Nymeria measured, + RoMo", seeds(XS("dirBER", "d512x8"))),
-                 ("25 M: the same with twist-only rotations", seeds("s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k")),
-                 ("AMASS + Nymeria measured + public Xsens sets (44 h)", seeds(XS("dirP"))), ("the same with whole subjects of the public sets held out", seeds(XS("dirPh"))),
-                 ("Measured data only: Nymeria + public Xsens sets, no AMASS (308 h)", seeds("s6_d256x6_XdirP_tok_90k")),
-                 ("Measured Nymeria alone, no AMASS (264 h)", seeds("s6_d256x6_Xdir_tok_90k"))]
+        TWX = lambda n="d256x6", sets="BE", deg=10: f"s6_{n}_noTC_AXdir{sets}_tok_mounttw{deg}_90k"
+        # a string starts a group in the chart; rows are (name in the table, pretraining seeds, name in the chart)
+        xrows = ["4.8 M · AMASS + Nymeria, the same 1,012 clips",
+                 ("AMASS + Nymeria, measured sensors, suit-skeleton labels", seeds(XS("dir")), "Measured sensors, suit-skeleton labels"),
+                 ("AMASS + Nymeria, synthetic sensors, suit-skeleton labels", seeds(XS("dsyn")), "Synthetic sensors, suit-skeleton labels"),
+                 ("AMASS + Nymeria, measured sensors, SMPL-fit labels", seeds(XS("sens")), "Measured sensors, SMPL-fit labels"),
+                 ("AMASS + Nymeria, synthetic sensors, SMPL-fit labels", seeds(XS("syn")), "Synthetic sensors, SMPL-fit labels"),
+                 ("AMASS + Nymeria as before (synthetic, SMPL fit, 232 h)", seeds("s6_d256x6_noTC_AN_tok_90k"), "Nymeria as before (synthetic, 232 h)"),
+                 ("the first row with a 10° twist on the limb sensors", seeds(TWX(sets="")), "Measured, skeleton labels + 10° twist"),
+                 ("the first row with labels from dataset-mean constants (control)", seeds(XS("bar")), "Measured, labels from mean constants"),
+                 "4.8 M · four-set mix (+ BONES-SEED, Embody 3D)",
+                 ("Four-set mix, Nymeria measured, suit-skeleton labels (950 h)", seeds(XS("dirBE")), "Nymeria measured (950 h)"),
+                 ("the same with a 10° twist on the limb sensors", seeds(TWX()), "Nymeria measured + 10° twist"),
+                 ("the same with a 5° twist", seeds(TWX(deg=5)), "Nymeria measured + 5° twist"), ("the same with a 15° twist", seeds(TWX(deg=15)), "Nymeria measured + 15° twist"),
+                 ("the same with 3° mounting rotations about any axis", ["s6_d256x6_noTC_AXdirBE_tok_mount3_90k"], "Nymeria measured + 3° rotations, any axis"),
+                 ("Four-set mix as before (918 h)", M90, "Mix as before, Nymeria synthetic (918 h)"),
+                 "10.7 M",
+                 ("10.7 M: AMASS + Nymeria, measured, suit-skeleton labels", seeds(XS("dir", "d384x6")), "AMASS + Nymeria measured"),
+                 ("10.7 M: four-set mix, Nymeria measured", seeds(XS("dirBE", "d384x6")), "Four-set mix, Nymeria measured"),
+                 ("10.7 M: the same with a 10° twist", seeds(TWX("d384x6")), "Four-set mix, measured + 10° twist"),
+                 "25 M",
+                 ("25 M: AMASS + Nymeria, measured", seeds(XS("dir", "d512x8")), "AMASS + Nymeria measured"),
+                 ("25 M: four-set mix, Nymeria measured, + RoMo", seeds(XS("dirBER", "d512x8")), "Mix, Nymeria measured, + RoMo"),
+                 ("25 M: the same with a 10° twist", seeds(TWX("d512x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
+                 "4.8 M · with the public Xsens sets, and without AMASS",
+                 ("AMASS + Nymeria measured + public Xsens sets (44 h)", seeds(XS("dirP")), "AMASS + Nymeria measured + public sets"),
+                 ("the same with whole subjects of the public sets held out", seeds(XS("dirPh")), "The same, public subjects held out"),
+                 ("Measured data only: Nymeria + public Xsens sets, no AMASS (308 h)", seeds("s6_d256x6_XdirP_tok_90k"), "Nymeria measured + public sets, no AMASS"),
+                 ("Measured Nymeria alone, no AMASS (264 h)", seeds("s6_d256x6_Xdir_tok_90k"), "Nymeria measured alone, no AMASS")]
+        fa = [val(r) for r in seeds("ft_d256x6_noTC_90k") if done(r)]
+        nmean = lambda rs: f"\nmean of {len(rs)} seeds" if len(rs) > 1 else ""
+
+        # against hours: the ladder with synthetic Nymeria, with the measured set, and with the twist
+        HS = [("Nymeria synthetic: " + n, h, z) for n, h, z, _, _ in lad90]
+        HX = [("AMASS", 48, A90), ("AMASS + Nymeria measured", 312, seeds(XS("dir"))), ("Four-set mix, Nymeria measured", 950, seeds(XS("dirBE")))]
+        HT = [("AMASS + Nymeria measured, 10° twist", 312, seeds(TWX(sets=""))), ("Four-set mix, Nymeria measured, 10° twist", 950, seeds(TWX()))]
+        def hser(spec, sc, pre=None):
+            out = []
+            for n, h, z in spec:
+                rs = [r for r in (z if pre is None else sub2([q for q in z if done(q)], pre)) if done(r)]
+                if rs:
+                    out.append((h, mval(rs, sc), f"{n}, {h:,} h\n{quad(rs, sc)}{nmean(rs)}"))
+            return out
+        hx = [(50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1,000"), (2000, "2,000")]
+        mk = lambda sc, pre=None: [{"name": "synthetic", "long": "Nymeria with synthetic sensors and SMPL-fit labels", "slot": 1, "pts": hser(HS, sc, pre)},
+                                   {"name": "measured", "long": "Nymeria with measured Xsens sensors and suit-skeleton labels", "slot": 3, "pts": hser(HX, sc, pre)},
+                                   {"name": "+ 10° twist", "long": "the same, trained with a random 10° twist on the limb sensors", "slot": 3, "dash": True, "pts": hser(HT, sc, pre)}]
+        hv = lambda z, sc="tc", pre=None: mval([r for r in (z if pre is None else sub2([q for q in z if done(q)], pre)) if done(r)], sc)
+        A("<div class='grid2'><div><h4>TotalCapture, not adapted, against hours of data</h4>")
+        A(chart_xy(mk("tc"), "hours of training data (log scale)", "TotalCapture SIP, °", hx, w=540, right=96))
+        A("</div><div><h4>DIP-IMU test after the standard fine-tune</h4>")
+        A(chart_xy(mk("dip", "ft_"), "hours of training data (log scale)", "DIP-IMU test SIP, °", hx, w=540, right=96, band=(min(fa), max(fa), "seed range of AMASS alone") if len(fa) > 1 else None))
+        A("</div></div>")
+        A(f"<p class='muted'>4.8 M model, 90,000 steps, dataset vectors; both lines start at AMASS alone (48 h); hover a point for all four measures. "
+          f"With synthetic Nymeria, TotalCapture is flat after the first addition ({f2(n90)}° at 280 h, {f2(m90)}° at 918 h). With the measured set it keeps falling: "
+          f"{f2(hv(HX[1][2]))}° at 312 h and {f2(hv(HX[2][2]))}° at 950 h, and {f2(hv(HT[1][2]))}° with the twist. "
+          f"After the standard fine-tune every synthetic rung was behind AMASS alone ({f2(mean(fa))}°); the measured rungs are level with it or ahead "
+          f"({f2(hv(HX[1][2], 'dip', 'ft_'))}° and {f2(hv(HX[2][2], 'dip', 'ft_'))}°; {f2(hv(HT[1][2], 'dip', 'ft_'))}° with the twist), by about one seed spread (0.2–0.3°) at most.</p>")
+
+        # every model of this section on one line each
+        def xcells(z, lab):
+            ok = [r for r in z if done(r)]; ft = [r for r in sub2(ok, "ft_") if done(r)]; jt = [r for r in sub2(ok, "jt_") if done(r)]; l = last(z[0]) if z else None
+            tc = ((mval(ok, "tc"), f"{lab}\nTotalCapture, not adapted\n{quad(ok, 'tc')}{nmean(ok)}") if ok else
+                  None if not l or l[4] is None or l[0] * 3 < l[1] * 2 else (l[4], f"{lab}\nstill training: step {l[0]:,} of {l[1]:,}\nTotalCapture SIP at the latest evaluation", True))
+            return [[tc], [(mval(ft), f"{lab}\nDIP-IMU test, standard fine-tune\n{quad(ft)}{nmean(ft)}") if ft else None,
+                           (mval(jt), f"{lab}\nDIP-IMU test, joint training\n{quad(jt)}{nmean(jt)}\nTotalCapture afterwards {f2(mval(jt, 'tc'))}°") if jt else None]]
+        ca = xcells(A90, "AMASS alone, 48 h")
+        if ca[1][1]:
+            ca[1][1] = (ca[1][1][0], ca[1][1][1] + "\nNo dataset vectors before the joint phase, which costs this model 0.4–0.7°")
+        crow = []
+        for r in xrows:
+            if isinstance(r, str):
+                crow.append(r)
+                if len(crow) == 1:
+                    crow.append(("AMASS alone (48 h)", ca, True))
+                continue
+            c = xcells(r[1], r[0] if r[0][0].isupper() or r[0][0].isdigit() else r[2])
+            if any(x for pnl in c for x in pnl):
+                crow.append((r[2], c))
+        crow = [r for i, r in enumerate(crow) if not isinstance(r, str) or (i + 1 < len(crow) and not isinstance(crow[i + 1], str))]      # no empty groups
+        tv = [c[0] for r in crow if not isinstance(r, str) for c in r[1][0] if c]; dv = [c[0] for r in crow if not isinstance(r, str) for c in r[1][1] if c]
+        off = [r[0] for r in crow if not isinstance(r, str) and any(c and c[0] > 12.8 for c in r[1][0])]
+        A("<h4>Every model of this section: held-out TotalCapture, and DIP-IMU test after adaptation</h4>")
+        A(chart_rows(crow, [{"title": "TotalCapture, not adapted", "xlabel": "SIP error, °", "series": [("TotalCapture, not adapted", 3)], "lo": math.floor((min(tv) - 0.15) * 5) / 5, "hi": 12.8},
+                            {"title": "DIP-IMU test after adaptation", "xlabel": "SIP error, °", "series": [("DIP-IMU test, standard fine-tune", 2), ("DIP-IMU test, joint training", 1)],
+                             "lo": math.floor((min(dv) - 0.1) * 5) / 5, "hi": math.ceil((max(dv) + 0.05) * 5) / 5, "band": (min(fa), max(fa), "AMASS alone, fine-tuned (2 seeds)") if len(fa) > 1 else None}]))
+        A("<p class='muted'>One line per model, lower is better; seed means where two seeds are finished; hover a dot for all four measures. The numbers on the right are fine-tune / joint training. "
+          "Open dots are runs still training, at their latest evaluation; they are drawn from two thirds of the schedule on and can still move by a few tenths of a degree. A model with no dot in a panel has not reached that stage, and runs earlier in training are only in the table, with their step. "
+          + (f"An arrow marks a score beyond the scale: the {len(off)} models trained without AMASS are near 17° on TotalCapture. " if off else "")
+          + "The same numbers, with angular, position and mesh error, are in the table below.</p>")
+        xt = [r for r in xrows if not isinstance(r, str)]
         nsd = lambda z: (f" ({len([r for r in z if done(r)])} seeds)" if len([r for r in z if done(r)]) > 1 else "")
         A(table(["4.8 M unless noted, tokens, 90,000 steps", "TotalCapture, not adapted", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"],
-                [[n + nsd(z), cell(z, "tc", True), cell(z), cell(sub2(z, "ft_")), cell(sub2(z, "jt_")), (f2(mval([r for r in sub2(z, "jt_") if done(r)], "tc")) if any(done(r) for r in sub2(z, "jt_")) else "–")] for n, z in xrows], num=(5,)))
+                [[n + nsd(z), cell(z, "tc", True), cell(z), cell(sub2(z, "ft_")), cell(sub2(z, "jt_")), (f2(mval([r for r in sub2(z, "jt_") if done(r)], "tc")) if any(done(r) for r in sub2(z, "jt_")) else "–")] for n, z, _ in xt], num=(5,)))
         xd = [r for r in seeds(XS("dirBE")) if done(r)]; JT90 = [r for r in seeds("jt_d256x6_noTC_ANBE_tok_90k") if done(r)]
         fourway = all(done(r.replace("s6_", "ft_", 1) + sfx) for r in (XS("dir"), XS("dsyn"), XS("sens"), XS("syn")) for sfx in ("", "_s2"))
         A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; a step count means the run is still training. Rows 1 against 2 and 3 against 4 compare measured with synthetic sensors on the same clips and labels; rows 1 against 3 compare the two label versions. "
@@ -636,14 +757,32 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             return (m, val("s6_d256x6_noTC", "tc"), f"{name}, {m} M parameters\n30,000-step run: {quad('s6_d256x6_noTC', 'tc')}" + (f"\n90,000-step control at step {l[0]:,}: {f2(l[4])}°" if l else ""), True)
         return None if not l or l[4] is None or l[0] < 30000 else (m, l[4], f"{name}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
     sa = [q for q in (tcpoint(t, m, False, "AMASS alone") for _, m, t in SZ) if q]; sm = [q for q in (tcpoint(t, m, True, "918 h with tokens") for _, m, t in SZ) if q]
+    # the same mix with Nymeria's measured Xsens set (950 h), without and with the 10° twist; the 25 M runs of it also contain RoMo
+    def xpoint(tag, m, tw):
+        r = f"s6_{tag}_noTC_AXdirBE{'R' if tag == 'd512x8' else ''}_tok{'_mounttw10' if tw else ''}_90k"; l = last(r)
+        nm = "Mix with measured Nymeria" + (" + RoMo (1,908 h)" if tag == "d512x8" else " (950 h)") + (", 10° twist" if tw else "")
+        if done(r):
+            rs = seeds(r)
+            return (m, mval(rs, "tc"), f"{nm}, {m} M parameters\nTotalCapture {quad(rs, 'tc')}" + ("\nmean of 2 seeds" if len(rs) > 1 else ""))
+        return None if not l or l[4] is None or l[0] * 3 < l[1] * 2 else (m, l[4], f"{nm}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
+    sx = [q for q in (xpoint(t, m, False) for _, m, t in SZ) if q]; sw = [q for q in (xpoint(t, m, True) for _, m, t in SZ) if q]
     A("<p>The same comparison across model sizes: AMASS alone against the 918 h mix with dataset tokens, 90,000 steps, TotalCapture's motions held out. "
       + ("On TotalCapture, which none of these models saw, AMASS alone does not improve with model size, and the mix does. " if not done("s6_d768x8_noTC_90k") else
          f"On TotalCapture, which none of these models saw, AMASS alone improves little with model size ({f2(val('s6_d128x4_noTC_90k', 'tc') - val('s6_d768x8_noTC_90k', 'tc'))}° over seventy times the parameters, most of it in the last step to 57 M), while the mix improves by more than a degree. ") +
       ("The gap between them is nothing at 0.8 M and about three quarters of a degree at 4.8 M and at 25 M: more data pays once the model is large enough to use it, and a larger model pays once it has the data. " if not d57 else
          f"The gap between them is nothing at 0.8 M and 0.65–0.83° at every size from 4.8 M to 57 M: it appears between 0.8 M and 4.8 M and does not grow after that. On the mix, twelve times the parameters (4.8 M to 57 M) are worth {f2(mval(seeds('s6_d256x6_noTC_ANBE_tok_90k'), 'tc') - val('s6_d768x8_noTC_ANBE_tok_90k', 'tc'))}° and {f2(mval(seeds('s6_d256x6_noTC_ANBE_tok_90k'), 'tc', 'mesh_cm') - val('s6_d768x8_noTC_ANBE_tok_90k', 'tc', 'mesh_cm'))} cm of mesh error; the larger models are mainly smoother. ") +
       "On AMASS alone, training three times longer makes TotalCapture slightly worse (12.28° at 30,000 steps, 12.69° at 90,000, 4.8 M), while its fit to held-out AMASS keeps improving.</p>")
-    A(chart_xy([{"name": "AMASS, 48 h", "slot": 2, "pts": sa}, {"name": "918 h, tokens", "slot": 1, "pts": sm}],
-               "parameters, millions (log scale)", "TotalCapture SIP, not adapted, °", [(1, "1"), (5, "5")] + ([(10.7, "11")] if any(9 < q[0] < 12 for q in sa + sm) else []) + [(25, "25")] + ([(57, "57")] if any(q[0] > 50 for q in sa + sm) else []), w=680, h=330, right=120))
+    A(chart_xy([{"name": "AMASS, 48 h", "long": "AMASS alone, 48 h", "slot": 2, "pts": sa}, {"name": "918 h, tokens", "long": "918 h mix, Nymeria with synthetic sensors", "slot": 1, "pts": sm}]
+               + ([{"name": "measured", "long": "the mix with Nymeria's measured Xsens set, 950 h", "slot": 3, "pts": sx}] if sx else [])
+               + ([{"name": "+ 10° twist", "long": "the same, trained with a random 10° twist on the limb sensors", "slot": 3, "dash": True, "pts": sw}] if sw else []),
+               "parameters, millions (log scale)", "TotalCapture SIP, not adapted, °", [(1, "1"), (5, "5")] + ([(10.7, "11")] if any(9 < q[0] < 12 for q in sa + sm) else []) + [(25, "25")] + ([(57, "57")] if any(q[0] > 50 for q in sa + sm) else []), w=680, h=350, right=120))
+    if sx:
+        g2 = lambda pts, m: next((q[1] for q in pts if abs(q[0] - m) < 0.1 and not (len(q) > 3 and q[3])), None)
+        A("<p class='muted'>Added 8 December: the two lower lines are the same four-set mix with Nymeria's measured Xsens set in place of the synthetic one (950 h; section “Measured Xsens sensors” above), without and with a random 10° twist on the limb sensors in training. "
+          + ("" if g2(sx, 10.7) is None or g2(sw, 10.7) is None else
+             f"At 4.8 M and 10.7 M they read {f2(g2(sx, 4.78))}° and {f2(g2(sx, 10.7))}°, and {f2(g2(sw, 4.78))}° and {f2(g2(sw, 10.7))}° with the twist, against {f2(g2(sm, 4.78))}° and {f2(g2(sm, 10.7))}° for the mix before: the step to 10.7 M reads {f2(g2(sx, 4.78) - g2(sx, 10.7))}° and {f2(g2(sw, 4.78) - g2(sw, 10.7))}° here against {f2(g2(sm, 4.78) - g2(sm, 10.7))}° on the synthetic mix, but the 10.7 M points are one seed each and seeds differ by up to 0.16°, so a larger gain from size on this data is not established yet. ")
+          + "The 25 M runs of these two lines also have RoMo in the mix (1,908 h)" + (" and are still training; an open marker is the latest evaluation of a run past two thirds of its schedule, and can still move by a few tenths of a degree." if any(len(q) > 3 and q[3] for q in sx + sw) else (" and are still training, too early to draw." if not any(q[0] > 20 for q in sx + sw) else "."))
+          + " No 0.8 M or 57 M run of them exists.</p>")
     rows = []
     for n, m, t in SZ:
         ra, rm = arm(t, False), arm(t, True)
