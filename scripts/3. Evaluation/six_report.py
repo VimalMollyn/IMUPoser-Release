@@ -520,6 +520,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("the same with twist-only mounting rotations", seeds("s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k")), ("the same with 3° mounting rotations", ["s6_d256x6_noTC_AXdirBE_tok_mount3_90k"]),
                  ("Four-set mix as before (918 h)", M90),
                  ("10.7 M: AMASS + Nymeria, measured, suit-skeleton labels", seeds(XS("dir", "d384x6"))),
+                 ("10.7 M: four-set mix, Nymeria measured", seeds(XS("dirBE", "d384x6"))), ("10.7 M: the same with twist-only rotations", seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k")),
+                 ("25 M: AMASS + Nymeria, measured", seeds(XS("dir", "d512x8"))), ("25 M: four-set mix, Nymeria measured, + RoMo", seeds(XS("dirBER", "d512x8"))),
+                 ("25 M: the same with twist-only rotations", seeds("s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k")),
                  ("AMASS + Nymeria measured + public Xsens sets (44 h)", seeds(XS("dirP"))), ("the same with whole subjects of the public sets held out", seeds(XS("dirPh"))),
                  ("Measured data only: Nymeria + public Xsens sets, no AMASS (308 h)", seeds("s6_d256x6_XdirP_tok_90k"))]
         nsd = lambda z: (f" ({len([r for r in z if done(r)])} seeds)" if len([r for r in z if done(r)]) > 1 else "")
@@ -546,7 +549,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               f"(the same mix without rotations {quad(xd, 'tc')}; the mix as it was before the Xsens data {quad(M90, 'tc')}). "
               + ("" if not done("s6_d256x6_90k") else f"The reference model that had TotalCapture's own motions in training scores {f2(val('s6_d256x6_90k', 'tc'))}° there. ")
               + "No setting in this model is taken from the test set. "
-              + ("One seed; the second is training.</p>" if len(seeds(TW)) < 2 else "Two seeds.</p>"))
+              + ("One seed; the second is training. " if len(seeds(TW)) < 2 else "Two seeds. ")
+              + ("" if not done("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k") else
+                 f"<b>At 10.7 M the same recipe reaches {quad('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k', 'tc')}</b> (one seed): the first model here below 11° on TotalCapture, and below the reference that had seen its motions. "
+                 f"The 10.7 M mix without the twist is at {quad('s6_d384x6_noTC_AXdirBE_tok_90k', 'tc')} and the 10.7 M mix before the Xsens data at {quad('s6_d384x6_noTC_ANBE_tok_90k', 'tc')}.")
+              + "</p>")
         if fourway:
             fq = lambda k, pre="ft_": quad(sub2(seeds(XS(k)), pre)); fv = lambda k, pre="ft_", s_="dip": mval(sub2(seeds(XS(k)), pre), s_)
             A("<p><b>Sensors or labels? The labels.</b> Rows 1 to 4 are the same 1,012 clips with measured or synthetic sensors and with either label version, two seeds each. "

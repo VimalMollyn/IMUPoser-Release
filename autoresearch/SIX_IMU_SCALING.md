@@ -4676,3 +4676,29 @@ Interim on TotalCapture: 10.7 M twist-only measured mix 10.87 at step 85,000 (fi
 twist-only measured mix with RoMo 10.99 / 10.20 / 4.80 at step 30,000 — below 11° a third of the way in; 25 M measured
 mix with RoMo, no rotations, 11.29 at step 80,000; 5° twist 11.26 at step 65,000; 15° twist 11.50 at step 45,000;
 measured Nymeria alone 16.88 at step 75,000.
+
+### Update 01:02 ET, 8 Dec — 10.7 M twist-only measured mix: 10.84 on held-out TotalCapture, the first final below 11°
+
+- `s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k` (10.7 M; AMASS + measured Nymeria + BONES-SEED + Embody 3D; random 10° twist
+  on the four limb sensors): TotalCapture 10.84 / 10.26 / 4.73 / 5.34 (SIP ° / angular ° / positional cm / mesh cm), not
+  adapted, never seen in training. DIP-IMU test not adapted 21.81 / 11.58.
+- `ft_d384x6_noTC_AXdirBE_tok_90k` (10.7 M measured mix without rotations, fine-tuned): 12.23 / 6.17 / 4.17 / 4.96 on DIP-IMU test.
+
+| TotalCapture, not adapted | 4.8 M | 10.7 M |
+|---|---|---|
+| four-set mix as before | 11.91 / 11.19 / 5.09 / 5.73 | 11.79 / 11.22 / 5.03 / 5.67 |
+| four-set mix, Nymeria measured | 11.54 / 11.08 / 4.94 / 5.57 | 11.32 / 11.05 / 4.87 / 5.49 |
+| the same with twist-only rotations | 11.14 / 10.30 / 4.87 / 5.50 | 10.84 / 10.26 / 4.73 / 5.34 |
+
+- 0.30° better than the same recipe at 4.8 M (two seeds there, one here) and 0.48° better than the 10.7 M measured mix
+  without the twist. Steady over its last seven evaluations (10.81–10.94, once 11.15).
+- It is below the 11.03 of the reference model that had TotalCapture's own motions in its training data (that one was
+  4.8 M, without rotations, on synthetic data). Against the best result before the Xsens data (11.24, per-sensor
+  rotations with test-informed sizes): 0.40°. Against the 10.7 M mix as it stood on 5 December (11.79): 0.95°.
+- The three levers now stack and each grows or holds with size: measured Nymeria with suit-skeleton labels
+  (0.37 → 0.47°), the twist (0.40 → 0.48°), model size (0.12° before → 0.22–0.30° now).
+- Fine-tuned, the 10.7 M measured mix is at 12.23, against 12.60 at 4.8 M (two seeds) and level with the 10.7 M
+  two-set model (12.18, two seeds): at 10.7 M the extra synthetic sets no longer cost the fine-tune anything.
+
+Running: fine-tune of the twist model, joint run of the measured mix; 25 M versions (twist: 10.99 at step 30,000;
+no twist: 11.29 at step 80,000).
