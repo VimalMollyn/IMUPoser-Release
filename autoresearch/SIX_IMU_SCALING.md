@@ -4860,3 +4860,13 @@ TotalCapture, not adapted: SIP ° / angular ° / positional cm / mesh cm. Pretra
   fine-tune 5° shows none of the 10° model's gain (12.72 against 12.36 in both 10° seeds); one 5° seed, fine-tune seeds differ by
   0.2-0.3°, so 5° = no twist there and whether 10° is really better than both waits for the 15° run and the joint runs.
 - No card idle: the two chains went on to their fine-tune / joint stages.
+
+### Update 05:02 ET, 8 Dec — 25 M measured mix + RoMo, fine-tuned: 12.16 on DIP-IMU test
+
+`ft_d512x8_noTC_AXdirBER_tok_90k`: 12.16 / 6.24 / 4.12 / 4.93 (SIP ° / angular ° / positional cm / mesh cm). Same protocol:
+25 M old mix + RoMo 12.41 / 6.30 / 4.22 / 5.01, 25 M old mix 12.35 / 6.20 / 4.24 / 5.02, 25 M AMASS alone 12.35 / 6.08 / 4.17 / 4.97;
+10.7 M measured mix 12.23 / 6.17 / 4.17 / 4.96 and 12.20 / 6.45 / 4.17 / 4.98 with the twist.
+It is the lowest fine-tuned SIP at 25 M and 0.2-0.25° below the 25 M models without measured data, which is one fine-tune seed spread
+(0.2-0.3°); against the 10.7 M measured mix it is level (0.04-0.07°, 0.05 cm). So after the fine-tune, as on TotalCapture, the measured
+recipe does not improve from 10.7 M to 25 M + RoMo. One seed. Its joint run has started.
+Interim: 5° twist joint run at step 3,000 of 7,500: 12.13 on DIP-IMU test, 11.39 on TotalCapture. No card idle.
