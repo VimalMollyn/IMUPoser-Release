@@ -4702,3 +4702,18 @@ measured Nymeria alone 16.88 at step 75,000.
 
 Running: fine-tune of the twist model, joint run of the measured mix; 25 M versions (twist: 10.99 at step 30,000;
 no twist: 11.29 at step 80,000).
+
+### Update 01:32 ET, 8 Dec — 10.7 M twist-only measured mix, fine-tuned: 12.20
+
+`ft_d384x6_noTC_AXdirBE_tok_mounttw10_90k`: 12.20 / 6.45 / 4.17 / 4.98 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+The 10.7 M measured mix without the twist: 12.23 / 6.17 / 4.17 / 4.96. Level in SIP, position and mesh error; 0.28° more
+angular error with the twist. At 4.8 M the twist gained 0.24° SIP after the fine-tune; at 10.7 M it gains nothing there
+and keeps its angular cost, while its TotalCapture gain grew (0.48°).
+
+Fine-tuned 10.7 M models on DIP-IMU test: AMASS + measured Nymeria 12.18 (two seeds), measured mix 12.23, measured mix
+with twist 12.20; the old mix 12.60.
+
+Interim: 10.7 M measured mix under joint training, step 1,500 of 7,500: 11.92 / 6.10 / 3.98 on DIP-IMU test with
+TotalCapture at 11.57. 10.7 M two-set model, second seed, joint: 12.25 at step 6,000. TotalCapture, pretraining: 5° twist
+11.16 at step 70,000; 15° twist 11.31 at step 50,000; control with mean label constants 11.88 at step 60,000 (normal
+seeds 11.66 and 11.93); measured Nymeria alone 16.82 at step 80,000.
