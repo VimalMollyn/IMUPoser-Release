@@ -571,15 +571,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("the same with a 10° twist on the limb sensors", seeds(TWX()), "Nymeria measured + 10° twist"),
                  ("the same with a 5° twist", seeds(TWX(deg=5)), "Nymeria measured + 5° twist"), ("the same with a 15° twist", seeds(TWX(deg=15)), "Nymeria measured + 15° twist"),
                  ("the same with 3° mounting rotations about any axis", ["s6_d256x6_noTC_AXdirBE_tok_mount3_90k"], "Nymeria measured + 3° rotations, any axis"),
+                 ("the 10° twist model with RoMo added (1,908 h)", seeds(TWX(sets="BER")), "Nymeria measured + RoMo + 10° twist"),
                  ("Four-set mix as before (918 h)", M90, "Mix as before, Nymeria synthetic (918 h)"),
                  "10.7 M",
                  ("10.7 M: AMASS + Nymeria, measured, suit-skeleton labels", seeds(XS("dir", "d384x6")), "AMASS + Nymeria measured"),
                  ("10.7 M: four-set mix, Nymeria measured", seeds(XS("dirBE", "d384x6")), "Four-set mix, Nymeria measured"),
                  ("10.7 M: the same with a 10° twist", seeds(TWX("d384x6")), "Four-set mix, measured + 10° twist"),
+                 ("10.7 M: the twist model with RoMo added (1,908 h)", seeds(TWX("d384x6", "BER")), "Mix, measured, + RoMo + 10° twist"),
                  "25 M",
                  ("25 M: AMASS + Nymeria, measured", seeds(XS("dir", "d512x8")), "AMASS + Nymeria measured"),
                  ("25 M: four-set mix, Nymeria measured, + RoMo", seeds(XS("dirBER", "d512x8")), "Mix, Nymeria measured, + RoMo"),
                  ("25 M: the same with a 10° twist", seeds(TWX("d512x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
+                 ("25 M: four-set mix, Nymeria measured, 10° twist, no RoMo (950 h)", seeds(TWX("d512x8")), "Mix, measured + 10° twist, no RoMo"),
                  "4.8 M · with the public Xsens sets, and without AMASS",
                  ("AMASS + Nymeria measured + public Xsens sets (44 h)", seeds(XS("dirP")), "AMASS + Nymeria measured + public sets"),
                  ("the same with whole subjects of the public sets held out", seeds(XS("dirPh")), "The same, public subjects held out"),
@@ -780,13 +783,20 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         return None if not l or l[4] is None or l[0] < 30000 else (m, l[4], f"{name}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
     sa = [q for q in (tcpoint(t, m, False, "AMASS alone") for _, m, t in SZ) if q]; sm = [q for q in (tcpoint(t, m, True, "918 h with tokens") for _, m, t in SZ) if q]
     # the same mix with Nymeria's measured Xsens set (950 h), without and with the 10° twist; the 25 M runs of it also contain RoMo
+    used = {}                                                    # which 25 M run each line shows: "" = the same 950 h recipe, "R" = with RoMo
     def xpoint(tag, m, tw):
-        r = f"s6_{tag}_noTC_AXdirBE{'R' if tag == 'd512x8' else ''}_tok{'_mounttw10' if tw else ''}_90k"; l = last(r)
-        nm = "Mix with measured Nymeria" + (" + RoMo (1,908 h)" if tag == "d512x8" else " (950 h)") + (", 10° twist" if tw else "")
-        if done(r):
-            rs = seeds(r)
-            return (m, mval(rs, "tc"), f"{nm}, {m} M parameters\nTotalCapture {quad(rs, 'tc')}" + ("\nmean of 2 seeds" if len(rs) > 1 else ""))
-        return None if not l or l[4] is None or l[0] * 3 < l[1] * 2 else (m, l[4], f"{nm}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
+        cands = [""] if tag != "d512x8" else (["", "R"] if tw else ["R"])
+        for sfx in cands:
+            r = f"s6_{tag}_noTC_AXdirBE{sfx}_tok{'_mounttw10' if tw else ''}_90k"; l = last(r)
+            nm = "Mix with measured Nymeria" + (" + RoMo (1,908 h)" if sfx else " (950 h)") + (", 10° twist" if tw else "")
+            if done(r) or (l and l[4] is not None and l[0] * 3 >= l[1] * 2):
+                if tag == "d512x8":
+                    used[tw] = sfx
+                if done(r):
+                    rs = seeds(r)
+                    return (m, mval(rs, "tc"), f"{nm}, {m} M parameters\nTotalCapture {quad(rs, 'tc')}" + ("\nmean of 2 seeds" if len(rs) > 1 else ""))
+                return (m, l[4], f"{nm}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
+        return None
     sx = [q for q in (xpoint(t, m, False) for _, m, t in SZ) if q]; sw = [q for q in (xpoint(t, m, True) for _, m, t in SZ) if q]
     A("<p>The same comparison across model sizes: AMASS alone against the 918 h mix with dataset tokens, 90,000 steps, TotalCapture's motions held out. "
       + ("On TotalCapture, which none of these models saw, AMASS alone does not improve with model size, and the mix does. " if not done("s6_d768x8_noTC_90k") else
@@ -803,8 +813,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A("<p class='muted'>Added 8 December: the two lower lines are the same four-set mix with Nymeria's measured Xsens set in place of the synthetic one (950 h; section “Measured Xsens sensors” above), without and with a random 10° twist on the limb sensors in training. "
           + ("" if g2(sx, 10.7) is None or g2(sw, 10.7) is None else
              f"At 4.8 M and 10.7 M they read {f2(g2(sx, 4.78))}° and {f2(g2(sx, 10.7))}°, and {f2(g2(sw, 4.78))}° and {f2(g2(sw, 10.7))}° with the twist, against {f2(g2(sm, 4.78))}° and {f2(g2(sm, 10.7))}° for the mix before: the step to 10.7 M reads {f2(g2(sx, 4.78) - g2(sx, 10.7))}° and {f2(g2(sw, 4.78) - g2(sw, 10.7))}° here against {f2(g2(sm, 4.78) - g2(sm, 10.7))}° on the synthetic mix, but the 10.7 M points are one seed each and seeds differ by up to 0.16°, so a larger gain from size on this data is not established yet. ")
-          + "The 25 M runs of these two lines also have RoMo in the mix (1,908 h)" + (" and are still training; an open marker is the latest evaluation of a run past two thirds of its schedule, and can still move by a few tenths of a degree." if any(len(q) > 3 and q[3] for q in sx + sw) else (" and are still training, too early to draw." if not any(q[0] > 20 for q in sx + sw) else "."))
-          + " No 0.8 M or 57 M run of them exists.</p>")
+          + ("The 25 M point of the line without the twist has RoMo in the mix (1,908 h); no 25 M run of it without RoMo exists. " if used.get(False) == "R" else "")
+          + ("The twist line's 25 M point also has RoMo in the mix; its run without RoMo is training. " if used.get(True) == "R" else "The twist line's 25 M point is the same 950 h recipe. " if used.get(True) == "" else "The 25 M twist runs are too early in training to draw. ")
+          + ("An open marker is the latest evaluation of a run past two thirds of its schedule, and can still move by a few tenths of a degree. " if any(len(q) > 3 and q[3] for q in sx + sw) else "")
+          + "No 0.8 M or 57 M run of them exists.</p>")
     rows = []
     for n, m, t in SZ:
         ra, rm = arm(t, False), arm(t, True)

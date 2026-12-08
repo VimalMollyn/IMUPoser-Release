@@ -4870,3 +4870,28 @@ It is the lowest fine-tuned SIP at 25 M and 0.2-0.25° below the 25 M models wit
 (0.2-0.3°); against the 10.7 M measured mix it is level (0.04-0.07°, 0.05 cm). So after the fine-tune, as on TotalCapture, the measured
 recipe does not improve from 10.7 M to 25 M + RoMo. One seed. Its joint run has started.
 Interim: 5° twist joint run at step 3,000 of 7,500: 12.13 on DIP-IMU test, 11.39 on TotalCapture. No card idle.
+
+### Update 06:10 ET, 8 Dec — 5° twist, joint training: 12.17 (= 10° twist); 4.8 M measured mix + RoMo + twist started
+
+`jt_d256x6_noTC_AXdirBE_tok_mounttw5_90k`: DIP-IMU test 12.17 / 6.16 / 4.02 / 4.81, TotalCapture afterwards 11.48 / 10.99 / 4.97 / 5.60
+(SIP ° / angular ° / positional cm / mesh cm). Twist size on the 4.8 M measured mix, all three protocols:
+
+| twist in pretraining | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| none (2 seeds) | 11.53 | 12.60 | 12.33 / 6.14 / 4.06 / 4.85 | 11.65 |
+| 5° (1 seed) | 11.21 | 12.72 | 12.17 / 6.16 / 4.02 / 4.81 | 11.48 |
+| 10° (2 seeds) | 11.14 | 12.36 | 12.15 / 6.25 / 4.10 / 4.90 | 11.46 |
+| 3° about any axis (1 seed) | 11.50 | 12.56 | 12.47 / 6.35 / 4.20 / 5.00 | 11.47 |
+| 15° | training (11.16 at 75k) | | | |
+
+Under joint training 5° and 10° are the same (12.17 / 12.15; TotalCapture 11.48 / 11.46), both about 0.17° under no twist, which is
+inside the joint-training seed spread; 5° has the lower angular, positional and mesh error of the two. So a twist of 5-10° helps
+TotalCapture by 0.3-0.4° and costs nothing on DIP-IMU test; the fine-tune difference between 5° and 10° (12.72 / 12.36) is not
+repeated under joint training.
+
+Card 1 (slot of the finished 5° chain): `d256x6_noTC_AXdirBER_tok_mounttw10_90k` (4.8 M measured mix + RoMo + 10° twist, 1,907.5 h).
+With it the best recipe has all six cells of sizes 4.8 / 10.7 / 25 M × 950 / 1,908 h finished or running. My first launch command
+did not start it (a guard of mine returned a failing status on a zero count); noticed in the same check and relaunched.
+Mid-schedule: 25 M measured mix + RoMo + twist 10.77 on TotalCapture at 45k; 25 M measured mix + RoMo joint 12.04 on DIP-IMU test at
+step 1,500 of 7,500.
+Page: rows for the three runs started today; the size chart's twist line will use the same-recipe 25 M run once it can be drawn.
