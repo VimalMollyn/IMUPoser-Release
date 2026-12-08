@@ -699,7 +699,13 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               + ("Its joint run is training. " if not done(jx) else f"Under joint training the model without AMASS is behind on all four measures: {quad(jx)} against {quad(sub2(seeds(XS('dir')), 'jt_'))}. ")
               + "The models without AMASS are one seed each. "
               + ("" if not pub else f"Adding the public Xsens sets (44 h) made DIP-IMU test worse in all four pairings: by {f2(dP('ft_'))}° and {f2(dP('jt_'))}° (fine-tune, joint training) next to AMASS, and by {f2(oP('ft_'))}° and {f2(oP('jt_'))}° without it. "
-                 "Their labels use dataset-mean constants in place of a per-recording fit; the control for that is the “labels from dataset-mean constants” row.")
+                 "Their labels use dataset-mean constants in place of a per-recording fit. "
+                 + ("The control for that is the “labels from dataset-mean constants” row, still training." if not done("ft_d256x6_noTC_AXbar_tok_90k") else
+                    f"That does not explain it: Nymeria itself with labels from dataset-mean constants fine-tunes to {quad('ft_d256x6_noTC_AXbar_tok_90k')}, the same as with per-recording constants ({quad(sub2(seeds(XS('dir')), 'ft_'))}). "
+                    f"On TotalCapture it is {f2(val(XS('bar'), 'tc') - mval(seeds(XS('dir')), 'tc'))}° and {f2(val(XS('bar'), 'tc', 'pos_cm') - mval(seeds(XS('dir')), 'tc', 'pos_cm'))} cm behind ({quad(XS('bar'), 'tc')} against {quad(seeds(XS('dir')), 'tc')}; one seed against two, at the edge of the seed spread), "
+                    f"where the public sets cost {f2(mval(seeds(XS('dirP')), 'tc') - mval(seeds(XS('dir')), 'tc'))}°."
+                    + ("" if not done("jt_d256x6_noTC_AXbar_tok_90k") else f" Joint training: {quad('jt_d256x6_noTC_AXbar_tok_90k')} against {quad(sub2(seeds(XS('dir')), 'jt_'))}.")
+                    + " What the public sets cost on DIP-IMU test is therefore something else about them: other laboratories' suits, body measurements and software settings, or their content (44 h, mostly everyday and work activities)."))
               + "</p>")
         if fourway:
             fq = lambda k, pre="ft_": quad(sub2(seeds(XS(k)), pre)); fv = lambda k, pre="ft_", s_="dip": mval(sub2(seeds(XS(k)), pre), s_)

@@ -4895,3 +4895,18 @@ did not start it (a guard of mine returned a failing status on a zero count); no
 Mid-schedule: 25 M measured mix + RoMo + twist 10.77 on TotalCapture at 45k; 25 M measured mix + RoMo joint 12.04 on DIP-IMU test at
 step 1,500 of 7,500.
 Page: rows for the three runs started today; the size chart's twist line will use the same-recipe 25 M run once it can be drawn.
+
+### Update 07:05 ET, 8 Dec — label control (dataset-mean constants): same as per-recording constants after the fine-tune
+
+`s6_d256x6_noTC_AXbar_tok_90k` (AMASS + measured Nymeria, suit-skeleton labels made with the dataset-mean joint constants instead of
+the per-recording fit; this is how the public Xsens sets are labelled): TotalCapture 11.84 / 11.14 / 5.15 / 5.79, DIP-IMU not adapted
+23.10 / 8.90 / 5.58 / 6.42; fine-tuned (`ft_...`) 12.41 / 6.32 / 4.29 / 5.13 on DIP-IMU test.
+With per-recording constants (2 seeds): TotalCapture 11.76 / 11.15 / 5.07 / 5.72 (seeds 11.72, 11.81), fine-tuned 12.41 / 6.33 / 4.26 / 5.09.
+
+- After the fine-tune there is no difference (12.41 = 12.41). On TotalCapture the control is 0.08° and 0.08 cm behind, at the edge of the
+  seed spread (one seed against two).
+- So the missing per-recording fit does not explain what the public Xsens sets cost on DIP-IMU test (+0.33° fine-tuned, +0.41° joint next
+  to AMASS); it could account for part of their +0.19° on TotalCapture. A per-subject label calibration for the public sets is therefore
+  not worth building for DIP-IMU; the cost is something else about those sets (other suits / body measurements / software settings,
+  or content). Joint run of the control is training.
+- No card idle. First evaluation of the 25 M same-recipe twist run arrived (step 5,000), so the run I watched at 06:32 is fine.
