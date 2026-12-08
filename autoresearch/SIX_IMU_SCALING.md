@@ -4640,3 +4640,19 @@ Interim on TotalCapture: 10.7 M twist-only measured mix 10.94 at step 80,000 (10
 evaluations); 10.7 M measured mix 11.36 at step 85,000; 5° twist 11.28 at step 55,000 (10° twist: 10.98 and 11.47
 there); 25 M measured mix with RoMo 11.29 at step 75,000; control with mean label constants 12.13 at step 45,000
 (normal seeds 11.83 and 11.87); measured Nymeria alone 16.77 at step 60,000.
+
+### Update 23:32 ET, 7 Dec — 10.7 M on AMASS + measured Nymeria, second seed fine-tuned: 12.26 (seed 1: 12.10)
+
+`ft_d384x6_noTC_AXdir_tok_90k_s2`: 12.26 / 6.27 / 4.19 / 5.00 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+
+| AMASS + measured Nymeria, standard fine-tune | DIP-IMU test | seeds |
+|---|---|---|
+| 4.8 M | 12.41 / 6.33 / 4.26 / 5.09 | 12.40, 12.42 |
+| 10.7 M | 12.18 / 6.25 / 4.19 / 5.00 | 12.10, 12.26 |
+
+The larger model is 0.23° ahead after the fine-tune with two seeds a side and ranges apart, and better on all four
+measures: the best fine-tuned result of the study stands at 12.18 as a two-seed mean (single best 12.10). For
+comparison, fine-tuned models on the old mixes: 12.60 at 10.7 M, 12.35 at 25 M, 12.48 at 57 M. Its joint run is training.
+
+Interim on TotalCapture: 15° twist 11.45 at step 40,000; 5° twist 11.38 at step 60,000; measured Nymeria alone 16.86
+at step 65,000.
