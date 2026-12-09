@@ -5370,3 +5370,23 @@ Joint training, two pretraining seeds in every cell of the measured mix (DIP-IMU
 - The joint comparison (13.18 against 13.69 / 13.69) now waits for this seed's joint run, which has started.
 - No card idle. Mid-run: third 10.7 M twist seed 10.84 on TotalCapture at 70k (seeds 1 and 2: 10.84, 10.96 final); 57 M 11.78 at 15k;
   25 M twist without RoMo 11.06 at 60k.
+
+### Update 17:02 ET, 9 Dec — online 4.8 M measured mix + twist, second pretraining seed, joint: 13.41 (seed 1: 13.18)
+
+`jt_d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k_s2`: DIP-IMU test 13.41 / 6.57 / 4.54 / 5.40, TotalCapture afterwards 12.59 / 11.25 /
+5.45 / 6.14 (SIP ° / angular ° / positional cm / mesh cm). Seed 1: 13.18 / 6.57 / 4.48 / 5.35 and 12.54.
+
+Online 4.8 M, complete with two pretraining seeds a side (seeds in brackets):
+
+| online 4.8 M | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| measured mix + twist | 12.25 (12.25, 12.26) | 13.68 (13.52, 13.84) | 13.29 / 6.57 / 4.51 / 5.37 (13.18, 13.41) | 12.56 (12.54, 12.59) |
+| old mix | 13.22 (13.22, 13.23) | 13.88 (13.80, 13.96) | 13.69 / 6.56 / 4.67 / 5.54 (13.69, 13.69) | 12.98 (13.01, 12.94) |
+| difference | 0.97° | 0.20° | 0.40° / 0.16 cm | 0.42° |
+
+- Under joint training the gain holds with two seeds: both new seeds are below both old ones (ranges 13.18-13.41 against 13.69-13.69),
+  0.40° and 0.16 cm in the means; TotalCapture afterwards 0.42° with non-overlapping seeds. So for the online model: clear gain on
+  TotalCapture before and after joint training, a 0.4° gain on DIP-IMU test under joint training, nothing established after the fine-tune.
+- Card 3 (slot of the finished chain): `d384x6_noTC_ANBE_tok_causal_90k_s2`, second pretraining seed of the OLD online 10.7 M mix —
+  the 10.7 M online comparison (11.96 / 13.24 / 13.03 against 13.19 / 14.00 / 13.53) has one seed a side; the new recipe's second seed is
+  at 45k, the baseline had none.
