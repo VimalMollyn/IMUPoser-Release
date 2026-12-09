@@ -5149,3 +5149,23 @@ shared card. Joint run started.
 
 Mid-run: 25 M measured mix + twist without RoMo 11.00 on TotalCapture at 35k; second joint-seed cross-check (seed-2 checkpoint) 12.17
 at step 1,500; twist-model joint rerun 11.86 at step 4,500 (original 11.77); online 4.8 M joint 13.17 at step 6,000. No card idle.
+
+### Update 01:03 ET, 9 Dec — online 4.8 M: joint 13.18 (old online mix 13.69); online without the twist 12.68 on TotalCapture
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+| online 4.8 M | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| old mix (2 seeds) | 13.22 / 11.59 / 5.72 / 6.38 | 13.88 / 6.74 / 4.83 / 5.70 | 13.69 / 6.56 / 4.67 / 5.54 (13.69, 13.69) | 12.98 |
+| old mix + per-sensor mounting rotations | 12.76 / 10.90 / 5.55 / 6.24 | 14.00 / 7.07 / 4.94 / 5.79 | 13.48 / 6.69 / 4.65 / 5.51 | 12.89 |
+| measured mix, no twist (new; ft / jt running) | 12.68 / 11.43 / 5.50 / 6.19 | | | |
+| measured mix + 10° twist (joint is new) | 12.25 / 10.68 / 5.41 / 6.07 | 13.52 / 6.85 / 4.66 / 5.55 | 13.18 / 6.57 / 4.48 / 5.35 | 12.54 |
+
+- Online, on TotalCapture before adaptation: the measured data is worth 0.54° (13.22 → 12.68) and the twist 0.43° more (→ 12.25);
+  offline the same two steps were 0.38° and 0.39°. So both levers are at least as large online.
+- Joint training: 13.18 against 13.69 for the old online mix, whose two pretraining seeds agree to 0.01°: 0.51° SIP, 0.19 cm, and 0.44° on
+  TotalCapture afterwards. One pretraining seed on the new side; with 0.2-0.4° between pretraining seeds this is likely but not settled.
+- Started on card 3 (slot of the finished chain): `d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k_s2`, the second pretraining seed of the
+  online twist model, because the adapted numbers above are only as good as their pretraining seeds.
+- Mid-run: 25 M measured mix + RoMo + twist joint 11.82 on DIP-IMU test at step 1,500; twist joint rerun 11.83 at step 6,000 (original
+  11.77); cross-check from the seed-2 checkpoint 12.34 at step 4,500 (original 12.24).

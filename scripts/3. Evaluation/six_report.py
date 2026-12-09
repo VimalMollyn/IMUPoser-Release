@@ -915,7 +915,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                         ("online, measured mix + 10° twist, 10.7 M model", "d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k"),
                         ("online, measured mix + 10° twist, 25 M model", "d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k")):
             if last("s6_" + CX):
-                rows.append([lab, cell(["s6_" + CX], "tc"), jit(["s6_" + CX], "tc"), cell(["ft_" + CX]), cell(["jt_" + CX], bold=True), cell(["jt_" + CX], "tc"), jit(["jt_" + CX], "tc")])
+                rows.append([lab + ns([r for r in seeds("s6_" + CX) if done(r)]), cell(seeds("s6_" + CX), "tc"), jit(seeds("s6_" + CX), "tc"), cell(seeds("ft_" + CX)), cell(seeds("jt_" + CX), bold=True), cell(seeds("jt_" + CX), "tc"), jit(seeds("jt_" + CX), "tc")])
         A(table(["4.8 M model unless noted, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint", "jitter"], rows, num=(2, 6)))
         if done("jt_" + ON):
             d = lambda k, s="dip": f2(mval(seeds("jt_" + ON), s, k) - mval(seeds("jt_" + OFF), s, k))
@@ -933,14 +933,16 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         CXT, CXN = "d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k", "d256x6_noTC_AXdirBE_tok_causal_90k"
         if done("s6_" + CXT):
             OM = "s6_d256x6_noTC_ANBE_tok_causal_mount_90k"
-            A(f"<p><b>Online, with the measured mix (8 December):</b> trained with the 10° twist, the online 4.8 M model reaches {quad('s6_' + CXT, 'tc')} on TotalCapture before adaptation, against {quad(seeds('s6_' + ON), 'tc')} for the online 918 h mix"
+            T6, TF, TJ = seeds("s6_" + CXT), seeds("ft_" + CXT), seeds("jt_" + CXT)
+            A(f"<p><b>Online, with the measured mix (8 December):</b> trained with the 10° twist, the online 4.8 M model reaches {quad(T6, 'tc')} on TotalCapture before adaptation, against {quad(seeds('s6_' + ON), 'tc')} for the online 918 h mix"
               + ("" if not done(OM) else f" and {quad(OM, 'tc')} for that mix with mounting rotations")
               + ". "
-              + ("" if not done("ft_" + CXT) else f"Fine-tuned: {quad('ft_' + CXT)} on DIP-IMU test against {quad(seeds('ft_' + ON))}. ")
-              + ("" if not done("jt_" + CXT) else f"Joint training: {quad('jt_' + CXT)} (TotalCapture {f2(val('jt_' + CXT, 'tc'))}°) against {quad(seeds('jt_' + ON))} ({f2(mval(seeds('jt_' + ON), 'tc'))}°). ")
+              + ("" if not done("ft_" + CXT) else f"Fine-tuned: {quad(TF)} on DIP-IMU test against {quad(seeds('ft_' + ON))}. ")
+              + ("" if not done("jt_" + CXT) else f"Joint training: {quad(TJ)} (TotalCapture {f2(mval(TJ, 'tc'))}°) against {quad(seeds('jt_' + ON))} ({f2(mval(seeds('jt_' + ON), 'tc'))}°; its two seeds read {' and '.join(f2(val(r)) for r in seeds('jt_' + ON))}°). ")
               + ("The online model without the twist, which separates the twist from the measured data, is still training. " if not done("s6_" + CXN) else
-                 f"Without the twist the online measured mix reaches {quad('s6_' + CXN, 'tc')}: on TotalCapture the measured data is worth {f2(mval(seeds('s6_' + ON), 'tc') - val('s6_' + CXN, 'tc'))}° to the online model and the twist {f2(val('s6_' + CXN, 'tc') - val('s6_' + CXT, 'tc'))}°. ")
-              + "One seed each for the new models.</p>")
+                 f"Without the twist the online measured mix reaches {quad('s6_' + CXN, 'tc')}: on TotalCapture the measured data is worth {f2(mval(seeds('s6_' + ON), 'tc') - val('s6_' + CXN, 'tc'))}° to the online model and the twist {f2(val('s6_' + CXN, 'tc') - mval(T6, 'tc'))}°. ")
+              + ("One pretraining seed for each new model; a second seed of the twist model is training, and adapted scores should be read with that in mind (0.2–0.4° between pretraining seeds)." if len(T6) < 2 else "Two seeds for the twist model.")
+              + "</p>")
 
     # ---------------- adaptation
     A("<h2>Adapting to DIP-IMU: fine-tune or joint training</h2>")
