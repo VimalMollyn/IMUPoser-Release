@@ -284,17 +284,25 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                       f"against {quad('jt_d512x8_noTC_ANBE_tok_90k')} and {f2(val('jt_d512x8_noTC_ANBE_tok_90k', 'tc'))}° without it."))
     xs_li = ""
     if done("s6_d256x6_noTC_AXdirBE_tok_90k"):
-        xs_li = (f"<li><b>Measured Xsens sensors (new, 6 December):</b> Nymeria's suit data is downloaded and converted (1,012 sequences, 264 h, measured trackers). The four-set mix with it in place of synthetic Nymeria reaches {quad('s6_d256x6_noTC_AXdirBE_tok_90k', 'tc')} on TotalCapture "
-                 f"against {quad(M90, 'tc')}: {f2(m90 - val('s6_d256x6_noTC_AXdirBE_tok_90k', 'tc'))}° in SIP, one seed. "
+        xs_li = (f"<li><b>Measured Xsens sensors (new, 6 December):</b> Nymeria's suit data is downloaded and converted (1,012 sequences, 264 h, measured trackers). The four-set mix with it in place of synthetic Nymeria reaches {quad(seeds('s6_d256x6_noTC_AXdirBE_tok_90k'), 'tc')} on TotalCapture "
+                 f"against {quad(M90, 'tc')}: {f2(m90 - mval(seeds('s6_d256x6_noTC_AXdirBE_tok_90k'), 'tc'))}° in SIP" + (", two seeds a side. " if len(seeds('s6_d256x6_noTC_AXdirBE_tok_90k')) > 1 else ", one seed. ")
                  + ("" if not done("ft_d256x6_noTC_AXdir_tok_90k_s2") else
                     f"AMASS + the measured set, fine-tuned, reaches {quad(['ft_d256x6_noTC_AXdir_tok_90k', 'ft_d256x6_noTC_AXdir_tok_90k_s2'])} on DIP-IMU test against {quad(seeds('ft_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria (two seeds a side): the first added data that survives the standard fine-tune. ")
                  + ("" if not done("jt_d256x6_noTC_AXdir_tok_90k_s2") else
-                    f"Under joint training: {quad(['jt_d256x6_noTC_AXdir_tok_90k', 'jt_d256x6_noTC_AXdir_tok_90k_s2'])} against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))}, the lowest DIP-IMU test SIP of any 4.8 M model here. ")
+                    f"Under joint training: {quad(['jt_d256x6_noTC_AXdir_tok_90k', 'jt_d256x6_noTC_AXdir_tok_90k_s2'])} against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))} (two seeds a side). ")
                  + ("Runs that separate the sensors from the label version are in progress.</li>" if not done("ft_d256x6_noTC_AXdsyn_tok_90k_s2") else
                     f"<b>The four-way comparison shows the DIP-IMU gain is the label source, not the measured signals:</b> synthetic sensors on the suit-skeleton labels fine-tune to {quad(['ft_d256x6_noTC_AXdsyn_tok_90k', 'ft_d256x6_noTC_AXdsyn_tok_90k_s2'])}, level with the measured ones, "
                     f"while measured sensors with SMPL-fit labels give {quad(['ft_d256x6_noTC_AXsens_tok_90k', 'ft_d256x6_noTC_AXsens_tok_90k_s2'])}. Measured sensors add about 0.2° on TotalCapture before adaptation"
                     + ("" if not D.get("xsens_public_eval") else (lambda q: f", and {f2(q['A+Nym_syn_skel|nymeria|xsens_andy']['sip'] - q['A+Nym_meas_skel|nymeria|xsens_andy']['sip'])}° and {f2(q['A+Nym_syn_skel|nymeria|xsens_virginia']['sip'] - q['A+Nym_meas_skel|nymeria|xsens_virginia']['sip'])}° on two sets of other people's Xsens recordings that no model trained on")(D["xsens_public_eval"]))
-                    + ".</li>"))
+                    + ". "
+                    + ("" if not done("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k") else
+                       f"<b>Lowest on held-out TotalCapture so far:</b> the measured mix trained with a random 10° twist on the limb sensors, {f2(mval(seeds('s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc'))}° at 4.8 M (two seeds) and {f2(mval(seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc'))}° at 10.7 M"
+                       + ("" if not (done("s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k") and done("s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k")) else
+                          f"; with RoMo added, {f2(val('s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k', 'tc'))}° and {f2(val('s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k', 'tc'))}° (one seed each, inside the 0.18° seed gap of the runs without it)")
+                       + ". "
+                       + ("" if len(seeds("jt_d384x6_noTC_AXdirBE_tok_90k")) < 2 else
+                          f"On DIP-IMU test under joint training the measured mix shows no established gain at 10.7 M: two seeds read {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_AXdirBE_tok_90k'))}°, against {f2(val('jt_d384x6_noTC_ANBE_tok_90k'))}° for the mix before."))
+                    + "</li>"))
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
@@ -681,15 +689,20 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               + "</p>")
         J1, J2, J0 = "jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k", "jt_d384x6_noTC_AXdirBE_tok_90k", "jt_d384x6_noTC_ANBE_tok_90k"
         if done(J1) and done(J2) and done(J0):
-            jb = "jt_d512x8_noTC_ANBER_tok_90k"
-            A(f"<p><b>Best on DIP-IMU test under joint training so far:</b> the two 10.7 M models on the measured mix, {quad(seeds(J1))} with the twist and {quad(seeds(J2))} without "
-              f"(TotalCapture afterwards {f2(mval(seeds(J1), 'tc'))}° and {f2(mval(seeds(J2), 'tc'))}°), against {quad(J0)} for the 10.7 M mix before the Xsens data (TotalCapture {f2(val(J0, 'tc'))}°)"
-              + ("" if not done(jb) else f" and {quad(jb)} for the best earlier model (25 M, the old mix with RoMo; TotalCapture {f2(val(jb, 'tc'))}°)")
-              + f". Both land {f2(val(J0) - mval(seeds(J2)))}–{f2(val(J0) - mval(seeds(J1)))}° below the 10.7 M mix before the Xsens data, and the gain is in SIP and on TotalCapture: angular, position and mesh error are level with the 25 M model. "
-              + ("Two models agree, but each is one seed and joint training has differed by up to 0.4° between seeds, so the second seeds (training) decide how much of it holds; the 0.1° between twist and no twist is inside that spread." if len(seeds(J1)) < 2 or len(seeds(J2)) < 2 else "Two seeds each.")
+            jb = "jt_d512x8_noTC_ANBER_tok_90k"; z1, z2 = seeds(J1), seeds(J2); jeach = lambda z, sc="dip": " and ".join(f2(val(r, sc)) for r in z)
+            nsd2 = lambda z: f" (two seeds: {jeach(z)}°)" if len(z) > 1 else " (one seed)"
+            A(f"<p><b>DIP-IMU test under joint training, 10.7 M models:</b> the measured mix reaches {quad(z2)}{nsd2(z2)} and with the twist {quad(z1)}{nsd2(z1)}; "
+              f"the 10.7 M mix before the Xsens data {quad(J0)} (one seed)"
+              + ("" if not done(jb) else f", and the best earlier model (25 M, the old mix with RoMo) {quad(jb)}")
+              + ". "
+              + ("Each is one seed, and joint training has differed by up to 0.4° between seeds, so the second seeds (training) decide how much of the 0.25–0.37° gain holds. " if len(z2) < 2 else
+                 f"The first seed of the measured mix read {f2(val(z2[0]))}° and was reported as the best joint result; the second came in at {f2(val(z2[1]))}°. In the mean the measured mix is {f2(val(J0) - mval(z2))}° under the mix before the Xsens data on DIP-IMU test, "
+                 "with equal position and mesh error: under this protocol the measured data shows no established gain on DIP-IMU at 10.7 M. "
+                 f"What repeats is TotalCapture after joint training: {jeach(z2, 'tc')}° in the two seeds against {f2(val(J0, 'tc'))}°. "
+                 + ("The twist model's score is one seed and has to be read the same way until its second seed finishes. " if len(z1) < 2 else ""))
               + ("" if not done("jt_d512x8_noTC_AXdirBER_tok_90k") else
-                 f" The 25 M model on the measured mix with RoMo reaches {quad('jt_d512x8_noTC_AXdirBER_tok_90k')} (TotalCapture {f2(val('jt_d512x8_noTC_AXdirBER_tok_90k', 'tc'))}°): level with the 10.7 M models, and on DIP-IMU test level with the 25 M old mix + RoMo. "
-                 "So the step from 10.7 M to 25 M with RoMo adds nothing to the measured mix under this protocol (one seed each), and at 25 M with RoMo the measured set shows only on TotalCapture.")
+                 f"The 25 M model on the measured mix with RoMo reaches {quad('jt_d512x8_noTC_AXdirBER_tok_90k')} (TotalCapture {f2(val('jt_d512x8_noTC_AXdirBER_tok_90k', 'tc'))}°), level with the 25 M old mix + RoMo on DIP-IMU test. "
+                 "So DIP-IMU test under joint training sits in a band of about half a degree (11.8–12.3°) for all 10.7 M and 25 M recipes here, and two seeds of one recipe span most of that band; the measured set's gain is on TotalCapture.")
               + "</p>")
         XO, jx = "s6_d256x6_Xdir_tok_90k", "jt_d256x6_Xdir_tok_90k"
         if done(XO) and done("ft_d256x6_Xdir_tok_90k"):

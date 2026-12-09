@@ -5031,3 +5031,40 @@ RoMo's 958 h add nothing at 4.8 M, as on the old mix. Joint run at step 1,500: 1
 
 Mid-schedule: 25 M measured mix + RoMo + twist 10.68 at 85k; 10.7 M the same 10.81 at 85k; second seed of the 10.7 M measured mix,
 joint, 12.26 at step 4,500 of 7,500 (first seed finished at 11.88). No card idle.
+
+### Update 22:33 ET, 8 Dec — second joint seed of the 10.7 M measured mix: 12.24 (first: 11.88) — the "best joint result" was a lucky seed; 10.7 M + RoMo + twist: 10.81
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+**10.7 M measured mix, joint training, second seed** (`jt_d384x6_noTC_AXdirBE_tok_90k_s2`): DIP-IMU test 12.24 / 6.11 / 4.08 / 4.85,
+TotalCapture afterwards 11.52 / 11.06 / 4.91 / 5.54.
+
+| 10.7 M, joint training | DIP-IMU test | TotalCapture after |
+|---|---|---|
+| measured mix, seed 1 | 11.88 / 6.03 / 3.99 / 4.79 | 11.42 |
+| measured mix, seed 2 (new) | 12.24 / 6.11 / 4.08 / 4.85 | 11.52 |
+| measured mix, mean | 12.06 / 6.07 / 4.03 / 4.82 | 11.47 |
+| measured mix + twist (1 seed) | 11.77 / 6.10 / 3.97 / 4.77 | 11.22 |
+| old mix (1 seed) | 12.14 / 6.09 / 4.05 / 4.83 | 11.86 |
+| old mix + RoMo (1 seed) | 12.19 / 6.16 / 4.02 / 4.82 | 11.74 |
+
+**Correction of the entries of 02:55, 03:40 and 08:33.** I reported 11.88 and 11.77 as the best joint results and "0.25-0.37° below the old
+10.7 M mix". With the second seed the measured mix is 12.06 in the mean: 0.08° under the old mix, with the same positional and mesh
+error. Under joint training the measured data shows NO established gain on DIP-IMU test at 10.7 M; the 11.77 of the twist model is one
+seed and must be read the same way (its second pretraining seed is at 70k). What does repeat: TotalCapture after joint training,
+11.42 / 11.52 against 11.86. At 4.8 M the order old mix 12.49 → measured mix 12.33 → + twist 12.15 rests on two seeds a side.
+DIP-IMU test under joint training sits in a half-degree band (11.8-12.3°) for all 10.7 M and 25 M recipes, and two seeds of one recipe
+span most of it.
+
+**Is the 0.36° between the two seeds made in pretraining or in the joint phase?** Started on card 4 (slot of the finished seed-2 chain):
+the joint phase again from each of the two pretrained checkpoints with joint seed 2 (`jt_d384x6_noTC_AXdirBE_tok_90k_j2`,
+`..._s2_j2`; the first runs used the default joint seed 1 for both). If the reruns reproduce 11.88 / 12.24 the gap comes from
+pretraining; if they swap or meet, it is joint-phase noise and joint results need several joint seeds per checkpoint.
+
+**10.7 M measured mix + RoMo + twist** (`s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k`, 1,908 h): TotalCapture 10.81 / 10.07 / 4.65 / 5.27
+(lowest final so far; without RoMo 10.84 / 10.26 / 4.73 / 5.34, one seed each), DIP-IMU not adapted 21.42 / 11.34 / 4.83 / 5.65;
+fine-tuned 12.22 / 6.49 / 4.16 / 4.96 (without RoMo 12.20 / 6.45 / 4.17 / 4.98). RoMo: 0.03° and 0.08 cm on TotalCapture, nothing after the
+fine-tune. Data × size for the twist recipe so far (TotalCapture): 4.8 M 11.14 → 10.97 with RoMo; 10.7 M 10.84 → 10.81; 25 M running
+(with RoMo 10.68 at 85k).
+
+Page: headline and the joint-training paragraph rewritten for the second seed.
