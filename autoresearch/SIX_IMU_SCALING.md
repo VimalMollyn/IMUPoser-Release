@@ -4973,3 +4973,24 @@ error of the four (one seed). No reason to change the 10° default; a 15° run a
 Card 5 (slot of the finished 15° chain): `d256x6_noTC_AXdirBE_tok_causal_90k` — the online 4.8 M measured mix WITHOUT the twist, so that
 the two online runs started at 08:33 can be read as measured data and twist separately (old online 4.8 M: 13.22 without, 12.76 with
 mounting rotations).
+
+### Update 21:02 ET, 8 Dec — 10.7 M measured mix, second seed: TotalCapture 11.50, fine-tuned 12.29
+
+`s6_d384x6_noTC_AXdirBE_tok_90k_s2`: TotalCapture 11.50 / 11.07 / 4.90 / 5.53, DIP-IMU not adapted 22.88 / 8.76 / 5.43 / 6.15;
+`ft_..._s2`: DIP-IMU test 12.29 / 6.23 / 4.14 / 4.92 (SIP ° / angular ° / positional cm / mesh cm). First seed: 11.32 / 11.05 / 4.87 /
+5.49 and 12.23 / 6.17 / 4.17 / 4.96.
+
+| 10.7 M, measured mix | seed 1 | seed 2 | mean | old mix (1 seed) |
+|---|---|---|---|---|
+| TotalCapture, not adapted | 11.32 | 11.50 | 11.41 | 11.79 |
+| DIP-IMU test, fine-tuned | 12.23 | 12.29 | 12.26 | 12.60 |
+
+- The two seeds are 0.18° apart on TotalCapture: the largest pretraining seed difference in the study so far (the rule was 0.04-0.16°).
+  Read single-seed TotalCapture differences under 0.2° as nothing.
+- Revisions that follow from the mean: (1) the step from 4.8 M to 10.7 M on the measured mix is 0.12° (11.53 → 11.41), the same as on the
+  synthetic mix (0.12°), not the 0.21° the first seed showed; (2) measured in place of synthetic Nymeria is worth 0.38° at 10.7 M, the same
+  as at 4.8 M (0.38°), not 0.47°; (3) the 25 M measured mix + RoMo (11.28) is 0.13° under the 10.7 M mean, not 0.04° — still inside one
+  seed difference, so "flat from 10.7 M" stands, less sharply.
+- After the fine-tune both seeds are 0.3-0.37° under the old 10.7 M mix (12.60): that gain repeats.
+- Joint run of the second seed has started; no card idle. Mid-schedule: 10.7 M measured mix + RoMo + twist 10.81 at 85k; 25 M measured
+  mix + RoMo + twist 10.71 at 80k; 4.8 M measured mix + RoMo + twist 10.97 at 85k.
