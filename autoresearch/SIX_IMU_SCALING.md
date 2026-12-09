@@ -5325,8 +5325,8 @@ DIP-IMU test after the standard fine-tune, two pretraining seeds in every cell o
   online models are training.
 - Size within the new recipe: 0.29° (TotalCapture), 0.28° (fine-tune), 0.15° (joint), 0.42° (TotalCapture after joint) from 4.8 M to
   10.7 M, one seed each: suggestive, not established. The old mix gained nothing from the same step. The 25 M online model is at 10k.
-- Offline against online with the same recipe at 10.7 M: joint 11.77 / 12.24-range against 13.03, TotalCapture 10.90 against 11.96:
-  the future context is still worth about 1.1°.
+- Offline against online with the same recipe at 10.7 M: joint 11.77 (one seed; its second is running) against 13.03, TotalCapture
+  before adaptation 10.90 (two seeds) against 11.96: the future context is still worth about 1.1-1.3°.
 
 Card 2 (slot of the finished chain): `d384x6_noTC_AXdirBER_tok_mounttw10_90k_s2`, second pretraining seed of the 10.7 M point of the
 1,908 h + twist size table (the 25 M point's second seed is already running; the 4.8 M point's follows at the next free slot).
