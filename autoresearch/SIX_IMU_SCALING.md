@@ -5068,3 +5068,19 @@ fine-tune. Data × size for the twist recipe so far (TotalCapture): 4.8 M 11.14 
 (with RoMo 10.68 at 85k).
 
 Page: headline and the joint-training paragraph rewritten for the second seed.
+
+### Update 23:02 ET, 8 Dec — 4.8 M measured mix + RoMo + twist, joint: 12.10; 25 M AMASS + measured Nymeria, fine-tuned: 12.28
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+- `jt_d256x6_noTC_AXdirBER_tok_mounttw10_90k` (1,908 h): DIP-IMU test 12.10 / 6.30 / 4.05 / 4.87, TotalCapture afterwards 11.60 / 10.99 /
+  4.94 / 5.58. Without RoMo (2 seeds): 12.15 / 6.25 / 4.10 / 4.90 (12.13, 12.17), TotalCapture 11.46. One seed against two and 0.05°
+  apart: no difference. RoMo at 4.8 M with the twist is now complete: TotalCapture 10.97 against 11.14, fine-tune 12.36 = 12.36, joint
+  12.10 against 12.15, TotalCapture after joint 11.60 against 11.46. Nothing beyond the seed spread on any of the four.
+- `ft_d512x8_noTC_AXdir_tok_90k` (25 M, 312 h): DIP-IMU test 12.28 / 6.19 / 4.16 / 4.98; 10.7 M (2 seeds) 12.18 / 6.25 / 4.19 / 5.00
+  (12.10, 12.26); 25 M AMASS alone 12.35 / 6.08 / 4.17 / 4.97. Level with both: on the two-set data 25 M buys nothing after the
+  fine-tune either.
+- Joint-seed rerun from the 10.7 M measured-mix seed-1 checkpoint (`..._j2`) reads 11.86 at step 1,500 of 7,500 (the first run ended at
+  11.88): early sign that the 11.88 / 12.24 gap is made in pretraining, not in the joint phase.
+- Card 1 (slot of the finished chain): two more joint-seed reruns, of the 10.7 M twist model (`jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k_j2`,
+  `_j3`), whose 11.77 is the remaining one-seed number in the headline.
