@@ -5288,3 +5288,21 @@ TotalCapture, not adapted, two pretraining seeds in every cell:
 - Fine-tune of seed 2 at step 750: 12.26 (seed 1 final 12.20). Its joint run follows and gives the second pretraining seed for the 11.77.
 - No card idle; ten chains. Mid-run: online 10.7 M joint 13.01 at step 4,500; third twist seed 11.75 on TotalCapture at 15k; 25 M online
   13.60 at 10k.
+
+### Update 05:02 ET, 9 Dec — 10.7 M measured mix + twist, second seed, fine-tuned: 12.23 (first 12.20)
+
+`ft_d384x6_noTC_AXdirBE_tok_mounttw10_90k_s2`: 12.23 / 6.37 / 4.15 / 4.93 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm);
+seed 1: 12.20 / 6.45 / 4.17 / 4.98. The two pretraining seeds agree to 0.03° here.
+
+DIP-IMU test after the standard fine-tune, two pretraining seeds in every cell of the measured mix:
+
+| measured mix (950 h) | 4.8 M | 10.7 M |
+|---|---|---|
+| no twist | 12.60 / 6.32 / 4.34 / 5.13 | 12.26 / 6.20 / 4.16 / 4.94 |
+| 10° twist | 12.36 / 6.53 / 4.24 / 5.06 | 12.21 / 6.41 / 4.16 / 4.95 |
+
+- Size: 0.34° / 0.18 cm without the twist and 0.15° / 0.08 cm with it, two seeds a side: after the fine-tune the step from 4.8 M to 10.7 M
+  is real on this data. (The old 10.7 M mix is 12.60, one seed; its second seed is at 5k.)
+- Twist after the fine-tune: 0.24° at 4.8 M, 0.05° at 10.7 M, and 0.2° more angular error at both sizes. At 10.7 M the twist buys nothing
+  on DIP-IMU test after the fine-tune; its value stays on TotalCapture (0.51°).
+- Joint run of seed 2 has started (seed 1: 11.77). Mid-run: online 10.7 M joint 12.95 at step 6,000 of 7,500. No card idle.
