@@ -5306,3 +5306,27 @@ DIP-IMU test after the standard fine-tune, two pretraining seeds in every cell o
 - Twist after the fine-tune: 0.24° at 4.8 M, 0.05° at 10.7 M, and 0.2° more angular error at both sizes. At 10.7 M the twist buys nothing
   on DIP-IMU test after the fine-tune; its value stays on TotalCapture (0.51°).
 - Joint run of seed 2 has started (seed 1: 11.77). Mid-run: online 10.7 M joint 12.95 at step 6,000 of 7,500. No card idle.
+
+### Update 05:32 ET, 9 Dec — online 10.7 M measured mix + twist, joint: 13.03; online table complete for 4.8 M and 10.7 M
+
+`jt_d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k`: DIP-IMU test 13.03 / 6.43 / 4.38 / 5.22, TotalCapture afterwards 12.12 / 11.14 / 5.26 /
+5.96 (SIP ° / angular ° / positional cm / mesh cm; jitter 21.2).
+
+| online (past only) | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| old mix, 4.8 M (2 seeds) | 13.22 | 13.88 / 6.74 / 4.83 / 5.70 | 13.69 / 6.56 / 4.67 / 5.54 | 12.98 |
+| old mix, 10.7 M (1 seed) | 13.19 | 14.00 / 6.82 / 4.94 / 5.82 | 13.53 / 6.55 / 4.70 / 5.59 | 12.92 |
+| measured mix + twist, 4.8 M (1 seed) | 12.25 | 13.52 / 6.85 / 4.66 / 5.55 | 13.18 / 6.57 / 4.48 / 5.35 | 12.54 |
+| measured mix + twist, 10.7 M (1 seed) | 11.96 | 13.24 / 6.68 / 4.58 / 5.42 | 13.03 / 6.43 / 4.38 / 5.22 | 12.12 |
+
+- Against the old online mix at the same size the new recipe is ahead in every column at both sizes: 0.97° / 1.23° on TotalCapture,
+  0.36° / 0.76° after the fine-tune, 0.51° / 0.50° under joint training, 0.44° / 0.80° on TotalCapture after joint training
+  (4.8 M / 10.7 M). The DIP-IMU differences of 0.4-0.8° are beyond the ±0.2-0.4° of a single pretraining seed; second seeds of both new
+  online models are training.
+- Size within the new recipe: 0.29° (TotalCapture), 0.28° (fine-tune), 0.15° (joint), 0.42° (TotalCapture after joint) from 4.8 M to
+  10.7 M, one seed each: suggestive, not established. The old mix gained nothing from the same step. The 25 M online model is at 10k.
+- Offline against online with the same recipe at 10.7 M: joint 11.77 / 12.24-range against 13.03, TotalCapture 10.90 against 11.96:
+  the future context is still worth about 1.1°.
+
+Card 2 (slot of the finished chain): `d384x6_noTC_AXdirBER_tok_mounttw10_90k_s2`, second pretraining seed of the 10.7 M point of the
+1,908 h + twist size table (the 25 M point's second seed is already running; the 4.8 M point's follows at the next free slot).
