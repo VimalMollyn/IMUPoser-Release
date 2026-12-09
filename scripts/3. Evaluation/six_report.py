@@ -591,6 +591,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("25 M: four-set mix, Nymeria measured, + RoMo", seeds(XS("dirBER", "d512x8")), "Mix, Nymeria measured, + RoMo"),
                  ("25 M: the same with a 10° twist", seeds(TWX("d512x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
                  ("25 M: four-set mix, Nymeria measured, 10° twist, no RoMo (950 h)", seeds(TWX("d512x8")), "Mix, measured + 10° twist, no RoMo"),
+                 "57 M",
+                 ("57 M: four-set mix, Nymeria measured, + RoMo, 10° twist (started 9 December)", seeds(TWX("d768x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
                  "4.8 M · with the public Xsens sets, and without AMASS",
                  ("AMASS + Nymeria measured + public Xsens sets (44 h)", seeds(XS("dirP")), "AMASS + Nymeria measured + public sets"),
                  ("the same with whole subjects of the public sets held out", seeds(XS("dirPh")), "The same, public subjects held out"),
@@ -807,7 +809,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     # the same mix with Nymeria's measured Xsens set (950 h), without and with the 10° twist; the 25 M runs of it also contain RoMo
     used = {}                                                    # which 25 M run each line shows: "" = the same 950 h recipe, "R" = with RoMo
     def xpoint(tag, m, tw):
-        cands = [""] if tag != "d512x8" else (["", "R"] if tw else ["R"])
+        cands = {"d512x8": ["", "R"] if tw else ["R"], "d768x8": ["R"] if tw else []}.get(tag, [""])      # 57 M exists only with RoMo and the twist
         for sfx in cands:
             r = f"s6_{tag}_noTC_AXdirBE{sfx}_tok{'_mounttw10' if tw else ''}_90k"; l = last(r)
             nm = "Mix with measured Nymeria" + (" + RoMo (1,908 h)" if sfx else " (950 h)") + (", 10° twist" if tw else "")

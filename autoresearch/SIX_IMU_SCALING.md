@@ -5227,3 +5227,33 @@ Flat in every column: on 312 h, model size buys nothing from 4.8 M to 25 M.
 card 3 `d512x8_noTC_AXdirBER_tok_mounttw10_90k_s2` (25 M measured mix + RoMo + twist: TotalCapture 10.68, fine-tuned 11.94, joint run at
 11.67 at step 6,000, all one seed); card 5 `d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k_s2` (10.7 M online; its first seed is at 85k
 with 11.96 on TotalCapture against 12.25 for the 4.8 M online model).
+
+### Update 03:34 ET, 9 Dec — 25 M measured mix + RoMo + twist, joint: 11.65 (one seed); the recipe's size curve is monotone under all three protocols; 10.7 M online 11.96; 57 M started
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+**Measured mix + RoMo + 10° twist (1,908 h) against size — one pretraining seed per size**
+
+| size | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 4.8 M | 10.97 / 10.15 / 4.82 / 5.45 | 12.36 / 6.62 / 4.27 / 5.12 | 12.10 / 6.30 / 4.05 / 4.87 | 11.60 |
+| 10.7 M | 10.81 / 10.07 / 4.65 / 5.27 | 12.22 / 6.49 / 4.16 / 4.96 | 11.96 / 6.14 / 3.91 / 4.70 | 11.26 |
+| 25 M (joint is new) | 10.68 / 10.13 / 4.62 / 5.24 | 11.94 / 6.44 / 4.10 / 4.90 | 11.65 / 6.10 / 3.90 / 4.67 | 11.00 |
+
+- `jt_d512x8_noTC_AXdirBER_tok_mounttw10_90k`: 11.65 / 6.10 / 3.90 / 4.67 on DIP-IMU test, 11.00 / 10.83 / 4.70 / 5.33 on TotalCapture
+  afterwards: the lowest joint-training numbers of the study on every measure, and the 25 M model is also the smoothest (jitter 8.8).
+- How to read it: every cell is ONE pretraining seed and a single step is inside the seed spread (±0.2-0.4° after adaptation, 0.18° before).
+  What carries weight is the pattern: the same order 4.8 M > 10.7 M > 25 M in all four columns and in positional / mesh error, 0.3-0.6°
+  SIP over five times the parameters. On 312 h the same three sizes were flat in every column (03:02 entry). So with 1,908 h and the twist
+  the larger model is used; with 312 h it is not. That is the "data × size" claim in its cleanest form so far; the second seed of the
+  25 M model (running) is what it still needs.
+- The twist model's third joint seed (`..._j3`): 11.84 (11.77, 11.80, 11.84 from one checkpoint): joint-seed noise confirmed a third time.
+
+**Online 10.7 M, measured mix + twist** (`s6_d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k`): TotalCapture 11.96 / 10.51 / 5.24 / 5.91
+(jitter 22.5). Online 4.8 M of the same recipe 12.25 / 10.68 / 5.41 / 6.07; old online 10.7 M mix 13.19 / 11.57 / 5.65 / 6.32. First online
+model under 12°; the step from 4.8 M is 0.29° and 0.17 cm (one seed each; the old online mix gained 0.03° from the same step).
+
+**Started.** Card 4: `d768x8_noTC_AXdirBER_tok_mounttw10_90k` — the 57 M point of the table above (56.8 M parameters, batch in four parts,
+7.5 GB on the card beside a 10.7 M run; about 40 h). Card 1: `d384x6_noTC_ANBE_tok_90k_s2` — a second pretraining seed of the OLD 10.7 M
+mix, because the measured-against-synthetic comparison at 10.7 M (fine-tune 12.26 against 12.60, joint 12.06 against 12.14) rests on a
+one-seed baseline.
