@@ -5257,3 +5257,12 @@ model under 12°; the step from 4.8 M is 0.29° and 0.17 cm (one seed each; the 
 7.5 GB on the card beside a 10.7 M run; about 40 h). Card 1: `d384x6_noTC_ANBE_tok_90k_s2` — a second pretraining seed of the OLD 10.7 M
 mix, because the measured-against-synthetic comparison at 10.7 M (fine-tune 12.26 against 12.60, joint 12.06 against 12.14) rests on a
 one-seed baseline.
+
+### Update 04:03 ET, 9 Dec — online 10.7 M measured mix + twist, fine-tuned: 13.24
+
+`ft_d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k`: 13.24 / 6.71 / 4.56 / 5.44 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+Same recipe at 4.8 M: 13.52 / 6.85 / 4.66 / 5.55. Old online mix: 14.00 / 6.81 / 4.93 / 5.80 at 10.7 M, 13.88 / 6.74 / 4.83 / 5.70 at
+4.8 M (2 seeds). So online, after the fine-tune: 0.76° and 0.37 cm under the old 10.7 M online mix, and 0.28° / 0.10 cm under the 4.8 M
+model of the same recipe. One pretraining seed (±0.2-0.3°); the old online mix did not improve from 4.8 M to 10.7 M at all (13.88 → 14.00),
+so the size step appearing with the new recipe matches the offline pattern. Joint run at step 1,500: 13.07 (4.8 M final 13.18).
+All ten chains running, including the four started in the last hour (57 M at step 0, 7.9 GB on its card). No card idle.
