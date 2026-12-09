@@ -5104,3 +5104,33 @@ SIP ° / angular ° / positional cm / mesh cm; jitter on TotalCapture in bracket
   model is at 70k (11.95). Joint run of this model has started.
 - Joint-seed reruns, mid-run: from the measured-mix seed-1 checkpoint 12.00 at step 4,500 (original final 11.88); twist model 11.76 at
   step 1,500 (original final 11.77). No card idle.
+
+### Update 00:03 ET, 9 Dec — 25 M measured mix + RoMo + twist: TotalCapture 10.68; the joint-seed rerun answers where the seed gap comes from (pretraining)
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+**25 M measured mix + RoMo + 10° twist** (`s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k`, 1,908 h): TotalCapture 10.68 / 10.13 / 4.62 / 5.24,
+DIP-IMU not adapted 21.43 / 11.41 / 4.77 / 5.59. Lowest TotalCapture final of the study (all four measures).
+
+| measured mix + RoMo + twist, TotalCapture not adapted | 4.8 M | 10.7 M | 25 M |
+|---|---|---|---|
+| SIP / angular / positional / mesh | 10.97 / 10.15 / 4.82 / 5.45 | 10.81 / 10.07 / 4.65 / 5.27 | 10.68 / 10.13 / 4.62 / 5.24 |
+
+One seed each. Each size step (0.16°, 0.13°) is inside the 0.18° seed gap, the line is monotone, and 5 times the parameters are worth
+0.29° and 0.2 cm in total: the same slow size curve as every mix before. The twist is worth 0.60° at 25 M (11.28 without), 0.57° at
+10.7 M, 0.39° at 4.8 M. Fine-tune running (11.86 on DIP-IMU test at step 750 of 1,500 — mid-run, one seed).
+
+**10.7 M measured mix + RoMo + twist, joint** (`jt_d384x6_noTC_AXdirBER_tok_mounttw10_90k`): DIP-IMU test 11.96 / 6.14 / 3.91 / 4.70,
+TotalCapture afterwards 11.26 / 10.84 / 4.75 / 5.35. Without RoMo (one seed) 11.77 / 6.10 / 3.97 / 4.77 and 11.22. Inside the band; lowest
+positional and mesh error on DIP-IMU test so far, by 0.04 and 0.03 cm (nothing).
+
+**Where the 0.36° between the two joint results came from.** `jt_d384x6_noTC_AXdirBE_tok_90k_j2` = the joint phase repeated from the
+seed-1 pretrained checkpoint with joint seed 2: 11.92 / 6.04 / 4.01 / 4.81, TotalCapture 11.45. The original (joint seed 1) was
+11.88 / 6.03 / 3.99 / 4.79 and 11.42. The joint phase's own seed moves the result by 0.04°; the checkpoint from pretraining seed 2 gave 12.24.
+So the seed spread of joint-training results is made in PRETRAINING (as for the fine-tune, where the fine-tune seed alone was 0.04°).
+Consequence: a joint or fine-tune number is as reliable as the number of pretraining seeds behind it; repeating the cheap adaptation
+phase does not help. The rerun from the seed-2 checkpoint is running as the cross-check (expected ≈ 12.24).
+
+**Started on card 2** (slot of the finished chain): `d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k`, the online model at 25 M (measured mix +
+twist, same recipe as the 4.8 M and 10.7 M online runs; the 10.7 M one reads 11.93 on TotalCapture at 75k against 12.25 final at 4.8 M,
+so size seems to matter more online than offline).
