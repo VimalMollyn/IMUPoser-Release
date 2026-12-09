@@ -701,7 +701,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  f"The first seed of the measured mix read {f2(val(z2[0]))}° and was reported as the best joint result; the second came in at {f2(val(z2[1]))}°. In the mean the measured mix is {f2(val(J0) - mval(z2))}° under the mix before the Xsens data on DIP-IMU test, "
                  "with equal position and mesh error: under this protocol the measured data shows no established gain on DIP-IMU at 10.7 M. "
                  f"What repeats is TotalCapture after joint training: {jeach(z2, 'tc')}° in the two seeds against {f2(val(J0, 'tc'))}°. "
-                 + ("The twist model's score is one seed and has to be read the same way until its second seed finishes. " if len(z1) < 2 else ""))
+                 + ("The twist model's score is one seed and has to be read the same way until its second seed finishes. " if len(z1) < 2 else
+                    f"With the twist the pretraining seeds read {jeach(z1)}°: their mean is {f2(mval(z2) - mval(z1))}° under the measured mix without the twist and {f2(val(J0) - mval(z1))}° under the mix before the Xsens data "
+                    f"(one seed on that side; its second is training), and {f2(mval(z2, 'tc') - mval(z1, 'tc'))}° and {f2(val(J0, 'tc') - mval(z1, 'tc'))}° on TotalCapture afterwards. "))
               + ("" if not done("jt_d512x8_noTC_AXdirBER_tok_90k") else
                  f"The 25 M model on the measured mix with RoMo reaches {quad('jt_d512x8_noTC_AXdirBER_tok_90k')} (TotalCapture {f2(val('jt_d512x8_noTC_AXdirBER_tok_90k', 'tc'))}°), level with the 25 M old mix + RoMo on DIP-IMU test. "
                  "So DIP-IMU test under joint training sits in a band of about half a degree (11.8–12.3°) for all 10.7 M and 25 M recipes here, and two seeds of one recipe span most of that band; the measured set's gain is on TotalCapture.")

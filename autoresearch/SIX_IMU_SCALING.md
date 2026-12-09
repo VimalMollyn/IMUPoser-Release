@@ -5330,3 +5330,24 @@ DIP-IMU test after the standard fine-tune, two pretraining seeds in every cell o
 
 Card 2 (slot of the finished chain): `d384x6_noTC_AXdirBER_tok_mounttw10_90k_s2`, second pretraining seed of the 10.7 M point of the
 1,908 h + twist size table (the 25 M point's second seed is already running; the 4.8 M point's follows at the next free slot).
+
+### Update 07:02 ET, 9 Dec — 10.7 M measured mix + twist, second pretraining seed, joint: 11.89 (first 11.77)
+
+`jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k_s2`: DIP-IMU test 11.89 / 6.08 / 3.98 / 4.78, TotalCapture afterwards 11.18 / 10.84 / 4.80 / 5.42
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1: 11.77 / 6.10 / 3.97 / 4.77 and 11.22. The two pretraining seeds are 0.12° apart.
+
+Joint training, two pretraining seeds in every cell of the measured mix (DIP-IMU test; TotalCapture SIP afterwards in brackets):
+
+| measured mix (950 h) | 4.8 M | 10.7 M | size step |
+|---|---|---|---|
+| no twist | 12.33 / 6.14 / 4.06 / 4.85 (11.65) | 12.06 / 6.07 / 4.03 / 4.82 (11.47) | 0.27° |
+| 10° twist | 12.15 / 6.25 / 4.09 / 4.89 (11.46) | 11.83 / 6.09 / 3.98 / 4.77 (11.20) | 0.32° |
+| twist is worth | 0.18° (0.19°) | 0.23° (0.27°) | |
+
+- The 10.7 M twist model is the best two-seed joint result: 11.83 on DIP-IMU test, 11.20 on TotalCapture afterwards. Against the old
+  10.7 M mix (12.14 / 11.86, ONE seed; its second is at 10k) that is 0.31° and 0.66°.
+- With two seeds a side: size 4.8 M → 10.7 M is worth about 0.3° under joint training with or without the twist, and the twist about 0.2°
+  at both sizes on DIP-IMU test and on TotalCapture afterwards. Each difference is a difference of two-seed means with seed gaps of
+  0.03-0.36°, so 0.2-0.3° effects are indicated, not proven; the direction is the same in all four comparisons.
+- Card 1 (slot of the finished chain): `d256x6_noTC_AXdirBER_tok_mounttw10_90k_s2`, second pretraining seed of the 4.8 M point of the
+  1,908 h + twist size table. All three sizes of that table now have a second seed running.
