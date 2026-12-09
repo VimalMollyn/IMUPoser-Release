@@ -5169,3 +5169,29 @@ SIP ° / angular ° / positional cm / mesh cm.
   online twist model, because the adapted numbers above are only as good as their pretraining seeds.
 - Mid-run: 25 M measured mix + RoMo + twist joint 11.82 on DIP-IMU test at step 1,500; twist joint rerun 11.83 at step 6,000 (original
   11.77); cross-check from the seed-2 checkpoint 12.34 at step 4,500 (original 12.24).
+
+### Update 01:32 ET, 9 Dec — joint-seed experiment complete: the joint seed is worth 0.03-0.05°, the pretraining seed 0.36°
+
+DIP-IMU test after joint training, SIP ° (angular ° / positional cm / mesh cm of all six runs within 0.02 of their partner):
+
+| pretrained checkpoint (10.7 M) | joint seed 1 | joint seed 2 |
+|---|---|---|
+| measured mix, pretraining seed 1 | 11.88 | 11.92 |
+| measured mix, pretraining seed 2 | 12.24 | 12.29 |
+| measured mix + twist, pretraining seed 1 | 11.77 | 11.80 |
+
+TotalCapture after joint training: 11.42 / 11.45, 11.52 / 11.55, 11.22 / 11.20. The adaptation phase is deterministic to 0.05° given the
+checkpoint; what differs between "seeds" of a joint (or fine-tuned) score is which pretrained model it started from. Rules from now on:
+(1) never repeat only the adaptation phase to estimate noise; (2) a DIP-IMU number after adaptation from one pretraining seed carries
+±0.2-0.4°; (3) for a headline number, spend the compute on pretraining seeds. (The third rerun `..._j3` had already started and is
+redundant; it finishes in about two hours.)
+
+Accordingly, card 4 (slot of the finished rerun chain): `d384x6_noTC_AXdirBE_tok_mounttw10_90k_s3`, a THIRD pretraining seed of the 10.7 M
+measured mix + twist (seed 2 is at 80k: 11.02 on TotalCapture against 10.84 final for seed 1).
+
+**Online 4.8 M measured mix without the twist, fine-tuned** (`ft_d256x6_noTC_AXdirBE_tok_causal_90k`): 13.60 / 6.73 / 4.74 / 5.65 on
+DIP-IMU test; with the twist 13.52 / 6.85 / 4.66 / 5.55; old online mix (2 seeds) 13.88 / 6.74 / 4.83 / 5.70. So after the fine-tune the
+measured data is worth 0.28° to the online model and the twist 0.08° (one pretraining seed each on the new side).
+
+Mid-run: 25 M measured mix + RoMo + twist joint 11.75 on DIP-IMU test, 11.18 on TotalCapture at step 3,000 of 7,500 (one seed).
+Page: the generator now reads third seeds (`_s3`); one stale superlative removed.

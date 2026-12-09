@@ -48,7 +48,7 @@ def last(run):
 
 
 def done(run): return fin(run) is not None
-def seeds(run): return [r for r in (run, run + "_s2") if done(r)] or [run]      # finished seeds of a run (second seed: <name>_s2)
+def seeds(run): return [r for r in (run, run + "_s2", run + "_s3") if done(r)] or [run]      # finished seeds of a run (<name>, <name>_s2, <name>_s3)
 
 
 # ------------------------------------------------------------------ svg
@@ -296,7 +296,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     + ("" if not D.get("xsens_public_eval") else (lambda q: f", and {f2(q['A+Nym_syn_skel|nymeria|xsens_andy']['sip'] - q['A+Nym_meas_skel|nymeria|xsens_andy']['sip'])}° and {f2(q['A+Nym_syn_skel|nymeria|xsens_virginia']['sip'] - q['A+Nym_meas_skel|nymeria|xsens_virginia']['sip'])}° on two sets of other people's Xsens recordings that no model trained on")(D["xsens_public_eval"]))
                     + ". "
                     + ("" if not done("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k") else
-                       f"<b>Lowest on held-out TotalCapture so far:</b> the measured mix trained with a random 10° twist on the limb sensors, {f2(mval(seeds('s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc'))}° at 4.8 M (two seeds) and {f2(mval(seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc'))}° at 10.7 M"
+                       f"<b>Lowest on held-out TotalCapture so far:</b> the measured mix trained with a random 10° twist on the limb sensors, {f2(mval(seeds('s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc'))}° at 4.8 M (two seeds) and {f2(mval(seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc'))}° at 10.7 M ({('one seed', 'two seeds', 'three seeds')[len(seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k')) - 1]})"
                        + ("" if not (done("s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k") and done("s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k")) else
                           f"; with RoMo added, {f2(val('s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k', 'tc'))}° and {f2(val('s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k', 'tc'))}° (one seed each, inside the 0.18° seed gap of the runs without it)")
                        + ". "
@@ -672,7 +672,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
              f"<b>After the standard fine-tune it stays ahead:</b> {quad(sub2(seeds(XS('dir')), 'ft_'))} on DIP-IMU test, against {quad(seeds('ft_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria and {quad(seeds('ft_d256x6_noTC_90k'))} for AMASS alone. "
              "Every earlier addition was level with or behind AMASS alone after the fine-tune; this is the first that is ahead of it. ")
           + ("" if not all(done(r) for r in sub2(seeds(XS("dir")), "jt_")) or len(seeds(XS("dir"))) < 2 else
-             f"<b>Under joint training it is the best 4.8 M model on DIP-IMU test:</b> {quad(sub2(seeds(XS('dir')), 'jt_'))}, against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria (two seeds a side, no overlap) "
+             f"<b>Under joint training it stays ahead:</b> {quad(sub2(seeds(XS('dir')), 'jt_'))}, against {quad(seeds('jt_d256x6_noTC_AN_tok_90k'))} with synthetic Nymeria (two seeds a side, no overlap) "
              f"and {quad(JT90)} for the 918 h four-set mix, which has three times the data. TotalCapture afterwards: {f2(mval(sub2(seeds(XS('dir')), 'jt_'), 'tc'))}° against {f2(mval(seeds('jt_d256x6_noTC_AN_tok_90k'), 'tc'))}°. "
              + ("Whether the gain comes from the measured sensors or from the suit-skeleton labels is what rows 1 to 4 will show once their adaptation runs finish. " if not fourway else ""))
           + "</p>")
@@ -690,7 +690,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         J1, J2, J0 = "jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k", "jt_d384x6_noTC_AXdirBE_tok_90k", "jt_d384x6_noTC_ANBE_tok_90k"
         if done(J1) and done(J2) and done(J0):
             jb = "jt_d512x8_noTC_ANBER_tok_90k"; z1, z2 = seeds(J1), seeds(J2); jeach = lambda z, sc="dip": " and ".join(f2(val(r, sc)) for r in z)
-            nsd2 = lambda z: f" (two seeds: {jeach(z)}°)" if len(z) > 1 else " (one seed)"
+            nsd2 = lambda z: f" ({len(z)} seeds: {jeach(z)}°)" if len(z) > 1 else " (one seed)"
             A(f"<p><b>DIP-IMU test under joint training, 10.7 M models:</b> the measured mix reaches {quad(z2)}{nsd2(z2)} and with the twist {quad(z1)}{nsd2(z1)}; "
               f"the 10.7 M mix before the Xsens data {quad(J0)} (one seed)"
               + ("" if not done(jb) else f", and the best earlier model (25 M, the old mix with RoMo) {quad(jb)}")
@@ -799,7 +799,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         r = arm(tag, mix); l = last(r)
         if done(r):
             rs = seeds(r)
-            return (m, mval(rs, "tc"), f"{name}, {m} M parameters\nTotalCapture {quad(rs, 'tc')}" + ("\nmean of 2 seeds" if len(rs) > 1 else "") + f"\nAMASS validation {f2(mval(rs, 'val', 'ang'))}°")
+            return (m, mval(rs, "tc"), f"{name}, {m} M parameters\nTotalCapture {quad(rs, 'tc')}" + (f"\nmean of {len(rs)} seeds" if len(rs) > 1 else "") + f"\nAMASS validation {f2(mval(rs, 'val', 'ang'))}°")
         if tag == "d256x6" and not mix and done("s6_d256x6_noTC"):       # the 90,000-step control is still training: show the 30,000-step run
             return (m, val("s6_d256x6_noTC", "tc"), f"{name}, {m} M parameters\n30,000-step run: {quad('s6_d256x6_noTC', 'tc')}" + (f"\n90,000-step control at step {l[0]:,}: {f2(l[4])}°" if l else ""), True)
         return None if not l or l[4] is None or l[0] < 30000 else (m, l[4], f"{name}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
@@ -816,7 +816,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     used[tw] = sfx
                 if done(r):
                     rs = seeds(r)
-                    return (m, mval(rs, "tc"), f"{nm}, {m} M parameters\nTotalCapture {quad(rs, 'tc')}" + ("\nmean of 2 seeds" if len(rs) > 1 else ""))
+                    return (m, mval(rs, "tc"), f"{nm}, {m} M parameters\nTotalCapture {quad(rs, 'tc')}" + (f"\nmean of {len(rs)} seeds" if len(rs) > 1 else ""))
                 return (m, l[4], f"{nm}, {m} M parameters\nstill training: step {l[0]:,} of {l[1]:,}", True)
         return None
     sx = [q for q in (xpoint(t, m, False) for _, m, t in SZ) if q]; sw = [q for q in (xpoint(t, m, True) for _, m, t in SZ) if q]
@@ -837,7 +837,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
              f"At 4.8 M and 10.7 M they read {f2(g2(sx, 4.78))}° and {f2(g2(sx, 10.7))}°, and {f2(g2(sw, 4.78))}° and {f2(g2(sw, 10.7))}° with the twist, against {f2(g2(sm, 4.78))}° and {f2(g2(sm, 10.7))}° for the mix before: the step to 10.7 M reads {f2(g2(sx, 4.78) - g2(sx, 10.7))}° and {f2(g2(sw, 4.78) - g2(sw, 10.7))}° here against {f2(g2(sm, 4.78) - g2(sm, 10.7))}° on the synthetic mix. "
              + (lambda nx, nw: "The 10.7 M points are one seed each and seeds differ by up to 0.18°, so a larger gain from size on this data is not established yet. " if nx < 2 and nw < 2 else
                 f"The 10.7 M point of the line without the twist is a mean of two seeds ({' and '.join(f2(val(r, 'tc')) for r in seeds('s6_d384x6_noTC_AXdirBE_tok_90k'))}°), and its step is no larger than on the synthetic mix; the twist line's 10.7 M point is still one seed, so its larger step is not established. " if nw < 2 else
-                "Both 10.7 M points are means of two seeds. ")(len([r for r in seeds("s6_d384x6_noTC_AXdirBE_tok_90k") if done(r)]), len([r for r in seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k") if done(r)])))
+                "Both 10.7 M points are seed means. ")(len([r for r in seeds("s6_d384x6_noTC_AXdirBE_tok_90k") if done(r)]), len([r for r in seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k") if done(r)])))
           + ("The 25 M point of the line without the twist has RoMo in the mix (1,908 h); no 25 M run of it without RoMo exists. " if used.get(False) == "R" else "")
           + ("The twist line's 25 M point also has RoMo in the mix; its run without RoMo is training. " if used.get(True) == "R" else "The twist line's 25 M point is the same 950 h recipe. " if used.get(True) == "" else "The 25 M twist runs are too early in training to draw. ")
           + ("An open marker is the latest evaluation of a run past two thirds of its schedule, and can still move by a few tenths of a degree. " if any(len(q) > 3 and q[3] for q in sx + sw) else "")
