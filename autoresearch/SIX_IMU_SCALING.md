@@ -5134,3 +5134,18 @@ phase does not help. The rerun from the seed-2 checkpoint is running as the cros
 **Started on card 2** (slot of the finished chain): `d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k`, the online model at 25 M (measured mix +
 twist, same recipe as the 4.8 M and 10.7 M online runs; the 10.7 M one reads 11.93 on TotalCapture at 75k against 12.25 final at 4.8 M,
 so size seems to matter more online than offline).
+
+### Update 00:32 ET, 9 Dec — 25 M measured mix + RoMo + twist, fine-tuned: 11.94 on DIP-IMU test (one seed)
+
+`ft_d512x8_noTC_AXdirBER_tok_mounttw10_90k`: 11.94 / 6.44 / 4.10 / 4.90 (SIP ° / angular ° / positional cm / mesh cm). It is the lowest
+fine-tuned SIP, positional and mesh error in the study, and the first fine-tuned model under 12°. The next ones: 12.10 (10.7 M AMASS +
+measured Nymeria, seed 1; its seed 2 is 12.26), 12.16 / 6.24 / 4.12 / 4.93 (the same 25 M mix without the twist), 12.20 and 12.22 (10.7 M
+twist models without and with RoMo).
+
+How to read it: ONE pretraining seed; fine-tuned SIP differs by 0.2-0.3° between pretraining seeds, and 11.94 is 0.16-0.28° under its
+neighbours. So this is not yet a result; positional and mesh error (steadier) are 0.02-0.07 and 0.03-0.08 cm under them, i.e. level.
+Angular error 6.44 carries the twist's usual cost (6.24 without). A second pretraining seed of this 25 M recipe would cost about 35 h of a
+shared card. Joint run started.
+
+Mid-run: 25 M measured mix + twist without RoMo 11.00 on TotalCapture at 35k; second joint-seed cross-check (seed-2 checkpoint) 12.17
+at step 1,500; twist-model joint rerun 11.86 at step 4,500 (original 11.77); online 4.8 M joint 13.17 at step 6,000. No card idle.
