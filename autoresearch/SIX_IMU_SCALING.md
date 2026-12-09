@@ -5195,3 +5195,35 @@ measured data is worth 0.28° to the online model and the twist 0.08° (one pret
 
 Mid-run: 25 M measured mix + RoMo + twist joint 11.75 on DIP-IMU test, 11.18 on TotalCapture at step 3,000 of 7,500 (one seed).
 Page: the generator now reads third seeds (`_s3`); one stale superlative removed.
+
+### Update 03:02 ET, 9 Dec — online no-twist joint 13.20; 25 M AMASS + measured Nymeria joint 12.34 (size curve on 312 h flat under all protocols)
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+**Online 4.8 M, complete for one pretraining seed each**
+
+| online 4.8 M | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| old mix (2 seeds) | 13.22 | 13.88 / 6.74 / 4.83 / 5.70 | 13.69 / 6.56 / 4.67 / 5.54 | 12.98 |
+| measured mix | 12.68 | 13.60 / 6.73 / 4.74 / 5.65 | 13.20 / 6.48 / 4.51 / 5.39 (new) | 12.79 |
+| measured mix + 10° twist | 12.25 | 13.52 / 6.85 / 4.66 / 5.55 | 13.18 / 6.57 / 4.48 / 5.35 | 12.54 |
+
+Online, the measured data is worth 0.54° on TotalCapture, 0.28° after the fine-tune and 0.49° / 0.16 cm under joint training (against two
+old-mix seeds that agree to 0.01°). The twist adds 0.43° on TotalCapture before adaptation and 0.25° after joint training, and nothing
+on DIP-IMU test (13.20 / 13.18). Same pattern as offline: the measured set helps everywhere, the twist helps where the sensors are not
+calibrated like DIP-IMU's.
+
+**AMASS + measured Nymeria (312 h) against size, complete**
+
+| size | TotalCapture, not adapted | fine-tuned | joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 4.8 M (2 seeds) | 11.76 | 12.41 | 12.22 / 6.18 / 4.11 / 4.93 | 11.87 |
+| 10.7 M (2 seeds) | 11.64 | 12.18 | 12.24 / 6.14 / 4.12 / 4.91 | 11.70 |
+| 25 M (1 seed; joint is new) | 11.79 | 12.28 | 12.34 / 6.18 / 4.15 / 4.97 | 11.79 |
+
+Flat in every column: on 312 h, model size buys nothing from 4.8 M to 25 M.
+
+**Started (slots of the two finished chains; both are second PRETRAINING seeds of one-seed headline recipes):**
+card 3 `d512x8_noTC_AXdirBER_tok_mounttw10_90k_s2` (25 M measured mix + RoMo + twist: TotalCapture 10.68, fine-tuned 11.94, joint run at
+11.67 at step 6,000, all one seed); card 5 `d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k_s2` (10.7 M online; its first seed is at 85k
+with 11.96 on TotalCapture against 12.25 for the 4.8 M online model).
