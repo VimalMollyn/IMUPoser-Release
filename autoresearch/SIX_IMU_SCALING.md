@@ -5351,3 +5351,22 @@ Joint training, two pretraining seeds in every cell of the measured mix (DIP-IMU
   0.03-0.36°, so 0.2-0.3° effects are indicated, not proven; the direction is the same in all four comparisons.
 - Card 1 (slot of the finished chain): `d256x6_noTC_AXdirBER_tok_mounttw10_90k_s2`, second pretraining seed of the 4.8 M point of the
   1,908 h + twist size table. All three sizes of that table now have a second seed running.
+
+### Update 15:32 ET, 9 Dec — online 4.8 M measured mix + twist, second pretraining seed: TotalCapture 12.26 (= seed 1), fine-tuned 13.84 (seed 1: 13.52)
+
+`s6_d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k_s2`: TotalCapture 12.26 / 10.63 / 5.41 / 6.10 (seed 1: 12.25 / 10.68 / 5.41 / 6.07).
+`ft_..._s2`: DIP-IMU test 13.84 / 6.92 / 4.78 / 5.68 (seed 1: 13.52 / 6.85 / 4.66 / 5.55). SIP ° / angular ° / positional cm / mesh cm.
+
+| online 4.8 M, two pretraining seeds a side | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|
+| measured mix + twist | 12.25 / 10.65 / 5.41 / 6.08 (12.25, 12.26) | 13.68 / 6.88 / 4.72 / 5.61 (13.52, 13.84) |
+| old mix | 13.22 / 11.59 / 5.72 / 6.38 (13.22, 13.23) | 13.88 / 6.74 / 4.83 / 5.70 (13.80, 13.96) |
+
+- TotalCapture: the 0.97° gain is solid — both sides' seeds agree to 0.01°.
+- Fine-tune: the seeds of the new model are 0.32° apart and the mean is 0.20° / 0.11 cm under the old online mix, with overlapping
+  ranges. **This takes back "0.36° ahead, probably real" (23:32, 8 Dec):** after the standard fine-tune the online gain on DIP-IMU test
+  is not established. The same lesson as offline: before adaptation the new recipe is clearly better, the fine-tune washes most of it
+  out, and one pretraining seed cannot show what is left.
+- The joint comparison (13.18 against 13.69 / 13.69) now waits for this seed's joint run, which has started.
+- No card idle. Mid-run: third 10.7 M twist seed 10.84 on TotalCapture at 70k (seeds 1 and 2: 10.84, 10.96 final); 57 M 11.78 at 15k;
+  25 M twist without RoMo 11.06 at 60k.
