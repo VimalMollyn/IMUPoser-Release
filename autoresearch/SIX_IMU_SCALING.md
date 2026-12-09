@@ -4994,3 +4994,17 @@ mounting rotations).
 - After the fine-tune both seeds are 0.3-0.37° under the old 10.7 M mix (12.60): that gain repeats.
 - Joint run of the second seed has started; no card idle. Mid-schedule: 10.7 M measured mix + RoMo + twist 10.81 at 85k; 25 M measured
   mix + RoMo + twist 10.71 at 80k; 4.8 M measured mix + RoMo + twist 10.97 at 85k.
+
+### Update 21:32 ET, 8 Dec — 4.8 M measured mix + RoMo + twist (1,908 h): TotalCapture 10.97
+
+`s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k`: TotalCapture 10.97 / 10.15 / 4.82 / 5.45, DIP-IMU not adapted 21.33 / 11.27 / 4.83 / 5.65
+(SIP ° / angular ° / positional cm / mesh cm). The same recipe without RoMo (950 h, 2 seeds): TotalCapture 11.14 / 10.30 / 4.87 / 5.50
+(11.09, 11.18), DIP-IMU not adapted 22.40 / 11.45 / 5.15 / 5.93 (22.40, 22.39).
+
+- First 4.8 M model under 11° on held-out TotalCapture. RoMo's 958 h are worth 0.17° there (one seed against two; seeds differ by up to
+  0.18°, so on TotalCapture alone this is not established) and 0.05 cm.
+- On DIP-IMU without adaptation RoMo is worth 1.07° SIP and 0.32 cm, where the two seeds without it agree to 0.01°: that part is real.
+  (That score is dominated by DIP-IMU's upper-arm labelling, so it is the weaker evidence about pose accuracy, as noted before.)
+- For comparison, on the old (synthetic-Nymeria) 4.8 M mix RoMo gave 0.03-0.07° on TotalCapture. Fine-tune running (12.33 at step 500).
+- Mid-schedule: 10.7 M measured mix + RoMo + twist 10.81 at 85k (10.7 M without RoMo: 10.84 final, one seed); 25 M measured mix + RoMo +
+  twist 10.71 at 80k. No card idle.
