@@ -5008,3 +5008,26 @@ mounting rotations).
 - For comparison, on the old (synthetic-Nymeria) 4.8 M mix RoMo gave 0.03-0.07° on TotalCapture. Fine-tune running (12.33 at step 500).
 - Mid-schedule: 10.7 M measured mix + RoMo + twist 10.81 at 85k (10.7 M without RoMo: 10.84 final, one seed); 25 M measured mix + RoMo +
   twist 10.71 at 80k. No card idle.
+
+### Update 22:02 ET, 8 Dec — 25 M AMASS + measured Nymeria (312 h): TotalCapture 11.79, no gain from size; RoMo + twist fine-tune 12.36
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+**AMASS + measured Nymeria (312 h) against model size, TotalCapture not adapted**
+
+| size | TotalCapture |
+|---|---|
+| 4.8 M (2 seeds) | 11.76 / 11.16 / 5.06 / 5.71 |
+| 10.7 M (2 seeds) | 11.64 / 11.20 / 5.03 / 5.67 |
+| 25 M (`s6_d512x8_noTC_AXdir_tok_90k`, new) | 11.79 / 11.31 / 5.02 / 5.68 |
+
+Flat: five times the parameters do nothing on 312 h (all differences inside the 0.18° seed gap; positional and mesh error identical).
+With the four-set measured mix the 25 M model reached 11.28 (+ RoMo), so what the 25 M model gains comes with the added sets, not with
+size on the two-set data. AMASS alone at 25 M: 12.54. Fine-tune running.
+
+**4.8 M measured mix + RoMo + twist, fine-tuned** (`ft_d256x6_noTC_AXdirBER_tok_mounttw10_90k`): DIP-IMU test 12.36 / 6.62 / 4.27 / 5.12;
+without RoMo (2 seeds) 12.36 / 6.53 / 4.24 / 5.06. Identical in SIP, RoMo marginally behind on the other three: after the fine-tune
+RoMo's 958 h add nothing at 4.8 M, as on the old mix. Joint run at step 1,500: 12.31.
+
+Mid-schedule: 25 M measured mix + RoMo + twist 10.68 at 85k; 10.7 M the same 10.81 at 85k; second seed of the 10.7 M measured mix,
+joint, 12.26 at step 4,500 of 7,500 (first seed finished at 11.88). No card idle.
