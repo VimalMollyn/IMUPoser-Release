@@ -929,6 +929,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     f"After the standard fine-tune the mix is ahead by {f2(mval(seeds('ft_' + C)) - mval(seeds('ft_' + ON)))}° on DIP-IMU test, but the seeds of the two sides meet ({each(seeds('ft_' + C))}° against {each(seeds('ft_' + ON))}°): as offline, the fine-tune hides most of the gain. "
                     + ("</p>" if not done("jt_" + C) else f"Under joint training it is ahead by {f2(mval(seeds('jt_' + C)) - mval(seeds('jt_' + ON)))}° ({each(seeds('jt_' + C))}° against {each(seeds('jt_' + ON))}°) and keeps its lead on TotalCapture.</p>"))))
 
+        CXT, CXN = "d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k", "d256x6_noTC_AXdirBE_tok_causal_90k"
+        if done("s6_" + CXT):
+            OM = "s6_d256x6_noTC_ANBE_tok_causal_mount_90k"
+            A(f"<p><b>Online, with the measured mix (8 December):</b> trained with the 10° twist, the online 4.8 M model reaches {quad('s6_' + CXT, 'tc')} on TotalCapture before adaptation, against {quad(seeds('s6_' + ON), 'tc')} for the online 918 h mix"
+              + ("" if not done(OM) else f" and {quad(OM, 'tc')} for that mix with mounting rotations")
+              + ". "
+              + ("" if not done("ft_" + CXT) else f"Fine-tuned: {quad('ft_' + CXT)} on DIP-IMU test against {quad(seeds('ft_' + ON))}. ")
+              + ("" if not done("jt_" + CXT) else f"Joint training: {quad('jt_' + CXT)} (TotalCapture {f2(val('jt_' + CXT, 'tc'))}°) against {quad(seeds('jt_' + ON))} ({f2(mval(seeds('jt_' + ON), 'tc'))}°). ")
+              + ("The online model without the twist, which separates the twist from the measured data, is still training. " if not done("s6_" + CXN) else
+                 f"Without the twist the online measured mix reaches {quad('s6_' + CXN, 'tc')}: on TotalCapture the measured data is worth {f2(mval(seeds('s6_' + ON), 'tc') - val('s6_' + CXN, 'tc'))}° to the online model and the twist {f2(val('s6_' + CXN, 'tc') - val('s6_' + CXT, 'tc'))}°. ")
+              + "One seed each for the new models.</p>")
+
     # ---------------- adaptation
     A("<h2>Adapting to DIP-IMU: fine-tune or joint training</h2>")
     A("<p>DIP-IMU's labels follow a different convention from AMASS's (upper arms 20–30° apart), so some adaptation is needed. "

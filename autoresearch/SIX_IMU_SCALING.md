@@ -5084,3 +5084,23 @@ SIP ° / angular ° / positional cm / mesh cm.
   11.88): early sign that the 11.88 / 12.24 gap is made in pretraining, not in the joint phase.
 - Card 1 (slot of the finished chain): two more joint-seed reruns, of the 10.7 M twist model (`jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k_j2`,
   `_j3`), whose 11.77 is the remaining one-seed number in the headline.
+
+### Update 23:32 ET, 8 Dec — online (causal) 4.8 M, measured mix + twist: TotalCapture 12.25 (old online mix 13.22), fine-tuned 13.52
+
+SIP ° / angular ° / positional cm / mesh cm; jitter on TotalCapture in brackets.
+
+| online 4.8 M, 90,000 steps | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|
+| measured mix + 10° twist (`..._AXdirBE_tok_causal_mounttw10_90k`, new, 1 seed) | 12.25 / 10.68 / 5.41 / 6.07 (23.8) | 13.52 / 6.85 / 4.66 / 5.55 |
+| old mix (2 seeds) | 13.22 / 11.59 / 5.72 / 6.38 (27.8) | 13.88 / 6.74 / 4.83 / 5.70 (13.80, 13.96) |
+| old mix + per-sensor mounting rotations (1 seed) | 12.76 / 10.90 / 5.55 / 6.24 (32.8) | 14.00 / 7.07 / 4.94 / 5.79 |
+| offline, measured mix + twist (2 seeds), for scale | 11.14 / 10.30 / 4.87 / 5.50 (13.4) | 12.36 / 6.53 / 4.24 / 5.06 |
+
+- On held-out TotalCapture the online model gains 0.97° SIP, 0.31 cm and 0.31 cm mesh over the old online mix (seeds of the old mix
+  0.01° apart), and 0.51° over the old mix with mounting rotations; it is also the least jittery online model so far.
+- After the fine-tune it is 0.36° / 0.17 cm ahead of the old online mix (one seed against two that are 0.16° apart): probably real, small.
+- The cost of running online with this recipe: 1.11° on TotalCapture and 1.16° after the fine-tune, the same size as before.
+- Which part is the measured data and which the twist: the online model without the twist is at 80k (12.76 there); the 10.7 M online
+  model is at 70k (11.95). Joint run of this model has started.
+- Joint-seed reruns, mid-run: from the measured-mix seed-1 checkpoint 12.00 at step 4,500 (original final 11.88); twist model 11.76 at
+  step 1,500 (original final 11.77). No card idle.
