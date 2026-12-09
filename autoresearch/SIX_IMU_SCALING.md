@@ -5267,3 +5267,24 @@ model of the same recipe. One pretraining seed (±0.2-0.3°); the old online mix
 so a size step appearing with the new recipe matches the offline pattern. Joint run at step 1,500: 13.07 (4.8 M final 13.18).
 All ten chains running, including the four started in the last hour (57 M at step 0, 7.9 GB on its card). No card idle.
 (First written with estimated secondary figures before the data was read; corrected to the values in six_runs.json.)
+
+### Update 04:32 ET, 9 Dec — 10.7 M measured mix + twist, second pretraining seed: TotalCapture 10.96 (first 10.84)
+
+`s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k_s2`: TotalCapture 10.96 / 10.20 / 4.75 / 5.39, DIP-IMU not adapted 22.41 / 11.68 / 5.11 / 5.84
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1: 10.84 / 10.26 / 4.73 / 5.34. Seeds 0.12° apart.
+
+TotalCapture, not adapted, two pretraining seeds in every cell:
+
+| measured mix (950 h) | 4.8 M | 10.7 M | step |
+|---|---|---|---|
+| no twist | 11.53 / 11.08 / 4.94 / 5.57 | 11.41 / 11.06 / 4.88 / 5.51 | 0.12° |
+| 10° twist | 11.14 / 10.30 / 4.87 / 5.50 | 10.90 / 10.23 / 4.74 / 5.36 | 0.24° |
+| twist is worth | 0.39° | 0.51° | |
+
+- With two seeds a side the size step under the twist is 0.24° and 0.13 cm (one-seed reading was 0.30°): twice the step without the
+  twist, and the twist is worth more at the larger size (0.51° against 0.39°). These are differences of seed means with seed gaps of
+  0.01-0.18°, so "the twist model uses size better" is supported, not proven.
+- RoMo at 10.7 M with the twist: 10.81 (one seed) against 10.90 (two seeds) — nothing, as stated before.
+- Fine-tune of seed 2 at step 750: 12.26 (seed 1 final 12.20). Its joint run follows and gives the second pretraining seed for the 11.77.
+- No card idle; ten chains. Mid-run: online 10.7 M joint 13.01 at step 4,500; third twist seed 11.75 on TotalCapture at 15k; 25 M online
+  13.60 at 10k.
