@@ -5701,3 +5701,22 @@ DIP-IMU test after the standard fine-tune, the twist recipe, data × size:
 - RoMo after the fine-tune: nothing at any of the three sizes (−0.02, +0.03, +0.08°).
 - The twist at 25 M after the fine-tune: 11.94 against 12.16 with RoMo in both (one seed each) — unlike 10.7 M, where it was 0.10°.
 - Second seeds of both 25 M twist models are training (15k and 50k). Joint run of this model has started. No card idle.
+
+### Update 13:02 ET, 10 Dec — online 25 M measured mix + twist: TotalCapture 11.96, level with online 10.7 M
+
+`s6_d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k`: TotalCapture 11.96 / 10.62 / 5.21 / 5.88 (jitter 20.8), DIP-IMU not adapted
+22.91 / 11.58 / 5.44 / 6.29 (SIP ° / angular ° / positional cm / mesh cm). One seed.
+
+Online (past only), measured mix + 10° twist, 950 h, held-out TotalCapture before adaptation:
+
+| size | TotalCapture |
+|---|---|
+| 4.8 M (2 seeds) | 12.25 / 10.65 / 5.41 / 6.08 |
+| 10.7 M (2 seeds) | 11.98 / 10.54 / 5.26 / 5.93 |
+| 25 M (1 seed, new) | 11.96 / 10.62 / 5.21 / 5.88 |
+
+Online, as offline on the same 950 h (10.90 at 10.7 M, 10.92 at 25 M): the step to 10.7 M pays (0.27°, 0.15 cm), the step to 25 M does
+not (0.02°, 0.05 cm). The 25 M model is the smoothest of the three (jitter 23.8 → 22.5 → 20.8). Whether 25 M pays after adaptation, as it
+did offline (fine-tune 12.16 → 11.86), is what its fine-tune (13.20 at step 750; 10.7 M final 13.27 two seeds) and joint run will show.
+Mid-run: 25 M + RoMo + twist seed 2 10.66 on TotalCapture at 60k (seed 1 final 10.68); 25 M (no RoMo) joint 11.71 at step 6,000;
+180k-step runs 10.80 (10.7 M, 75k) and 11.26 (4.8 M, 70k). No card idle.
