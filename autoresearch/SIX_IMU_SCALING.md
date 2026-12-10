@@ -5642,3 +5642,42 @@ DIP-IMU test after the standard fine-tune; SIP ° / angular ° / positional cm /
   13.29): 0.41° and 0.10 cm from size. Against the old online mix (4.8 M 13.88 two seeds; 10.7 M 14.00 one seed, second at 45k): the gain
   that was not established at 4.8 M (0.20°) is 0.73° at 10.7 M against a one-seed baseline.
 - Joint runs of both second seeds have started. No card idle.
+
+### Update 08:32 ET, 10 Dec — 25 M measured mix + twist without RoMo: TotalCapture 10.92; joint second seeds: old 10.7 M mix 12.34, online 10.7 M 13.00
+
+SIP ° / angular ° / positional cm / mesh cm.
+
+**25 M measured mix + 10° twist, 950 h** (`s6_d512x8_noTC_AXdirBE_tok_mounttw10_90k`): TotalCapture 10.92 / 10.23 / 4.66 / 5.28, DIP-IMU not
+adapted 22.15 / 11.84 / 5.03 / 5.78. Held-out TotalCapture, the twist recipe, data × size (seed means; seeds in brackets):
+
+| | 950 h | 1,908 h (+ RoMo) |
+|---|---|---|
+| 4.8 M | 11.14 (11.09, 11.18) | 10.98 (10.97, 10.99) |
+| 10.7 M | 10.90 (10.84, 10.96, 10.90) | 10.77 (10.81, 10.72) |
+| 25 M | 10.92 (one seed; second at 10k) | 10.68 (one seed; second at 50k: 10.98) |
+
+Without RoMo the 25 M model is level with 10.7 M (10.92 against 10.90): on 950 h the step from 10.7 M to 25 M buys nothing, as it did
+not on 312 h. With RoMo the first 25 M seed is 0.09° under 10.7 M and 0.24° under its own 950 h partner — so at 25 M RoMo may matter more
+than at the smaller sizes (0.13-0.16°), which is the "data × size" interaction one would expect; one seed on each side at 25 M, and the
+second 25 M + RoMo seed reads 10.98 mid-run, so this is open.
+
+**Joint training at 10.7 M, second seeds** — `jt_d384x6_noTC_ANBE_tok_90k_s2` (old mix): DIP-IMU test 12.34 / 6.14 / 4.16 / 4.93,
+TotalCapture 11.87 / 11.20 / 5.08 / 5.72; seed 1 12.14 / 6.09 / 4.05 / 4.83 and 11.86.
+
+| 10.7 M, joint | DIP-IMU test (seeds) | mean | TotalCapture after (seeds) | mean |
+|---|---|---|---|---|
+| old mix | 12.14, 12.34 | 12.24 / 6.11 / 4.11 / 4.88 | 11.86, 11.87 | 11.87 |
+| measured mix | 11.88, 12.24 | 12.06 / 6.07 / 4.03 / 4.82 | 11.42, 11.52 | 11.47 |
+| measured mix + twist | 11.77, 11.89, 12.11 | 11.92 / 6.10 / 4.00 / 4.80 | 11.22, 11.18, 11.24 | 11.22 |
+
+With the old mix's second seed the means order as old 12.24 > measured 12.06 > twist 11.92, 0.14-0.18° a step and 0.03-0.08 cm, every
+step inside the seed ranges (0.20-0.36°). The direction agrees with the fine-tune, where measured against old is established (0.38°).
+TotalCapture after joint training: 11.87 → 11.47 → 11.22 with seeds 0.01-0.10° apart: established.
+
+**Online 10.7 M joint, second seed** (`jt_d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k_s2`): 13.00 / 6.45 / 4.43 / 5.28, TotalCapture
+12.33; seed 1 13.03 / 6.43 / 4.38 / 5.22 and 12.12. Online under joint training, two seeds a side: 4.8 M 13.29 (13.18, 13.41) → 10.7 M
+13.02 (13.03, 13.00): 0.27° and 0.10 cm from size; against the old online 10.7 M mix (13.53, one seed) 0.51°.
+
+**Started** (slots of the two finished chains): third pretraining seeds of the two 10.7 M recipes that have two — card 1
+`d384x6_noTC_ANBE_tok_90k_s3` (old mix), card 5 `d384x6_noTC_AXdirBE_tok_90k_s3` (measured mix) — so that the joint-training ladder
+above has three seeds on every rung.
