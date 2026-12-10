@@ -926,7 +926,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         if last("s6_d256x6_noTC_causal_90k"):
             rows.append(["online, AMASS only (control)" + ns(seeds("s6_" + C)), cell(seeds("s6_" + C), "tc"), jit(seeds("s6_" + C), "tc"), cell(seeds("ft_" + C)), cell(seeds("jt_" + C), bold=True), cell(seeds("jt_" + C), "tc"), jit(seeds("jt_" + C), "tc")])
         if last("s6_d384x6_noTC_ANBE_tok_causal_90k"):
-            C2 = "d384x6_noTC_ANBE_tok_causal_90k"; rows.append(["online, 918 h, 10.7 M model", cell(["s6_" + C2], "tc"), jit(["s6_" + C2], "tc"), cell(["ft_" + C2]), cell(["jt_" + C2], bold=True), cell(["jt_" + C2], "tc"), jit(["jt_" + C2], "tc")])
+            C2 = "d384x6_noTC_ANBE_tok_causal_90k"
+            rows.append(["online, 918 h, 10.7 M model" + ns(seeds("s6_" + C2)), cell(seeds("s6_" + C2), "tc"), jit(seeds("s6_" + C2), "tc"), cell(seeds("ft_" + C2)), cell(seeds("jt_" + C2), bold=True), cell(seeds("jt_" + C2), "tc"), jit(seeds("jt_" + C2), "tc")])
         for lab, CX in (("online, measured mix (950 h; started 8 December)", "d256x6_noTC_AXdirBE_tok_causal_90k"), ("online, measured mix + 10° twist", "d256x6_noTC_AXdirBE_tok_causal_mounttw10_90k"),
                         ("online, measured mix + 10° twist, 10.7 M model", "d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k"),
                         ("online, measured mix + 10° twist, 25 M model", "d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k")):
@@ -959,6 +960,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  f"Without the twist the online measured mix reaches {quad('s6_' + CXN, 'tc')}: on TotalCapture the measured data is worth {f2(mval(seeds('s6_' + ON), 'tc') - val('s6_' + CXN, 'tc'))}° to the online model and the twist {f2(val('s6_' + CXN, 'tc') - mval(T6, 'tc'))}°. ")
               + ("One pretraining seed for each new model; a second seed of the twist model is training, and adapted scores should be read with that in mind (0.2–0.4° between pretraining seeds)." if len(T6) < 2 else "Two seeds for the twist model.")
               + "</p>")
+            # the same comparison at 10.7 M, by seed: the 918 h mix's two pretraining seeds end 0.5° apart after the fine-tune
+            C2, X2 = "d384x6_noTC_ANBE_tok_causal_90k", "d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k"
+            if done("ft_" + C2) and done("ft_" + X2):
+                e = lambda z, s="dip": " and ".join(f2(val(r, s)) for r in z); sp = lambda z: max(val(r) for r in z) - min(val(r) for r in z)
+                o6, oF, oJ = seeds("s6_" + C2), seeds("ft_" + C2), seeds("jt_" + C2); x6, xF, xJ = seeds("s6_" + X2), seeds("ft_" + X2), seeds("jt_" + X2)
+                A(f"<p><b>Online at 10.7 M:</b> the measured mix with the twist reaches {f2(mval(x6, 'tc'))}° on TotalCapture before adaptation against {f2(mval(o6, 'tc'))}° for the online 918 h mix "
+                  f"({e(x6, 'tc')}° against {e(o6, 'tc')}° by seed), a gain of {f2(mval(o6, 'tc') - mval(x6, 'tc'))}°. Fine-tuned it is at {f2(mval(xF))}° against {f2(mval(oF))}° on DIP-IMU test ({e(xF)}° against {e(oF)}°)"
+                  + (f"; the 918 h mix's seeds end {f2(sp(oF))}° apart after the fine-tune, so the size of that gain is known only roughly" if len(oF) > 1 and sp(oF) > 0.3 else "") + ". "
+                  + ("" if not (done("jt_" + C2) and done("jt_" + X2)) else
+                     f"Joint training: {f2(mval(xJ))}° against {f2(mval(oJ))}° ({e(xJ)}° against {e(oJ)}°), TotalCapture afterwards {f2(mval(xJ, 'tc'))}° against {f2(mval(oJ, 'tc'))}°"
+                     + ("" if len(oJ) > 1 else "; one finished joint seed for the 918 h mix") + ".")
+                  + "</p>")
 
     # ---------------- adaptation
     A("<h2>Adapting to DIP-IMU: fine-tune or joint training</h2>")

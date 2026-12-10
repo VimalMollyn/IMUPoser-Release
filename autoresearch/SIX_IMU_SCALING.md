@@ -5797,7 +5797,7 @@ Online (past only), held-out TotalCapture before adaptation, two pretraining see
 | size | old mix (synthetic Nymeria sensors) | measured mix + 10° twist | gain |
 |---|---|---|---|
 | 4.8 M | 13.22 / 11.59 / 5.72 / 6.38 (13.22, 13.23) | 12.25 / 10.65 / 5.41 / 6.08 (12.25, 12.26) | 0.97° |
-| 10.7 M | 13.12 / 11.56 / 5.64 / 6.31 (13.19, 13.06) | 11.98 / 10.54 / 5.26 / 5.93 (11.96, 11.99) | 1.14° |
+| 10.7 M | 13.12 / 11.56 / 5.64 / 6.31 (13.19, 13.06) | 11.98 / 10.54 / 5.26 / 5.93 (11.96, 11.99) | 1.15° |
 
 - The measured-mix + twist gain on TotalCapture is about 1° SIP and 0.3-0.4 cm online, at both sizes, with seed ranges far apart
   (offline it is 0.86° at 10.7 M). This is now a two-seeds-a-side statement at both sizes.
@@ -5806,3 +5806,25 @@ Online (past only), held-out TotalCapture before adaptation, two pretraining see
 - Fine-tune and joint run of this seed follow in the chain; they give the old online 10.7 M row its second adapted DIP-IMU numbers
   (seed 1: 14.00 fine-tuned, 13.53 joint).
 Mid-run: 180k-step 10.7 M run 10.59 on TotalCapture at 100k; 57 M 10.99 at 50k. No card idle.
+
+### Update 18:33 ET, 10 Dec — old online 10.7 M mix seed 2, fine-tuned: 13.47 (seed 1: 14.00) — the widest seed spread of a fine-tune so far
+
+`ft_d384x6_noTC_ANBE_tok_causal_90k_s2`: 13.47 / 6.68 / 4.75 / 5.65 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+Seed 1 was 14.00 / 6.82 / 4.94 / 5.82; mean 13.73 / 6.75 / 4.85 / 5.74.
+
+Online (past only), DIP-IMU test after the standard fine-tune, two pretraining seeds in every cell (SIP °):
+
+| size | old mix (synthetic Nymeria sensors) | measured mix + 10° twist | gap |
+|---|---|---|---|
+| 4.8 M | 13.88 (13.80, 13.96) | 13.68 (13.52, 13.84) | 0.20, seed ranges meet |
+| 10.7 M | 13.73 (14.00, 13.47) | 13.27 (13.24, 13.29) | 0.46, nearest seeds 0.18 apart |
+
+- The two old-mix seeds end 0.53° apart after the same fine-tune, from pretraining runs only 0.13° apart on TotalCapture. That is wider
+  than any fine-tune spread seen so far in the study (0.03-0.32°, all offline), so the range to assume for an online fine-tuned DIP-IMU
+  number is about 0.5°.
+- Seed 1 alone put the measured-mix gain after the fine-tune at 0.73°. With two seeds a side it is 0.46°, and anywhere from 0.2 to 0.7°
+  is compatible with the four runs. After the fine-tune the online gain of the measured mix is therefore not established at 4.8 M and
+  real but of uncertain size at 10.7 M. Before adaptation it stays 0.97° and 1.15° on TotalCapture (the 18:02 entry wrote 1.14 from
+  rounded means; corrected there).
+- Page: the old online 10.7 M row was still showing seed 1 alone; it is now a seed mean, and a paragraph "Online at 10.7 M" lists the
+  seeds of both sides. Joint run of seed 2 is training.
