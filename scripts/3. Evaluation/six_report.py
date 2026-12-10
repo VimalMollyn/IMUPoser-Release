@@ -298,7 +298,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     + ("" if not done("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k") else
                        f"<b>Lowest on held-out TotalCapture so far:</b> the measured mix trained with a random 10° twist on the limb sensors, {f2(mval(seeds('s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc'))}° at 4.8 M (two seeds) and {f2(mval(seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc'))}° at 10.7 M ({('one seed', 'two seeds', 'three seeds')[len(seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k')) - 1]})"
                        + ("" if not (done("s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k") and done("s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k")) else
-                          f"; with RoMo added, {f2(val('s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k', 'tc'))}° and {f2(val('s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k', 'tc'))}° (one seed each, inside the 0.18° seed gap of the runs without it)")
+                          (lambda r4, r10, nw: f"; with RoMo added (1,908 h), {f2(mval(r4, 'tc'))}° and {f2(mval(r10, 'tc'))}° ({nw[len(r4) - 1]} and {nw[len(r10) - 1]})"
+                             + (f": at 4.8 M the seeds with and without RoMo do not overlap, a gain of {f2(mval(seeds('s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc') - mval(r4, 'tc'))}°" if len(r4) > 1 else ""))(
+                              seeds("s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k"), seeds("s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k"), ("one seed", "two seeds", "three seeds")))
                        + ". "
                        + ("" if len(seeds("jt_d384x6_noTC_AXdirBE_tok_90k")) < 2 else
                           f"On DIP-IMU test under joint training the measured mix shows no established gain at 10.7 M: two seeds read {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_AXdirBE_tok_90k'))}°, against {f2(val('jt_d384x6_noTC_ANBE_tok_90k'))}° for the mix before."))
