@@ -5786,3 +5786,23 @@ online 25 M model, so this row gets the same two seeds as the two smaller sizes.
 earlier updates (`…/artifact/TGWnnYTMmuU95NE6J9kbkw`, last updated 14:02 ET) belongs to the other account and cannot be opened or
 updated from this one. The page is published again under the current account and is updated there from now on:
 https://claude.ai/artifact/8zDTThL3GVqGcs6WgGxyFR. Source as before: `autoresearch/six_imu_report.html`.
+
+### Update 18:02 ET, 10 Dec — old online 10.7 M mix, second seed: TotalCapture 13.06 — the online baseline now has two seeds at both sizes
+
+`s6_d384x6_noTC_ANBE_tok_causal_90k_s2`: TotalCapture 13.06 / 11.54 / 5.63 / 6.30 (jitter 28.2), DIP-IMU not adapted
+24.50 / 9.33 / 6.20 / 7.17 (SIP ° / angular ° / positional cm / mesh cm). Seed 1 was 13.19.
+
+Online (past only), held-out TotalCapture before adaptation, two pretraining seeds in every cell:
+
+| size | old mix (synthetic Nymeria sensors) | measured mix + 10° twist | gain |
+|---|---|---|---|
+| 4.8 M | 13.22 / 11.59 / 5.72 / 6.38 (13.22, 13.23) | 12.25 / 10.65 / 5.41 / 6.08 (12.25, 12.26) | 0.97° |
+| 10.7 M | 13.12 / 11.56 / 5.64 / 6.31 (13.19, 13.06) | 11.98 / 10.54 / 5.26 / 5.93 (11.96, 11.99) | 1.14° |
+
+- The measured-mix + twist gain on TotalCapture is about 1° SIP and 0.3-0.4 cm online, at both sizes, with seed ranges far apart
+  (offline it is 0.86° at 10.7 M). This is now a two-seeds-a-side statement at both sizes.
+- The size step 4.8 M → 10.7 M is 0.10° on the old mix and 0.27° on the measured mix + twist: the larger online model gets more out of
+  the better data, as offline.
+- Fine-tune and joint run of this seed follow in the chain; they give the old online 10.7 M row its second adapted DIP-IMU numbers
+  (seed 1: 14.00 fine-tuned, 13.53 joint).
+Mid-run: 180k-step 10.7 M run 10.59 on TotalCapture at 100k; 57 M 10.99 at 50k. No card idle.
