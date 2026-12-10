@@ -5619,3 +5619,26 @@ and 0.15 cm with seeds that agree to 0.03° — online, size does help with this
 step, one seed at 10.7 M; its second seed is at 45k). Against the old online 10.7 M mix (13.19) the gain is 1.21°.
 
 Fine-tunes of both seeds are running (old mix at step 750: 12.64; seed 1 final 12.60). No card idle.
+
+### Update 06:02 ET, 10 Dec — fine-tuned second seeds: old 10.7 M mix 12.68, online 10.7 M 13.29 — the measured data's fine-tune gain at 10.7 M is now established
+
+DIP-IMU test after the standard fine-tune; SIP ° / angular ° / positional cm / mesh cm.
+
+- `ft_d384x6_noTC_ANBE_tok_90k_s2` (old mix): 12.68 / 6.35 / 4.45 / 5.27; seed 1 12.60 / 6.31 / 4.35 / 5.14.
+- `ft_d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k_s2` (online): 13.29 / 6.73 / 4.66 / 5.52; seed 1 13.24 / 6.68 / 4.58 / 5.42.
+
+| 10.7 M, fine-tuned | seeds | mean |
+|---|---|---|
+| old mix (synthetic Nymeria) | 12.60, 12.68 | 12.64 / 6.33 / 4.40 / 5.20 |
+| measured mix | 12.23, 12.29 | 12.26 / 6.20 / 4.16 / 4.94 |
+| measured mix + twist | 12.20, 12.23, 12.07 | 12.16 / 6.40 / 4.16 / 4.96 |
+
+- **Measured Nymeria after the fine-tune at 10.7 M: 0.38° SIP, 0.24 cm position, 0.26 cm mesh, with non-overlapping seeds on every measure**
+  (the old mix's best seed is 0.31° behind the measured mix's worst). At 4.8 M the same comparison was 12.60 against 12.74, i.e. 0.14°
+  with overlapping seeds — the gain that survives the fine-tune is larger at the larger size. This is the first DIP-IMU difference in
+  the study that stands on multiple seeds on both sides after adaptation.
+- The twist adds 0.10° SIP on top and costs 0.2° of angular error (three seeds against two): nothing established.
+- **Online after the fine-tune, two seeds a side at both sizes of the new recipe:** 4.8 M 13.68 (13.52, 13.84) → 10.7 M 13.27 (13.24,
+  13.29): 0.41° and 0.10 cm from size. Against the old online mix (4.8 M 13.88 two seeds; 10.7 M 14.00 one seed, second at 45k): the gain
+  that was not established at 4.8 M (0.20°) is 0.73° at 10.7 M against a one-seed baseline.
+- Joint runs of both second seeds have started. No card idle.
