@@ -5429,7 +5429,7 @@ error 4.17 / 4.15 / 4.15.
 | old mix | 12.14 | 12.14 / 6.09 / 4.05 / 4.83 | 11.86 | 11.86 |
 
 **Correction of the 07:02 entry** ("best two-seed joint result 11.83, 0.31° under the old mix"): with the third seed the twist recipe is at
-11.92 in the mean, with 0.34° between its own seeds. Its lead on DIP-IMU test is 0.13° over the same mix without the twist and 0.21° over
+11.92 in the mean, with 0.35° between its own seeds (11.769 to 12.115). Its lead on DIP-IMU test is 0.13° over the same mix without the twist and 0.21° over
 the old mix — both smaller than its own seed range. So under joint training NO 10.7 M recipe has an established advantage on DIP-IMU
 test; positional and mesh error are within 0.05 cm across all three rows. What is solid is TotalCapture after joint training: the three
 twist seeds agree to 0.06° (11.22), 0.26° under the mix without the twist and 0.65° under the old mix.
