@@ -5438,3 +5438,22 @@ Lesson, third time: three pretraining seeds were needed to see that a 0.2-0.3° 
 **Started on card 4** (slot of the finished chain): `d384x6_noTC_AXdirBE_tok_mounttw10_180k` — the same 10.7 M twist recipe with 180,000
 steps instead of 90,000. More seeds will not change the picture above; training length is the scaling axis not yet tested on the
 measured data (on AMASS alone a longer schedule made TotalCapture slightly worse; on the mixes it helped).
+
+### Update 22:32 ET, 9 Dec — 4.8 M measured mix + RoMo + twist, second pretraining seed: TotalCapture 10.99 (seed 1: 10.97)
+
+`s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k_s2`: TotalCapture 10.99 / 10.15 / 4.79 / 5.42, DIP-IMU not adapted 21.62 / 11.19 / 4.81 / 5.64
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1: 10.97 / 10.15 / 4.82 / 5.45 and 21.33 / 11.27 / 4.83 / 5.65.
+
+| 4.8 M measured mix + 10° twist, two pretraining seeds a side | TotalCapture, not adapted | DIP-IMU, not adapted |
+|---|---|---|
+| with RoMo, 1,908 h | 10.98 / 10.15 / 4.80 / 5.43 (10.97, 10.99) | 21.48 / 11.23 / 4.82 / 5.65 (21.33, 21.62) |
+| without RoMo, 950 h | 11.14 / 10.30 / 4.87 / 5.50 (11.09, 11.18) | 22.39 / 11.45 / 5.15 / 5.92 (22.40, 22.39) |
+| RoMo is worth | 0.16° / 0.15° / 0.07 cm / 0.07 cm | 0.91° / 0.22° / 0.33 cm / 0.27 cm |
+
+- **Revision in RoMo's favour.** On 8 Dec I wrote that RoMo's 0.17° on TotalCapture at 4.8 M was "not established" (one seed against
+  two). With two seeds a side the ranges do not overlap (10.97-10.99 against 11.09-11.18) and all four measures move the same way:
+  doubling the data with RoMo is worth 0.16° on held-out TotalCapture at 4.8 M. Small, but real at this size; at 10.7 M the first seed
+  showed 0.09° (10.81 against 10.90 from three seeds) and its second seed is at 75k (10.74).
+- On DIP-IMU without adaptation the gain repeats too (0.9°, 0.33 cm). After the fine-tune and joint training seed 1 showed nothing
+  (12.36 = 12.36; 12.10 against 12.15); seed 2's fine-tune has started.
+- No card idle. Mid-run on TotalCapture: 57 M 11.28 at 25k; old 10.7 M mix seed 2 11.77 at 65k; 10.7 M online seed 2 12.10 at 65k.
