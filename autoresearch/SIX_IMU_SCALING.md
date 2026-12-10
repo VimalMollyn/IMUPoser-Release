@@ -5634,9 +5634,9 @@ DIP-IMU test after the standard fine-tune; SIP ° / angular ° / positional cm /
 | measured mix + twist | 12.20, 12.23, 12.07 | 12.16 / 6.40 / 4.16 / 4.96 |
 
 - **Measured Nymeria after the fine-tune at 10.7 M: 0.38° SIP, 0.24 cm position, 0.26 cm mesh, with non-overlapping seeds on every measure**
-  (the old mix's best seed is 0.31° behind the measured mix's worst). At 4.8 M the same comparison was 12.60 against 12.74, i.e. 0.14°
-  with overlapping seeds — the gain that survives the fine-tune is larger at the larger size. This is the first DIP-IMU difference in
-  the study that stands on multiple seeds on both sides after adaptation.
+  (the old mix's best seed is 0.31° behind the measured mix's worst). At 4.8 M the same comparison is 12.60 (12.65, 12.55) against
+  12.74 (12.77, 12.71): 0.14° and 0.04 cm, seeds not overlapping there either, but a third of the size. So the gain that survives the
+  fine-tune is larger at the larger model. (First written as "overlapping seeds" at 4.8 M without looking them up; corrected.)
 - The twist adds 0.10° SIP on top and costs 0.2° of angular error (three seeds against two): nothing established.
 - **Online after the fine-tune, two seeds a side at both sizes of the new recipe:** 4.8 M 13.68 (13.52, 13.84) → 10.7 M 13.27 (13.24,
   13.29): 0.41° and 0.10 cm from size. Against the old online mix (4.8 M 13.88 two seeds; 10.7 M 14.00 one seed, second at 45k): the gain
