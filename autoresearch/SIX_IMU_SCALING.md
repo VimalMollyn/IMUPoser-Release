@@ -5416,3 +5416,25 @@ error 4.17 / 4.15 / 4.15.
 - Joint run of seed 3 at step 1,500: 12.18 on DIP-IMU test (seeds 1 and 2 finished at 11.77, 11.89).
 - No card idle. Mid-run on TotalCapture: 25 M measured mix + RoMo + twist seed 2 10.99 at 30k; 10.7 M the same seed 2 10.82 at 65k;
   4.8 M the same seed 2 10.99 at 75k.
+
+### Update 21:32 ET, 9 Dec — 10.7 M measured mix + twist, third pretraining seed, joint: 12.11 — the joint gain on DIP-IMU test is not established for the twist recipe either
+
+`jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k_s3`: DIP-IMU test 12.11 / 6.13 / 4.06 / 4.85, TotalCapture afterwards 11.24 / 10.89 / 4.82 / 5.44
+(SIP ° / angular ° / positional cm / mesh cm).
+
+| 10.7 M, joint training | DIP-IMU test (seeds) | mean | TotalCapture after (seeds) | mean |
+|---|---|---|---|---|
+| measured mix + twist | 11.77, 11.89, 12.11 | 11.92 / 6.10 / 4.00 / 4.80 | 11.22, 11.18, 11.24 | 11.22 |
+| measured mix | 11.88, 12.24 | 12.06 / 6.07 / 4.03 / 4.82 | 11.42, 11.52 | 11.47 |
+| old mix | 12.14 | 12.14 / 6.09 / 4.05 / 4.83 | 11.86 | 11.86 |
+
+**Correction of the 07:02 entry** ("best two-seed joint result 11.83, 0.31° under the old mix"): with the third seed the twist recipe is at
+11.92 in the mean, with 0.34° between its own seeds. Its lead on DIP-IMU test is 0.13° over the same mix without the twist and 0.21° over
+the old mix — both smaller than its own seed range. So under joint training NO 10.7 M recipe has an established advantage on DIP-IMU
+test; positional and mesh error are within 0.05 cm across all three rows. What is solid is TotalCapture after joint training: the three
+twist seeds agree to 0.06° (11.22), 0.26° under the mix without the twist and 0.65° under the old mix.
+Lesson, third time: three pretraining seeds were needed to see that a 0.2-0.3° joint-training difference on DIP-IMU test was not there.
+
+**Started on card 4** (slot of the finished chain): `d384x6_noTC_AXdirBE_tok_mounttw10_180k` — the same 10.7 M twist recipe with 180,000
+steps instead of 90,000. More seeds will not change the picture above; training length is the scaling axis not yet tested on the
+measured data (on AMASS alone a longer schedule made TotalCapture slightly worse; on the mixes it helped).
