@@ -5404,3 +5404,15 @@ Online 4.8 M, complete with two pretraining seeds a side (seeds in brackets):
 - Its fine-tune is at step 500 (12.25; seeds 1 and 2: 12.20, 12.23); the joint run follows and gives the third pretraining seed for the
   joint result (11.77, 11.89).
 - No card idle. Mid-run: 57 M 11.69 on TotalCapture at 20k; 25 M twist without RoMo 10.92 at 65k; 25 M online 11.82 at 45k.
+
+### Update 20:02 ET, 9 Dec — 10.7 M measured mix + twist, third seed, fine-tuned: 12.07
+
+`ft_d384x6_noTC_AXdirBE_tok_mounttw10_90k_s3`: 12.07 / 6.38 / 4.15 / 4.96 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+Three pretraining seeds after the standard fine-tune: 12.20, 12.23, 12.07 — mean 12.16 / 6.40 / 4.16 / 4.96, range 0.16°; positional
+error 4.17 / 4.15 / 4.15.
+
+- Against the same mix without the twist (two seeds: 12.26 / 6.20 / 4.16 / 4.94): 0.10° SIP, identical positional and mesh error, 0.2°
+  more angular error. With three seeds the earlier reading holds: at 10.7 M the twist buys nothing on DIP-IMU test after the fine-tune.
+- Joint run of seed 3 at step 1,500: 12.18 on DIP-IMU test (seeds 1 and 2 finished at 11.77, 11.89).
+- No card idle. Mid-run on TotalCapture: 25 M measured mix + RoMo + twist seed 2 10.99 at 30k; 10.7 M the same seed 2 10.82 at 65k;
+  4.8 M the same seed 2 10.99 at 75k.
