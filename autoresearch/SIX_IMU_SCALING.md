@@ -5390,3 +5390,17 @@ Online 4.8 M, complete with two pretraining seeds a side (seeds in brackets):
 - Card 3 (slot of the finished chain): `d384x6_noTC_ANBE_tok_causal_90k_s2`, second pretraining seed of the OLD online 10.7 M mix —
   the 10.7 M online comparison (11.96 / 13.24 / 13.03 against 13.19 / 14.00 / 13.53) has one seed a side; the new recipe's second seed is
   at 45k, the baseline had none.
+
+### Update 19:32 ET, 9 Dec — 10.7 M measured mix + twist, third pretraining seed: TotalCapture 10.90
+
+`s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k_s3`: TotalCapture 10.90 / 10.28 / 4.77 / 5.39, DIP-IMU not adapted 22.16 / 11.70 / 4.97 / 5.71
+(SIP ° / angular ° / positional cm / mesh cm). Three pretraining seeds of this recipe on TotalCapture: 10.84, 10.96, 10.90 — mean
+10.90 / 10.25 / 4.75 / 5.37, range 0.12°.
+
+- The 10.7 M twist recipe is now the best-established number of the study: 10.90 ± 0.06 on held-out TotalCapture from three seeds,
+  against 11.41 (two seeds) for the same mix without the twist, 11.79 (one seed, second at 55k) for the old 10.7 M mix and 12.62 for
+  AMASS alone at that size.
+- With RoMo: 10.81 (one seed; second at 60k with 10.88). Inside the three-seed range, as before.
+- Its fine-tune is at step 500 (12.25; seeds 1 and 2: 12.20, 12.23); the joint run follows and gives the third pretraining seed for the
+  joint result (11.77, 11.89).
+- No card idle. Mid-run: 57 M 11.69 on TotalCapture at 20k; 25 M twist without RoMo 10.92 at 65k; 25 M online 11.82 at 45k.
