@@ -5593,3 +5593,29 @@ vector. SIP ° / angular ° / positional cm.
   these labels are made like the measured set's.
 
 The queued `d256x6_noTC_AXdirBE_tok_mounttw10_180k` started on card 2 when the evaluation ended; ten chains, no card idle.
+
+### Update 05:32 ET, 10 Dec — second pretraining seeds: old 10.7 M mix 11.73 (seed 1: 11.79); online 10.7 M 11.99 (seed 1: 11.96)
+
+TotalCapture, not adapted; SIP ° / angular ° / positional cm / mesh cm.
+
+- `s6_d384x6_noTC_ANBE_tok_90k_s2` (old mix, synthetic Nymeria): 11.73 / 11.17 / 5.04 / 5.67; seed 1 11.79 / 11.22 / 5.03 / 5.67.
+- `s6_d384x6_noTC_AXdirBE_tok_causal_mounttw10_90k_s2` (online, measured mix + twist): 11.99 / 10.57 / 5.27 / 5.96; seed 1
+  11.96 / 10.51 / 5.24 / 5.91.
+
+**10.7 M on held-out TotalCapture, every row now with two or three pretraining seeds:**
+
+| 10.7 M | seeds | mean |
+|---|---|---|
+| old mix (synthetic Nymeria), 918 h | 11.79, 11.73 | 11.76 / 11.20 / 5.04 / 5.67 |
+| measured mix, 950 h | 11.32, 11.50 | 11.41 / 11.06 / 4.88 / 5.51 |
+| measured mix + 10° twist | 10.84, 10.96, 10.90 | 10.90 / 10.25 / 4.75 / 5.37 |
+| measured mix + RoMo + twist, 1,908 h | 10.81, 10.72 | 10.77 / 10.08 / 4.66 / 5.28 |
+
+The ladder at 10.7 M is established rung by rung with non-overlapping seeds: measured Nymeria 0.35°, the twist 0.51°, RoMo 0.13°;
+0.99° and 0.38 cm in total over the old mix.
+
+**Online on held-out TotalCapture, two seeds a side:** 4.8 M 12.25 (12.25, 12.26) → 10.7 M 11.98 (11.96, 11.99): the size step is 0.27°
+and 0.15 cm with seeds that agree to 0.03° — online, size does help with this recipe (the old online mix gained 0.03° from the same
+step, one seed at 10.7 M; its second seed is at 45k). Against the old online 10.7 M mix (13.19) the gain is 1.21°.
+
+Fine-tunes of both seeds are running (old mix at step 750: 12.64; seed 1 final 12.60). No card idle.
