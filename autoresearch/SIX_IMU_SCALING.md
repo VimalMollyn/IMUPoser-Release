@@ -5681,3 +5681,23 @@ TotalCapture after joint training: 11.87 → 11.47 → 11.22 with seeds 0.01-0.1
 **Started** (slots of the two finished chains): third pretraining seeds of the two 10.7 M recipes that have two — card 1
 `d384x6_noTC_ANBE_tok_90k_s3` (old mix), card 5 `d384x6_noTC_AXdirBE_tok_90k_s3` (measured mix) — so that the joint-training ladder
 above has three seeds on every rung.
+
+### Update 09:32 ET, 10 Dec — 25 M measured mix + twist without RoMo, fine-tuned: 11.86 — lowest fine-tuned score; two 25 M twist models now under 12°
+
+`ft_d512x8_noTC_AXdirBE_tok_mounttw10_90k`: 11.86 / 6.36 / 4.04 / 4.82 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+
+DIP-IMU test after the standard fine-tune, the twist recipe, data × size:
+
+| | 950 h | 1,908 h (+ RoMo) |
+|---|---|---|
+| 4.8 M | 12.36 / 6.53 / 4.24 / 5.06 (2 seeds) | 12.34 / 6.62 / 4.28 / 5.13 (2 seeds) |
+| 10.7 M | 12.16 / 6.40 / 4.16 / 4.96 (3 seeds: 12.20, 12.23, 12.07) | 12.19 / 6.45 / 4.14 / 4.94 (2 seeds: 12.22, 12.16) |
+| 25 M | 11.86 / 6.36 / 4.04 / 4.82 (1 seed, new) | 11.94 / 6.44 / 4.10 / 4.90 (1 seed) |
+
+- The two 25 M models are separate pretraining runs (different data); both land below all five 10.7 M runs of the same recipe
+  (12.07-12.23) and below every other fine-tuned model of the study (25 M without the twist 12.16; old 25 M mixes 12.35 / 12.41). So the
+  step 10.7 M → 25 M after the fine-tune, 0.25-0.30° and 0.04-0.12 cm, is supported by two independent runs, on top of 0.15-0.20° from
+  4.8 M → 10.7 M. Size keeps paying after the fine-tune with this recipe (on TotalCapture before adaptation 25 M was flat without RoMo).
+- RoMo after the fine-tune: nothing at any of the three sizes (−0.02, +0.03, +0.08°).
+- The twist at 25 M after the fine-tune: 11.94 against 12.16 with RoMo in both (one seed each) — unlike 10.7 M, where it was 0.10°.
+- Second seeds of both 25 M twist models are training (15k and 50k). Joint run of this model has started. No card idle.
