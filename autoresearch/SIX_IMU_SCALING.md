@@ -5457,3 +5457,18 @@ measured data (on AMASS alone a longer schedule made TotalCapture slightly worse
 - On DIP-IMU without adaptation the gain repeats too (0.9°, 0.33 cm). After the fine-tune and joint training seed 1 showed nothing
   (12.36 = 12.36; 12.10 against 12.15); seed 2's fine-tune has started.
 - No card idle. Mid-run on TotalCapture: 57 M 11.28 at 25k; old 10.7 M mix seed 2 11.77 at 65k; 10.7 M online seed 2 12.10 at 65k.
+
+### Update 23:02 ET, 9 Dec — 4.8 M measured mix + RoMo + twist, second seed, fine-tuned: 12.32 — RoMo adds nothing after the fine-tune (two seeds a side)
+
+`ft_d256x6_noTC_AXdirBER_tok_mounttw10_90k_s2`: 12.32 / 6.61 / 4.29 / 5.14 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm);
+seed 1: 12.36 / 6.62 / 4.27 / 5.12.
+
+| 4.8 M measured mix + twist, fine-tuned, two seeds a side | DIP-IMU test |
+|---|---|
+| with RoMo (1,908 h) | 12.34 / 6.62 / 4.28 / 5.13 (12.36, 12.32) |
+| without RoMo (950 h) | 12.36 / 6.53 / 4.24 / 5.06 (12.36, 12.35) |
+
+Identical in SIP (four runs within 0.04°), RoMo 0.04-0.07 cm behind in position and mesh. So the 0.15° RoMo gives on held-out TotalCapture
+at 4.8 M (22:32 entry) does not carry into the fine-tune — the standard pattern: more data shows before adaptation and is erased by it.
+Joint run of seed 2 has started. No card idle. Mid-run on TotalCapture: 25 M measured mix + RoMo + twist seed 2 11.09 at 35k; 25 M online
+12.24 at 55k; 180k-step run 13.15 at 5k.
