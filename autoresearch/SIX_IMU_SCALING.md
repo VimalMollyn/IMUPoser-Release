@@ -5534,3 +5534,29 @@ DIP-IMU test after the standard fine-tune, measured mix + 10° twist, seed means
 After the fine-tune the amount of data does nothing at either size (0.02-0.03°), and the size step is 0.15-0.20° and 0.08-0.14 cm in
 both columns. The TotalCapture gain from RoMo (0.13-0.16° before adaptation) does not reach DIP-IMU through the fine-tune.
 Joint run of seed 2 at step 1,500: 12.11. No card idle. Mid-run on TotalCapture: 57 M 10.96 at 30k; 180k-step run 11.71 at 20k.
+
+### Update 03:34 ET, 10 Dec — 10.7 M measured mix + RoMo + twist, second seed, joint: 12.03 — RoMo complete at 10.7 M; held-out Xsens evaluation of the new models started
+
+`jt_d384x6_noTC_AXdirBER_tok_mounttw10_90k_s2`: DIP-IMU test 12.03 / 6.17 / 3.99 / 4.79, TotalCapture afterwards 11.13 / 10.88 / 4.76 / 5.41
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1: 11.96 / 6.14 / 3.91 / 4.70 and 11.26.
+
+10.7 M measured mix + 10° twist, with and without RoMo (SIP °; seed means, seeds in brackets):
+
+| | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| with RoMo, 1,908 h (2 seeds) | 10.77 (10.81, 10.72) | 12.19 (12.22, 12.16) | 12.00 (11.96, 12.03) | 11.20 (11.26, 11.13) |
+| without RoMo, 950 h (3 seeds) | 10.90 (10.84, 10.96, 10.90) | 12.16 (12.20, 12.23, 12.07) | 11.92 (11.77, 11.89, 12.11) | 11.22 (11.22, 11.18, 11.24) |
+| RoMo | −0.13° | +0.03° | +0.08° | −0.02° |
+
+At 10.7 M RoMo is worth 0.13° on TotalCapture before adaptation and nothing afterwards on either test set (at 4.8 M it was +0.16° before
+and 0.15° WORSE on TotalCapture after joint training; here that loss is gone). So across two sizes and two to three seeds a side:
+doubling the data with RoMo shows only in the unadapted model.
+
+**Started on card 2** (slot of the finished chain):
+1. `tools/xsens_heldout_eval.sh` (new, `scripts/2. Train/fig3/`): the held-out public Xsens recordings (AnDy 3 participants / 45 trials,
+   Virginia Tech 4 workers / 22 recordings, Emokine 63 clips; no model trained on them) for nine models that did not exist when the
+   first evaluation ran: 4.8 M twist (control: first line reproduces the stored 9.16 / 6.20 / 3.58 on AnDy), 4.8 M + RoMo + twist,
+   10.7 M measured mix, 10.7 M twist (two seeds), 10.7 M + RoMo + twist, old 10.7 M mix, 25 M measured mix + RoMo without and with
+   the twist. Result `xsens_eval/heldout_eval_v2.json`.
+2. Queued behind it (`after_log.sh`): `d256x6_noTC_AXdirBE_tok_mounttw10_180k`, the 4.8 M twist recipe with 180,000 steps (the 10.7 M
+   180k run is at 25k), for the schedule × size question.
