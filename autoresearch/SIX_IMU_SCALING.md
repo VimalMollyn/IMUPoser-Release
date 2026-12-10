@@ -5735,3 +5735,27 @@ Online the size curve stops at 10.7 M under both protocols seen so far: 25 M is 
 and after the fine-tune. Offline the 25 M step did pay after the fine-tune (12.16 → 11.86 / 11.94), so this is a real difference
 between the two settings, with the caveat of one 25 M online seed: the causal model has less to gain from capacity on this data.
 Joint run of the online 25 M model has started. Mid-run: 57 M 11.02 on TotalCapture at 45k. No card idle.
+
+### Update 14:02 ET, 10 Dec — 25 M measured mix + twist without RoMo, joint: 11.77; the twist recipe complete at three sizes under joint training
+
+`jt_d512x8_noTC_AXdirBE_tok_mounttw10_90k`: DIP-IMU test 11.77 / 6.12 / 3.95 / 4.73, TotalCapture afterwards 11.06 / 10.87 / 4.73 / 5.33
+(SIP ° / angular ° / positional cm / mesh cm).
+
+Joint training, measured mix + 10° twist (DIP-IMU test; TotalCapture SIP afterwards in brackets):
+
+| | 950 h | 1,908 h (+ RoMo) |
+|---|---|---|
+| 4.8 M (2 seeds each) | 12.15 / 6.25 / 4.09 / 4.89 (11.46) | 12.10 / 6.30 / 4.06 / 4.87 (11.61) |
+| 10.7 M (3 and 2 seeds) | 11.92 / 6.10 / 4.00 / 4.80 (11.22) | 12.00 / 6.15 / 3.95 / 4.74 (11.20) |
+| 25 M (1 seed each) | 11.77 / 6.12 / 3.95 / 4.73 (11.06) | 11.65 / 6.10 / 3.90 / 4.67 (11.00) |
+
+- Size under joint training: 12.1 → 11.9-12.0 → 11.65-11.77 on DIP-IMU test and 11.5-11.6 → 11.2 → 11.0-11.06 on TotalCapture afterwards.
+  The two 25 M models (different data, separate pretraining) are both at or under the best of the five 10.7 M runs (11.77-12.11) on
+  DIP-IMU test and both under all five on TotalCapture (11.13-11.26). With the fine-tune result (11.86 / 11.94 against 12.07-12.23) this
+  makes three protocols in which the 25 M twist models lead the 10.7 M ones; the DIP-IMU joint step (0.2°) alone would not stand.
+- RoMo under joint training: −0.05, +0.08, −0.12° at the three sizes: nothing.
+- Against the old 25 M mix (12.34 / 11.68, one seed) the 25 M twist models are 0.57-0.69° better on DIP-IMU test and 0.62-0.68° on
+  TotalCapture after joint training. That baseline has one seed in every protocol.
+
+**Started on card 5** (slot of the finished chain): `d512x8_noTC_ANBE_tok_90k_s2`, the second pretraining seed of the old 25 M mix, so
+the 25 M comparison has a two-seed baseline (second seeds of both 25 M twist models are at 20k and 60k).
