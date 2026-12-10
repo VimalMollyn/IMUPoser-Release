@@ -5518,3 +5518,19 @@ Held-out TotalCapture, not adapted, measured mix + 10° twist — data × size w
 - Both effects are small against the levers found earlier on the same benchmark (measured Nymeria 0.4°, twist 0.4-0.5°, a second real
   motion source 0.7-0.8°), and at 4.8 M the RoMo gain disappears or reverses after adaptation (00:32 entry).
 - Fine-tune of seed 2 at step 750: 12.12 (seed 1 final 12.22). No card idle.
+
+### Update 02:02 ET, 10 Dec — 10.7 M measured mix + RoMo + twist, second seed, fine-tuned: 12.16 — no RoMo effect after the fine-tune at 10.7 M either
+
+`ft_d384x6_noTC_AXdirBER_tok_mounttw10_90k_s2`: 12.16 / 6.42 / 4.12 / 4.93 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm);
+seed 1: 12.22 / 6.49 / 4.16 / 4.96.
+
+DIP-IMU test after the standard fine-tune, measured mix + 10° twist, seed means:
+
+| | 950 h | 1,908 h (+ RoMo) |
+|---|---|---|
+| 4.8 M | 12.36 / 6.53 / 4.24 / 5.06 (2 seeds) | 12.34 / 6.62 / 4.28 / 5.13 (2 seeds) |
+| 10.7 M | 12.16 / 6.40 / 4.16 / 4.96 (3 seeds) | 12.19 / 6.45 / 4.14 / 4.94 (2 seeds) |
+
+After the fine-tune the amount of data does nothing at either size (0.02-0.03°), and the size step is 0.15-0.20° and 0.08-0.14 cm in
+both columns. The TotalCapture gain from RoMo (0.13-0.16° before adaptation) does not reach DIP-IMU through the fine-tune.
+Joint run of seed 2 at step 1,500: 12.11. No card idle. Mid-run on TotalCapture: 57 M 10.96 at 30k; 180k-step run 11.71 at 20k.
