@@ -5560,3 +5560,36 @@ doubling the data with RoMo shows only in the unadapted model.
    the twist. Result `xsens_eval/heldout_eval_v2.json`.
 2. Queued behind it (`after_log.sh`): `d256x6_noTC_AXdirBE_tok_mounttw10_180k`, the 4.8 M twist recipe with 180,000 steps (the 10.7 M
    180k run is at 25k), for the schedule × size question.
+
+### Update 04:03 ET, 10 Dec — held-out public Xsens recordings, the new models: size, RoMo and the twist do not move SIP; the twist costs 1.1-2.5° of angular error
+
+`tools/xsens_heldout_eval.sh` → `xsens_eval/heldout_eval_v2.json` (merged into `heldout_eval.json`, old file kept as `heldout_eval_v1.json`).
+Recordings from other laboratories that no model trained on: AnDy participants 909 / 9266 / 9875 (45 trials, 355k frames), Virginia Tech
+workers W1-W4 (22 recordings, 1.44 M frames), Emokine (63 clips, 44k frames). Pretrained models, not adapted, asked with the Nymeria
+vector. SIP ° / angular ° / positional cm.
+
+| model | AnDy | Virginia Tech | Emokine |
+|---|---|---|---|
+| 4.8 M measured mix (from 7 Dec) | 8.99 / 4.85 / 3.62 | 17.02 / 7.14 / 6.08 | 11.73 / 4.88 / 3.62 |
+| 4.8 M + twist (control: reproduces 7 Dec exactly) | 9.16 / 6.20 / 3.58 | 17.24 / 9.61 / 6.04 | 11.35 / 6.02 / 3.45 |
+| 4.8 M + RoMo + twist | 8.96 / 6.17 / 3.47 | 16.96 / 9.53 / 5.95 | 11.39 / 5.92 / 3.41 |
+| 10.7 M old mix (synthetic Nymeria) | 14.68 / 8.05 / 6.04 | 21.60 / 9.67 / 8.44 | 19.18 / 8.42 / 5.98 |
+| 10.7 M measured mix | 8.96 / 4.77 / 3.51 | 16.99 / 7.17 / 6.07 | 11.31 / 4.78 / 3.47 |
+| 10.7 M + twist, seed 1 | 9.20 / 6.35 / 3.51 | 17.22 / 9.68 / 6.06 | 10.78 / 5.89 / 3.29 |
+| 10.7 M + twist, seed 2 | 8.99 / 6.32 / 3.40 | 17.45 / 9.75 / 6.11 | 10.73 / 5.83 / 3.19 |
+| 10.7 M + RoMo + twist | 8.85 / 6.12 / 3.35 | 16.98 / 9.52 / 5.88 | 10.82 / 5.86 / 3.28 |
+| 25 M measured mix + RoMo | 8.75 / 4.68 / 3.48 | 16.82 / 7.16 / 5.99 | 10.26 / 4.68 / 3.19 |
+| 25 M measured mix + RoMo + twist | 8.69 / 6.23 / 3.28 | 16.99 / 9.63 / 5.90 | 10.43 / 5.87 / 3.16 |
+
+- **SIP does not move with size, data or twist on the two large sets**: AnDy 8.69-9.20 and Virginia Tech 16.82-17.45 for all nine
+  measured-mix models, 4.8 M to 25 M, 950 h or 1,908 h (two seeds of one model differ by 0.2° here). Only the small Emokine set improves
+  with size (11.73 → 11.31 → 10.26 without the twist). Positional error improves a little with size and RoMo (AnDy 3.62 → 3.28).
+- **The twist costs angular accuracy at every size**: AnDy +1.35 / +1.58 / +1.55° (4.8 / 10.7 / 25 M), Virginia Tech +2.5° at all three,
+  Emokine +1.1°; SIP and positional error unchanged. Larger models do not grow out of it.
+- So the twist is a trade, now measured at three sizes: +0.4-0.6° SIP on TotalCapture (sensors not aligned to the bones), nothing on
+  SIP elsewhere, and 1.1-2.5° more mean angular error on well-calibrated Xsens recordings (0.2° on DIP-IMU test after the fine-tune).
+  Whether to train with it depends on how the target sensors are mounted and calibrated; it is not a free improvement.
+- The measured-against-synthetic Nymeria gap at 10.7 M is as at 4.8 M (14.7 → 9.0 on AnDy), with the caveat stated before that
+  these labels are made like the measured set's.
+
+The queued `d256x6_noTC_AXdirBE_tok_mounttw10_180k` started on card 2 when the evaluation ended; ten chains, no card idle.

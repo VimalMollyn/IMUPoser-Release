@@ -770,10 +770,14 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         hc = lambda n, t, g: " / ".join(f2(ph[f"{n}|{t}|{g}"][k]) for k in ("sip", "ang", "pos_cm")); hv = lambda n, t, g, k="sip": ph[f"{n}|{t}|{g}"][k]
         hrow = [("AMASS alone", "AMASS", "-"), ("AMASS + Nymeria, synthetic sensors, suit-skeleton labels", "A+Nym_syn_skel", "nymeria"), ("AMASS + Nymeria, measured sensors, suit-skeleton labels", "A+Nym_meas_skel", "nymeria"),
                 ("+ the other subjects of the public sets, asked with Nymeria's vector", "A+Nym+public_train", "nymeria"), ("the same model asked with the public sets' own vector", "A+Nym+public_train", "spare1"),
-                ("Four-set mix, Nymeria measured", "mix_meas_skel", "nymeria"), ("the same with twist-only mounting rotations", "mix_meas_skel_twist", "nymeria")]
+                ("Four-set mix, Nymeria measured", "mix_meas_skel", "nymeria"), ("the same with twist-only mounting rotations", "mix_meas_skel_twist", "nymeria"),
+                ("the same + RoMo + twist", "romo_tw5", "nymeria"),
+                ("10.7 M: four-set mix as before (synthetic Nymeria)", "old10", "nymeria"), ("10.7 M: four-set mix, Nymeria measured", "mix10", "nymeria"),
+                ("10.7 M: the same with the twist, seed 1", "tw10", "nymeria"), ("10.7 M: the same with the twist, seed 2", "tw10_s2", "nymeria"), ("10.7 M: + RoMo + twist", "romo_tw10", "nymeria"),
+                ("25 M: four-set mix, Nymeria measured, + RoMo", "romo25", "nymeria"), ("25 M: the same with the twist", "romo_tw25", "nymeria")]
         hrow = [r for r in hrow if f"{r[1]}|{r[2]}|xsens_andy" in ph]
         A("<h4>The same test on subjects no model saw, with one model trained on the other subjects</h4>")
-        A(table(["4.8 M, not adapted"] + [lab for _, lab in hs], [[lab] + [hc(n, t, g) for g, _ in hs] for lab, n, t in hrow]))
+        A(table(["4.8 M unless noted, not adapted"] + [lab for _, lab in hs], [[lab] + [hc(n, t, g) for g, _ in hs] for lab, n, t in hrow]))
         A("<p class='muted'>SIP ° / angular ° / position cm. Held out by subject: AnDy participants 909, 9266 and 9875 (45 trials), the four Virginia Tech workers (22 recordings), all of Emokine. "
           f"Measured against synthetic sensors again: {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_andy'))}° → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_andy'))}° on AnDy and {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_virginia'))}° → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_virginia'))}° on Virginia Tech "
           f"(position {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_virginia', 'pos_cm'))} → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_virginia', 'pos_cm'))} cm). "
@@ -782,6 +786,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
              f"and not where they are a different group (Virginia Tech workers: {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_virginia'))}° → {f2(hv('A+Nym+public_train', 'nymeria', 'xsens_virginia'))}°). On DIP-IMU test the same addition costs 0.3° after adaptation (table above). ")
           + ("" if "mix_meas_skel_twist|nymeria|xsens_andy" not in ph else
              f"The twist-only rotations, which help TotalCapture, cost angular accuracy on these well-calibrated recordings ({f2(hv('mix_meas_skel', 'nymeria', 'xsens_andy', 'ang'))}° → {f2(hv('mix_meas_skel_twist', 'nymeria', 'xsens_andy', 'ang'))}° on AnDy, {f2(hv('mix_meas_skel', 'nymeria', 'xsens_virginia', 'ang'))}° → {f2(hv('mix_meas_skel_twist', 'nymeria', 'xsens_virginia', 'ang'))}° on Virginia Tech) with SIP unchanged.")
+          + ("" if "romo_tw25|nymeria|xsens_andy" not in ph else
+             (lambda ms: f" <b>Larger models, RoMo and the twist (added 10 December):</b> on these recordings none of them moves SIP. Every measured-mix model from 4.8 M to 25 M reads {f2(min(hv(m, 'nymeria', 'xsens_andy') for m in ms))}–{f2(max(hv(m, 'nymeria', 'xsens_andy') for m in ms))}° on AnDy and {f2(min(hv(m, 'nymeria', 'xsens_virginia') for m in ms))}–{f2(max(hv(m, 'nymeria', 'xsens_virginia') for m in ms))}° on the Virginia Tech workers; only the small Emokine set improves with size ({f2(hv('mix_meas_skel', 'nymeria', 'xsens_emokine'))}° at 4.8 M, {f2(hv('mix10', 'nymeria', 'xsens_emokine'))}° at 10.7 M, {f2(hv('romo25', 'nymeria', 'xsens_emokine'))}° at 25 M with RoMo). "
+              f"The twist costs angular accuracy at every size: {f2(hv('mix10', 'nymeria', 'xsens_andy', 'ang'))}° → {f2(hv('tw10', 'nymeria', 'xsens_andy', 'ang'))}° at 10.7 M and {f2(hv('romo25', 'nymeria', 'xsens_andy', 'ang'))}° → {f2(hv('romo_tw25', 'nymeria', 'xsens_andy', 'ang'))}° at 25 M on AnDy, {f2(hv('romo25', 'nymeria', 'xsens_virginia', 'ang'))}° → {f2(hv('romo_tw25', 'nymeria', 'xsens_virginia', 'ang'))}° on Virginia Tech. "
+              "So the twist is a trade: it buys 0.4–0.6° SIP where sensors are not aligned to the bones (TotalCapture) and costs 1.1–2.5° of mean angular error where they are (these recordings; 0.2° on DIP-IMU test after the fine-tune).")(
+                 ["mix_meas_skel", "mix_meas_skel_twist", "romo_tw5", "mix10", "tw10", "tw10_s2", "romo_tw10", "romo25", "romo_tw25"]))
           + "</p>")
 
     A("<h3>The same question under every protocol</h3>")
