@@ -5720,3 +5720,18 @@ not (0.02°, 0.05 cm). The 25 M model is the smoothest of the three (jitter 23.8
 did offline (fine-tune 12.16 → 11.86), is what its fine-tune (13.20 at step 750; 10.7 M final 13.27 two seeds) and joint run will show.
 Mid-run: 25 M + RoMo + twist seed 2 10.66 on TotalCapture at 60k (seed 1 final 10.68); 25 M (no RoMo) joint 11.71 at step 6,000;
 180k-step runs 10.80 (10.7 M, 75k) and 11.26 (4.8 M, 70k). No card idle.
+
+### Update 13:32 ET, 10 Dec — online 25 M, fine-tuned: 13.25 — level with online 10.7 M after adaptation too
+
+`ft_d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k`: 13.25 / 6.76 / 4.62 / 5.48 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+
+| online, measured mix + twist | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|
+| 4.8 M (2 seeds) | 12.25 | 13.68 / 6.88 / 4.72 / 5.61 |
+| 10.7 M (2 seeds) | 11.98 | 13.27 / 6.71 / 4.62 / 5.47 |
+| 25 M (1 seed) | 11.96 | 13.25 / 6.76 / 4.62 / 5.48 |
+
+Online the size curve stops at 10.7 M under both protocols seen so far: 25 M is within 0.02° and 0.01 cm of 10.7 M before adaptation
+and after the fine-tune. Offline the 25 M step did pay after the fine-tune (12.16 → 11.86 / 11.94), so this is a real difference
+between the two settings, with the caveat of one 25 M online seed: the causal model has less to gain from capacity on this data.
+Joint run of the online 25 M model has started. Mid-run: 57 M 11.02 on TotalCapture at 45k. No card idle.
