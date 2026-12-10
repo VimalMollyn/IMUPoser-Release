@@ -5759,3 +5759,25 @@ Joint training, measured mix + 10° twist (DIP-IMU test; TotalCapture SIP afterw
 
 **Started on card 5** (slot of the finished chain): `d512x8_noTC_ANBE_tok_90k_s2`, the second pretraining seed of the old 25 M mix, so
 the 25 M comparison has a two-seed baseline (second seeds of both 25 M twist models are at 20k and 60k).
+
+### Update 16:32 ET, 10 Dec — online 25 M, joint: 12.98 — the online 25 M model is level with online 10.7 M under every protocol
+
+`jt_d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k`: DIP-IMU test 12.98 / 6.49 / 4.40 / 5.24, TotalCapture afterwards 12.15 / 11.21 / 5.25 / 5.94
+(SIP ° / angular ° / positional cm / mesh cm). This completes the online 25 M chain (one pretraining seed).
+
+Online (past only), measured mix + 10° twist, 950 h, SIP °:
+
+| size | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 4.8 M (2 seeds) | 12.25 | 13.68 (13.52, 13.84) | 13.29 (13.18, 13.41) | 12.56 (12.54, 12.59) |
+| 10.7 M (2 seeds) | 11.98 | 13.27 (13.24, 13.29) | 13.02 (13.03, 13.00) | 12.23 (12.12, 12.33) |
+| 25 M (1 seed) | 11.96 | 13.25 | 12.98 | 12.15 |
+
+- 10.7 M → 25 M online: 0.02, 0.02, 0.04 and 0.08° in the four columns, each inside the spread of the two 10.7 M seeds. 4.8 M → 10.7 M
+  was 0.27-0.41° in every column with non-overlapping seeds in three of the four.
+- Offline, same data and recipe, the 25 M step is 0.15-0.3° after adaptation (fine-tune 12.16 → 11.86, joint 11.92 → 11.77, TotalCapture
+  after joint 11.22 → 11.06). So the past-only model stops gaining from capacity one size earlier than the offline one on this 950 h mix.
+  Caveat: one online 25 M pretraining seed; the differences it would have to hide (0.15-0.3°) are at the edge of what one seed can hide.
+
+**Started on card 2** (slot of the finished chain): `d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k_s2`, the second pretraining seed of the
+online 25 M model, so this row gets the same two seeds as the two smaller sizes.
