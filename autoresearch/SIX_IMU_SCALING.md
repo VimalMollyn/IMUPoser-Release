@@ -5496,3 +5496,25 @@ Joint run of seed 2 has started. No card idle. Mid-run on TotalCapture: 25 M mea
 
 **Started on card 1** (slot of the finished chain): `d512x8_noTC_AXdirBE_tok_mounttw10_90k_s2`, the second pretraining seed of the 25 M
 measured mix + twist WITHOUT RoMo — the last missing cell of the two-seed grid {4.8, 10.7, 25 M} × {950, 1,908 h}.
+
+### Update 01:32 ET, 10 Dec — 10.7 M measured mix + RoMo + twist, second pretraining seed: TotalCapture 10.72 (seed 1: 10.81)
+
+`s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k_s2`: TotalCapture 10.72 / 10.10 / 4.66 / 5.30, DIP-IMU not adapted 21.57 / 11.27 / 4.89 / 5.71
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1: 10.81 / 10.07 / 4.65 / 5.27.
+
+Held-out TotalCapture, not adapted, measured mix + 10° twist — data × size with seed means (seeds in brackets):
+
+| | 950 h | 1,908 h (+ RoMo) | RoMo is worth |
+|---|---|---|---|
+| 4.8 M | 11.14 / 10.30 / 4.87 / 5.50 (11.09, 11.18) | 10.98 / 10.15 / 4.80 / 5.43 (10.97, 10.99) | 0.16° / 0.07 cm |
+| 10.7 M | 10.90 / 10.25 / 4.75 / 5.37 (10.84, 10.96, 10.90) | 10.77 / 10.08 / 4.66 / 5.28 (10.81, 10.72) | 0.13° / 0.09 cm |
+| 25 M | running (10.91 at 75k; seed 2 started) | 10.68 / 10.13 / 4.62 / 5.24 (one seed; seed 2 at 40k) | |
+| size step 4.8 → 10.7 M | 0.24° / 0.12 cm | 0.21° / 0.14 cm | |
+
+- At both sizes with two or three seeds a side the seed ranges with and without RoMo do not overlap: doubling the data is worth
+  0.13-0.16° and 0.07-0.09 cm on held-out TotalCapture before adaptation, and going from 4.8 M to 10.7 M is worth 0.21-0.24° and
+  0.12-0.14 cm with either amount of data. The two effects add (10.7 M + RoMo is 0.37° under 4.8 M without); neither grows with the other
+  between these two sizes. This is the cleanest data × size table of the study: every cell has at least two seeds.
+- Both effects are small against the levers found earlier on the same benchmark (measured Nymeria 0.4°, twist 0.4-0.5°, a second real
+  motion source 0.7-0.8°), and at 4.8 M the RoMo gain disappears or reverses after adaptation (00:32 entry).
+- Fine-tune of seed 2 at step 750: 12.12 (seed 1 final 12.22). No card idle.
