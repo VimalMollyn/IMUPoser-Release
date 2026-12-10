@@ -5781,3 +5781,8 @@ Online (past only), measured mix + 10° twist, 950 h, SIP °:
 
 **Started on card 2** (slot of the finished chain): `d512x8_noTC_AXdirBE_tok_causal_mounttw10_90k_s2`, the second pretraining seed of the
 online 25 M model, so this row gets the same two seeds as the two smaller sizes.
+
+**Results page moved (16:35 ET, 10 Dec).** The session's claude.ai account changed between 14:02 and 16:32 ET; the page named in the
+earlier updates (`…/artifact/TGWnnYTMmuU95NE6J9kbkw`, last updated 14:02 ET) belongs to the other account and cannot be opened or
+updated from this one. The page is published again under the current account and is updated there from now on:
+https://claude.ai/artifact/8zDTThL3GVqGcs6WgGxyFR. Source as before: `autoresearch/six_imu_report.html`.
