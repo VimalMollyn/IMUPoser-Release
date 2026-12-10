@@ -5472,3 +5472,27 @@ Identical in SIP (four runs within 0.04°), RoMo 0.04-0.07 cm behind in position
 at 4.8 M (22:32 entry) does not carry into the fine-tune — the standard pattern: more data shows before adaptation and is erased by it.
 Joint run of seed 2 has started. No card idle. Mid-run on TotalCapture: 25 M measured mix + RoMo + twist seed 2 11.09 at 35k; 25 M online
 12.24 at 55k; 180k-step run 13.15 at 5k.
+
+### Update 00:32 ET, 10 Dec — 4.8 M measured mix + RoMo + twist, second seed, joint: 12.11; RoMo at 4.8 M complete with two seeds a side
+
+`jt_d256x6_noTC_AXdirBER_tok_mounttw10_90k_s2`: DIP-IMU test 12.11 / 6.30 / 4.06 / 4.87, TotalCapture afterwards 11.62 / 10.95 / 4.88 / 5.52
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1: 12.10 / 6.30 / 4.05 / 4.87 and 11.60.
+
+4.8 M measured mix + 10° twist, with and without RoMo, two pretraining seeds a side (SIP °; seeds in brackets):
+
+| | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| with RoMo, 1,908 h | 10.98 (10.97, 10.99) | 12.34 (12.36, 12.32) | 12.10 (12.10, 12.11) | 11.61 (11.60, 11.62) |
+| without RoMo, 950 h | 11.14 (11.09, 11.18) | 12.36 (12.36, 12.35) | 12.15 (12.13, 12.17) | 11.46 (11.42, 11.51) |
+| RoMo | −0.16° | −0.02° | −0.05° | +0.15° |
+
+- On DIP-IMU test RoMo changes nothing under either adaptation (seeds within 0.04° of each other on both sides).
+- On TotalCapture RoMo helps BEFORE adaptation (0.16°, non-overlapping seeds) and is 0.15° WORSE AFTER joint training (11.60-11.62
+  against 11.42-11.51, also non-overlapping). So doubling the data with video-estimated motion gives a small real gain for the unadapted
+  model and a small real loss once the model has been through the joint phase; the two cancel. The joint phase mixes DIP-IMU into the
+  whole training set at a 20 % share, so with RoMo in it each real-motion set gets a smaller share — a plausible reason, not tested.
+- Net for a 4.8 M model: RoMo is not worth adding. At 25 M the first seeds read differently (joint 11.65 / TotalCapture 11.00 with RoMo,
+  the best of the study); that comparison needs its 950 h partner, which is at 75k, and second seeds.
+
+**Started on card 1** (slot of the finished chain): `d512x8_noTC_AXdirBE_tok_mounttw10_90k_s2`, the second pretraining seed of the 25 M
+measured mix + twist WITHOUT RoMo — the last missing cell of the two-seed grid {4.8, 10.7, 25 M} × {950, 1,908 h}.
