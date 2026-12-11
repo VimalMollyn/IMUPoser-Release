@@ -5980,3 +5980,25 @@ Held-out TotalCapture before adaptation, measured mix + 10° twist (SIP °):
 - Page: headline now names 25 M with RoMo (10.69, two seeds) and the 180,000-step result; the schedule paragraph has the 10.7 M
   numbers and the comparison across sizes. Fine-tune of the long 10.7 M run is in progress (12.16 at step 500; 90,000-step seeds
   finished at 12.07-12.23), joint follows.
+
+### Update 10:32 ET, 11 Dec — 10.7 M at 180,000 steps, fine-tuned: 12.15 — level with the 90,000-step seeds; the schedule gain does not survive the fine-tune
+
+`ft_d384x6_noTC_AXdirBE_tok_mounttw10_180k`: 12.15 / 6.38 / 4.15 / 4.96 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+The three 90,000-step seeds: 12.20 / 6.45 / 4.17 / 4.98, 12.23 / 6.37 / 4.15 / 4.93, 12.07 / 6.38 / 4.15 / 4.96; mean 12.16 / 6.40 / 4.16 / 4.96.
+
+Gain of 180,000 over 90,000 steps, measured mix + 10° twist, one long seed per size (SIP °):
+
+| size | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|
+| 4.8 M | 0.07 | 0.18 |
+| 10.7 M | 0.24 | 0.01 |
+
+- At 10.7 M the long model is 0.24° better as pretrained and exactly at the mean of the short seeds after the fine-tune, on all four
+  measures. The fine-tune curve is flat from step 500 on (12.16, 12.15, 12.14, 12.13, 12.15), so it is not a fine-tune that ran short.
+- **This qualifies the 10:03 entry.** "The schedule pays at 10.7 M" holds for the held-out set before adaptation. The conclusion drawn
+  there, that the 90,000-step 25 M and 57 M results understate the large models, is supported for their TotalCapture scores before
+  adaptation only; for adapted DIP-IMU scores it is open, and at 10.7 M the answer after the fine-tune is no.
+- The two sizes disagree about the fine-tune (0.18° at 4.8 M, 0.01° at 10.7 M), each from one long seed. A 4.8 M fine-tune has
+  moved by up to 0.3° between pretraining seeds, so the 4.8 M figure is the weaker of the two; the joint run of the 10.7 M model
+  (started 10:15) and the second long 10.7 M seed are the next readings.
+- Page: the schedule paragraph now gives the gain by protocol, and the headline says the advantage is gone after the fine-tune.

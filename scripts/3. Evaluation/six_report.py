@@ -307,7 +307,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                        + ("" if not (done("s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k") and done("s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k") and done("s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k")) else
                           (lambda rl, nw: f"<b>Trained for 180,000 steps in place of 90,000, the 10.7 M model without RoMo reaches {f2(mval(rl, 'tc'))}°</b> ({nw[len(rl) - 1]}): "
                                           f"{f2(mval(seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc') - mval(rl, 'tc'))}° from the schedule, against "
-                                          f"{f2(mval(seeds('s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k'), 'tc') - mval(seeds('s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k'), 'tc'))}° for the step from 10.7 M to 25 M at 90,000 steps. ")(
+                                          f"{f2(mval(seeds('s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k'), 'tc') - mval(seeds('s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k'), 'tc'))}° for the step from 10.7 M to 25 M at 90,000 steps. "
+                                          + ("" if not done("ft_d384x6_noTC_AXdirBE_tok_mounttw10_180k") else
+                                             f"After the standard fine-tune that advantage is gone: {f2(val('ft_d384x6_noTC_AXdirBE_tok_mounttw10_180k'))}° on DIP-IMU test against {f2(mval(seeds('ft_d384x6_noTC_AXdirBE_tok_mounttw10_90k')))}° for the 90,000-step seeds. "))(
                               seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k"), ("one seed", "two seeds", "three seeds")))
                        + ("" if len(seeds("jt_d384x6_noTC_AXdirBE_tok_90k")) < 2 else
                           f"On DIP-IMU test under joint training the measured mix shows no established gain at 10.7 M: two seeds read {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_AXdirBE_tok_90k'))}°, against {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_ANBE_tok_90k'))}° for the mix before."))
@@ -742,9 +744,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             A("<p><b>Is 90,000 steps enough? (11 December)</b> The twist recipe trained for twice as long, one seed each. "
               + sched("4.8 M", L5, seeds(TWX())) + sched("10.7 M", TWX("d384x6").replace("_90k", "_180k"), seeds(TWX("d384x6")))
               + sched("10.7 M with RoMo (1,908 h)", TWX("d384x6", "BER").replace("_90k", "_180k"), seeds(TWX("d384x6", "BER")))
-              + ("" if not done(L10) or dsch(L10, seeds(TWX("d384x6"))) < dsch(L5, seeds(TWX())) + 0.1 else
-                 f"<b>The longer schedule pays more at the larger size</b> ({f2(dsch(L5, seeds(TWX())))}° at 4.8 M, {f2(dsch(L10, seeds(TWX('d384x6'))))}° at 10.7 M on TotalCapture): the 4.8 M model was close to converged at 90,000 steps and the 10.7 M model was not. "
-                 "The 25 M and 57 M models were also trained for 90,000 steps, so the size curves on this page probably understate what they can reach. ")
+              + ("" if not done(L10) else
+                 (lambda S5, S10, dad:
+                    f"<b>On TotalCapture before adaptation the longer schedule pays more at the larger size</b> ({f2(dsch(L5, S5))}° at 4.8 M, {f2(dsch(L10, S10))}° at 10.7 M). "
+                    + ("" if not (done(L5.replace("s6_", "ft_", 1)) and done(L10.replace("s6_", "ft_", 1))) else
+                       (f"<b>After the standard fine-tune it does not:</b> {f2(dad(L5, S5, 'ft_'))}° at 4.8 M and {f2(dad(L10, S10, 'ft_'))}° at 10.7 M, where the long model fine-tunes to the mean of the 90,000-step seeds. "
+                        "The longer schedule improves the model as pretrained, and the fine-tune on DIP-IMU train removes that advantage at 10.7 M. " if dad(L10, S10, "ft_") < 0.1 else
+                        f"After the standard fine-tune the gain is {f2(dad(L5, S5, 'ft_'))}° at 4.8 M and {f2(dad(L10, S10, 'ft_'))}° at 10.7 M. "))
+                    + ("" if not (done(L5.replace("s6_", "jt_", 1)) and done(L10.replace("s6_", "jt_", 1))) else
+                       f"Under joint training the gain is {f2(dad(L5, S5, 'jt_'))}° and {f2(dad(L10, S10, 'jt_'))}° on DIP-IMU test, {f2(dad(L5, S5, 'jt_', 'tc'))}° and {f2(dad(L10, S10, 'jt_', 'tc'))}° on TotalCapture afterwards. ")
+                    + "The 25 M and 57 M models were also trained for 90,000 steps, so their TotalCapture scores before adaptation probably understate them; for their adapted DIP-IMU scores this is open. One long seed per size. ")(
+                  seeds(TWX()), seeds(TWX("d384x6")),
+                  lambda L, S, pre, sc="dip": mval([r for r in sub2([q for q in S if done(q)], pre) if done(r)], sc) - val(L.replace("s6_", pre, 1), sc)))
               + "</p>")
         XO, jx = "s6_d256x6_Xdir_tok_90k", "jt_d256x6_Xdir_tok_90k"
         if done(XO) and done("ft_d256x6_Xdir_tok_90k"):
