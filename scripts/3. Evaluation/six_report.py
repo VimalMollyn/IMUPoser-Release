@@ -705,23 +705,34 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               + "</p>")
         J1, J2, J0 = "jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k", "jt_d384x6_noTC_AXdirBE_tok_90k", "jt_d384x6_noTC_ANBE_tok_90k"
         if done(J1) and done(J2) and done(J0):
-            jb = "jt_d512x8_noTC_ANBER_tok_90k"; z1, z2 = seeds(J1), seeds(J2); jeach = lambda z, sc="dip": " and ".join(f2(val(r, sc)) for r in z)
+            jb = "jt_d512x8_noTC_ANBER_tok_90k"; z1, z2, z0 = seeds(J1), seeds(J2), seeds(J0); jeach = lambda z, sc="dip": " and ".join(f2(val(r, sc)) for r in z)
             nsd2 = lambda z: f" ({len(z)} seeds: {jeach(z)}°)" if len(z) > 1 else " (one seed)"
             A(f"<p><b>DIP-IMU test under joint training, 10.7 M models:</b> the measured mix reaches {quad(z2)}{nsd2(z2)} and with the twist {quad(z1)}{nsd2(z1)}; "
-              f"the 10.7 M mix before the Xsens data {quad(J0)} (one seed)"
+              f"the 10.7 M mix before the Xsens data {quad(z0)}{nsd2(z0)}"
               + ("" if not done(jb) else f", and the best earlier model (25 M, the old mix with RoMo) {quad(jb)}")
               + ". "
               + ("Each is one seed, and joint training has differed by up to 0.4° between seeds, so the second seeds (training) decide how much of the 0.25–0.37° gain holds. " if len(z2) < 2 else
-                 f"The first seed of the measured mix read {f2(val(z2[0]))}° and was reported as the best joint result; the second came in at {f2(val(z2[1]))}°. In the mean the measured mix is {f2(val(J0) - mval(z2))}° under the mix before the Xsens data on DIP-IMU test, "
+                 f"The first seed of the measured mix read {f2(val(z2[0]))}° and was reported as the best joint result; the second came in at {f2(val(z2[1]))}°. In the mean the measured mix is {f2(mval(z0) - mval(z2))}° under the mix before the Xsens data on DIP-IMU test, "
                  "with equal position and mesh error: under this protocol the measured data shows no established gain on DIP-IMU at 10.7 M. "
-                 f"What repeats is TotalCapture after joint training: {jeach(z2, 'tc')}° in the two seeds against {f2(val(J0, 'tc'))}°. "
+                 f"What repeats is TotalCapture after joint training: {jeach(z2, 'tc')}° in the two seeds against {jeach(z0, 'tc')}° for the mix before. "
                  + ("The twist model's score is one seed and has to be read the same way until its second seed finishes. " if len(z1) < 2 else
-                    f"With the twist the pretraining seeds read {', '.join(f2(val(r)) for r in z1)}°: their mean is {f2(mval(z2) - mval(z1))}° under the measured mix without the twist and {f2(val(J0) - mval(z1))}° under the mix before the Xsens data "
-                    f"(one seed on that side; its second is training). Both differences are smaller than the {f2(max(val(r) for r in z1) - min(val(r) for r in z1))}° between the twist model's own seeds, so on DIP-IMU test they are not established either. "
-                    f"On TotalCapture after joint training the twist model's seeds read {', '.join(f2(val(r, 'tc')) for r in z1)}°, {f2(mval(z2, 'tc') - mval(z1, 'tc'))}° and {f2(val(J0, 'tc') - mval(z1, 'tc'))}° under the other two: that part is solid. "))
+                    f"With the twist the pretraining seeds read {', '.join(f2(val(r)) for r in z1)}°: their mean is {f2(mval(z2) - mval(z1))}° under the measured mix without the twist and {f2(mval(z0) - mval(z1))}° under the mix before the Xsens data"
+                    + (" (one seed on that side)" if len(z0) < 2 else "") + ". "
+                    + (f"Both differences are smaller than the {f2(max(val(r) for r in z1) - min(val(r) for r in z1))}° between the twist model's own seeds, so on DIP-IMU test they are not established either. "
+                       if max(mval(z2) - mval(z1), mval(z0) - mval(z1)) < max(val(r) for r in z1) - min(val(r) for r in z1) else
+                       f"The twist model's own seeds span {f2(max(val(r) for r in z1) - min(val(r) for r in z1))}°, so only the larger of the two differences stands out of the seed spread. ")
+                    + f"On TotalCapture after joint training the twist model's seeds read {', '.join(f2(val(r, 'tc')) for r in z1)}°, {f2(mval(z2, 'tc') - mval(z1, 'tc'))}° and {f2(mval(z0, 'tc') - mval(z1, 'tc'))}° under the other two: that part is solid. "))
               + ("" if not done("jt_d512x8_noTC_AXdirBER_tok_90k") else
                  f"The 25 M model on the measured mix with RoMo reaches {quad('jt_d512x8_noTC_AXdirBER_tok_90k')} (TotalCapture {f2(val('jt_d512x8_noTC_AXdirBER_tok_90k', 'tc'))}°), level with the 25 M old mix + RoMo on DIP-IMU test. "
-                 "So DIP-IMU test under joint training sits in a band of about half a degree (11.8–12.3°) for all 10.7 M and 25 M recipes here, and two seeds of one recipe span most of that band; the measured set's gain is on TotalCapture.")
+                 "So DIP-IMU test under joint training sits in a band of about half a degree (11.8–12.3°) for all 10.7 M recipes and for the 25 M ones without the twist, and two seeds of one recipe span most of that band; at 10.7 M the measured set's gain is on TotalCapture. ")
+              + ("" if not done("jt_d512x8_noTC_AXdirBER_tok_mounttw10_90k") else
+                 (lambda zb, zr, zn: f"<b>At 25 M with the twist the models leave that band:</b> {quad(zb)}{nsd2(zb)} with RoMo"
+                    + ("" if not any(done(r) for r in zn) else f" and {quad(zn)}{nsd2(zn)} without")
+                    + f", against {quad(zr)}{nsd2(zr)} for the 10.7 M model on the same data as the first. "
+                    + (f"The nearest seeds of the two sizes are {f2(min(val(r) for r in zr) - max(val(r) for r in zb))}° apart: under joint training the step from 10.7 M to 25 M is established on DIP-IMU test ({f2(mval(zr) - mval(zb))}°), where the 10.7 M recipes could not be told apart. "
+                       if len(zb) > 1 and len(zr) > 1 and min(val(r) for r in zr) - max(val(r) for r in zb) > 0.15 else "")
+                    + f"TotalCapture afterwards: {f2(mval(zb, 'tc'))}° against {f2(mval(zr, 'tc'))}°.")(
+                  seeds("jt_d512x8_noTC_AXdirBER_tok_mounttw10_90k"), seeds("jt_d384x6_noTC_AXdirBER_tok_mounttw10_90k"), seeds("jt_d512x8_noTC_AXdirBE_tok_mounttw10_90k")))
               + "</p>")
         L5 = TWX().replace("_90k", "_180k")
         if done(L5):

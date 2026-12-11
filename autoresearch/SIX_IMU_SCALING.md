@@ -6002,3 +6002,32 @@ Gain of 180,000 over 90,000 steps, measured mix + 10° twist, one long seed per 
   moved by up to 0.3° between pretraining seeds, so the 4.8 M figure is the weaker of the two; the joint run of the 10.7 M model
   (started 10:15) and the second long 10.7 M seed are the next readings.
 - Page: the schedule paragraph now gives the gain by protocol, and the headline says the advantage is gone after the fine-tune.
+
+### Update 11:03 ET, 11 Dec — 25 M + RoMo + twist seed 2, joint: 11.51 — the 25 M step under joint training is established (0.42°)
+
+`jt_d512x8_noTC_AXdirBER_tok_mounttw10_90k_s2`: DIP-IMU test 11.51 / 6.11 / 3.87 / 4.65, TotalCapture afterwards 11.14 / 10.92 / 4.72 / 5.35
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1 was 11.65 and 11.00. Mean 11.58 / 6.10 / 3.88 / 4.66, TotalCapture 11.07.
+This completes the second seed of the 25 M + RoMo + twist recipe. 11.51 is the lowest DIP-IMU test score of any run in the study.
+
+Measured mix + RoMo + 10° twist (1,908 h), 90,000 steps, two pretraining seeds per size (SIP °):
+
+| size | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 4.8 M | 10.98 (10.97, 10.99) | 12.34 (12.36, 12.32) | 12.10 (12.10, 12.11) | 11.61 (11.60, 11.62) |
+| 10.7 M | 10.77 (10.81, 10.72) | 12.19 (12.22, 12.16) | 12.00 (11.96, 12.03) | 11.20 (11.26, 11.13) |
+| 25 M | 10.69 (10.68, 10.70) | 11.95 (11.94, 11.95) | 11.58 (11.65, 11.51) | 11.07 (11.00, 11.14) |
+
+- Step 10.7 M → 25 M: 0.08° before adaptation, 0.24° fine-tuned, 0.42° under joint training, 0.13° on TotalCapture after joint.
+  Fine-tuned and joint are established (nearest seeds 0.21° and 0.31° apart); the two TotalCapture columns are small or overlapping.
+- Step 4.8 M → 10.7 M: 0.21°, 0.15°, 0.10°, 0.41°. So on DIP-IMU test after adaptation the size curve steepens towards 25 M
+  (0.15 → 0.24 fine-tuned, 0.10 → 0.42 joint), while on TotalCapture it flattens (0.21 → 0.08, 0.41 → 0.13). The two benchmarks
+  disagree about where size stops paying.
+- Until now no recipe at 10.7 M could be told apart from another on DIP-IMU test under joint training (band 11.8-12.3, seeds spanning
+  most of it). The 25 M twist models are the first outside that band: 11.58 with RoMo (two seeds), 11.77 without (one seed).
+- Page: the joint paragraph was stale in two places (old 10.7 M baseline shown as one seed; "all 10.7 M and 25 M recipes sit in one
+  band"); both are now computed from the runs, with the 25 M twist models named.
+
+**Started on card 3** (slot of the finished chain, next to the 10.7 M + RoMo 180,000-step run):
+`s6_d512x8_noTC_AXdirBER_tok_mounttw10_180k`, the same 25 M recipe for 180,000 steps, with fine-tune and joint run; about four days.
+It answers whether the 25 M model gains from the longer schedule: at 10.7 M that was 0.24° on TotalCapture before adaptation and
+nothing after the fine-tune.
