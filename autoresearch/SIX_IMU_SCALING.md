@@ -5955,3 +5955,28 @@ DIP-IMU test after the standard fine-tune, measured mix + RoMo + 10° twist (1,9
   adaptation to DIP-IMU more than on the held-out set.
 - Without RoMo the one 25 M seed fine-tuned to 11.86; the old 25 M mix to 12.35 (one seed each, second seeds training).
 Joint run of this seed has started. No card idle.
+
+### Update 10:03 ET, 11 Dec — 10.7 M twist recipe at 180,000 steps: TotalCapture 10.66 (90,000 steps: 10.84, 10.96, 10.90) — the schedule pays at 10.7 M
+
+`s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k` (measured mix 950 h, 10° twist, 10.7 M, twice the usual schedule): TotalCapture
+10.66 / 10.22 / 4.65 / 5.26 (jitter 11.5), DIP-IMU not adapted 22.01 / 11.93 / 5.02 / 5.81 (SIP ° / angular ° / positional cm / mesh cm).
+
+Held-out TotalCapture before adaptation, measured mix + 10° twist (SIP °):
+
+| size | 90,000 steps | 180,000 steps (1 seed) | gain |
+|---|---|---|---|
+| 4.8 M | 11.14 (11.09, 11.18) | 11.07 | 0.07 |
+| 10.7 M | 10.90 (10.84, 10.96, 10.90) | 10.66 | 0.24 |
+
+- At 10.7 M the long run is 0.24° and 0.10 cm under the mean of three 90,000-step seeds, twice the 0.12° those seeds span and 0.18°
+  under the best of them. Its last eleven evaluations (steps 130,000 to 180,000) all lie between 10.57 and 10.71, under every
+  90,000-step seed. One long seed; the second (started 03:02) is at step 30,000.
+- The schedule pays more at the larger size (0.07° at 4.8 M, 0.24° at 10.7 M): the 4.8 M model was close to converged at 90,000
+  steps and the 10.7 M model was not.
+- For scale, 10.66 at 10.7 M / 950 h / 180,000 steps is level with 10.69 (10.68, 10.70) at 25 M / 1,908 h / 90,000 steps: here the
+  schedule bought 0.24°, where the step from 10.7 M to 25 M at 90,000 steps bought 0.08° (with RoMo) or nothing (without).
+- Consequence for the study: the 25 M and 57 M models were all trained for 90,000 steps, so the size curves so far probably
+  understate the large models. Next 25 M slot goes to a 180,000-step run of the 25 M recipe.
+- Page: headline now names 25 M with RoMo (10.69, two seeds) and the 180,000-step result; the schedule paragraph has the 10.7 M
+  numbers and the comparison across sizes. Fine-tune of the long 10.7 M run is in progress (12.16 at step 500; 90,000-step seeds
+  finished at 12.07-12.23), joint follows.
