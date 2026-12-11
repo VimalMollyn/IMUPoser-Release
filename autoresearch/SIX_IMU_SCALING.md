@@ -5865,8 +5865,8 @@ TotalCapture before adaptation and nothing after.
 | 180,000 steps (1 seed) | 11.07 / 10.23 / 4.75 / 5.37 |
 
 - 0.07° SIP, less than the 0.08° between the two 90,000-step seeds; 0.13 cm in position and mesh error. The 4.8 M model was not
-  held back by the 90,000-step schedule in SIP by more than about a tenth of a degree. The run sat between 11.0 and 11.35° from step
-  60,000 on, so it is flat, not still falling.
+  held back by the 90,000-step schedule in SIP by more than about a tenth of a degree. From the logged evaluations: 10.90-11.37° from
+  step 60,000 on (10.90 once, at 95,000) and 11.01-11.12° over the last 50,000 steps, so it settled; it was not still falling.
 - Its fine-tune read 12.17 at the last step (final evaluation not written at the time of this check; 90,000 steps: 12.36 and 12.35);
   the joint run follows.
 - The 10.7 M run of the same schedule is at step 140,000 of 180,000 and reads 10.60 on TotalCapture (90,000-step seeds finished at
