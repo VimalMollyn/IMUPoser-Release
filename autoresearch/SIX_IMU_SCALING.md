@@ -6091,3 +6091,34 @@ measured seed came in low as well). Nearest seeds 0.12° apart. The twist adds 0
   90,000-step seeds not scored yet, as a third real-sensor reading of the schedule effect. Minutes.
 - queued behind it: `s6_d384x6_noTC_AXdirBE_tok_mounttw10_360k`, the same 10.7 M recipe for 360,000 steps with fine-tune and joint
   run (about three days): a third point of the schedule curve at 10.7 M, to see whether 180,000 steps is converged.
+
+### Update 12:33 ET, 11 Dec — held-out public Xsens recordings, third evaluation: the longer schedule helps on Emokine only
+
+`heldout_eval_v3` (fig3 `xsens_eval/heldout_eval_v3.json`, merged into `heldout_eval.json`; Nymeria token; not adapted; SIP ° / angular ° /
+position cm). Subjects no model trained on: AnDy 45 trials, Virginia Tech 22 recordings, Emokine 63 clips.
+
+| model (measured mix + 10° twist) | AnDy | Virginia Tech | Emokine |
+|---|---|---|---|
+| 4.8 M, 90,000 steps, seed 1 | 9.16 / 6.20 / 3.58 | 17.24 / 9.61 / 6.04 | 11.35 / 6.02 / 3.45 |
+| 4.8 M, 90,000 steps, seed 2 (new) | 9.27 / 6.25 / 3.48 | 17.38 / 9.64 / 6.11 | 11.63 / 6.12 / 3.51 |
+| 4.8 M, 180,000 steps (new) | 9.26 / 6.41 / 3.59 | 17.25 / 9.65 / 6.02 | 10.62 / 5.83 / 3.23 |
+| 10.7 M, 90,000 steps, seed 1 | 9.20 / 6.35 / 3.51 | 17.22 / 9.68 / 6.06 | 10.78 / 5.89 / 3.29 |
+| 10.7 M, 90,000 steps, seed 2 | 8.99 / 6.32 / 3.40 | 17.45 / 9.75 / 6.11 | 10.73 / 5.83 / 3.19 |
+| 10.7 M, 90,000 steps, seed 3 (new) | 9.09 / 6.45 / 3.46 | 17.34 / 9.66 / 6.00 | 10.73 / 5.90 / 3.28 |
+| 10.7 M, 180,000 steps (new) | 9.02 / 6.51 / 3.51 | 17.29 / 9.83 / 6.01 | 10.29 / 5.95 / 3.16 |
+| 25 M, no RoMo (new) | 8.91 / 6.50 / 3.42 | 17.40 / 9.87 / 6.06 | 10.58 / 6.05 / 3.25 |
+| 25 M + RoMo, seed 1 | 8.69 / 6.23 / 3.28 | 16.99 / 9.63 / 5.90 | 10.43 / 5.87 / 3.16 |
+| 25 M + RoMo, seed 2 (new) | 8.80 / 6.35 / 3.37 | 17.13 / 9.69 / 5.86 | 10.17 / 6.01 / 3.16 |
+
+- **Schedule.** On AnDy and Virginia Tech the 180,000-step models sit inside the range of the 90,000-step seeds at both sizes (9.02
+  against 8.99-9.20 and 17.29 against 17.22-17.45 at 10.7 M). On Emokine they are better at both sizes and outside the seed ranges:
+  10.62 against 11.35-11.63 at 4.8 M (0.7-1.0°), 10.29 against 10.73-10.78 at 10.7 M (0.45°). Angular error of the long 10.7 M model is
+  0.05-0.15° higher than the short seeds' on all three sets; position equal.
+- So across the four not-adapted real-sensor sets the longer schedule helps on two (TotalCapture 0.24° at 10.7 M, Emokine 0.45°) and
+  not on two (AnDy, Virginia Tech), where no change of model size or data has moved SIP either.
+- **Seeds of the 25 M + RoMo model agree** (8.69 / 8.80, 16.99 / 17.13, 10.43 / 10.17). Without RoMo the one 25 M seed is 0.1-0.3° behind on
+  AnDy and Virginia Tech (8.91, 17.40); at 10.7 M the RoMo model was ahead by the same amount (8.85 and 16.98 against 8.99-9.20 and
+  17.22-17.45), so RoMo is worth about 0.2-0.3° SIP on these two sets at both sizes. That is the one data effect on them so far.
+- Page: six rows added to the held-out table and a schedule paragraph under it.
+
+The queued `s6_d384x6_noTC_AXdirBE_tok_mounttw10_360k` started on card 4 at 12:17 when the evaluation ended. No card idle.
