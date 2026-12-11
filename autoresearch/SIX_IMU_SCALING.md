@@ -5874,3 +5874,15 @@ TotalCapture before adaptation and nothing after.
   under-trained. Not a result until it finishes.
 - Page: the 180,000-step runs are rows in the measured-Xsens table and in the all-models figure (open dot while training), and a
   paragraph "Is 90,000 steps enough?" fills in as they finish.
+
+### Update 02:32 ET, 11 Dec — 4.8 M twist recipe at 180,000 steps, fine-tuned: 12.17 (90,000 steps: 12.36, 12.35)
+
+`ft_d256x6_noTC_AXdirBE_tok_mounttw10_180k`: 12.17 / 6.43 / 4.19 / 5.00 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm),
+against 12.36 / 6.53 / 4.24 / 5.06 for the mean of the two 90,000-step seeds (12.36 / 6.54 / 4.25 / 5.07 and 12.35 / 6.51 / 4.23 / 5.05).
+
+- 0.19° SIP, 0.10° angular, 0.05 cm better after the fine-tune. The two 90,000-step seeds happen to agree to 0.01° here, but
+  fine-tuned 4.8 M models have differed by up to 0.3° between pretraining seeds elsewhere in the study, and the long run is one seed:
+  a lean towards the longer schedule on all four measures, not an established gain.
+- Together with TotalCapture before adaptation (0.07°): at 4.8 M the doubled schedule is worth 0.1-0.2° at most. Its joint run is at
+  step 3,000 of 7,500 (12.15 on DIP-IMU test mid-run; 90,000 steps finished at 12.13 and 12.17).
+Mid-run: 25 M + RoMo + twist seed 2 at 10.68 on TotalCapture at step 85,000 (seed 1 final 10.68). No card idle.
