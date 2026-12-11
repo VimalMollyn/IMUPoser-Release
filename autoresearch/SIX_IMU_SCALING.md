@@ -5886,3 +5886,29 @@ against 12.36 / 6.53 / 4.24 / 5.06 for the mean of the two 90,000-step seeds (12
 - Together with TotalCapture before adaptation (0.07°): at 4.8 M the doubled schedule is worth 0.1-0.2° at most. Its joint run is at
   step 3,000 of 7,500 (12.15 on DIP-IMU test mid-run; 90,000 steps finished at 12.13 and 12.17).
 Mid-run: 25 M + RoMo + twist seed 2 at 10.68 on TotalCapture at step 85,000 (seed 1 final 10.68). No card idle.
+
+### Update 03:02 ET, 11 Dec — 4.8 M twist recipe at 180,000 steps, joint: 12.06 — the long 4.8 M chain is complete: about 0.1° everywhere
+
+`jt_d256x6_noTC_AXdirBE_tok_mounttw10_180k`: DIP-IMU test 12.06 / 6.12 / 3.95 / 4.73, TotalCapture afterwards 11.36 / 10.86 / 4.82 / 5.45
+(SIP ° / angular ° / positional cm / mesh cm).
+
+4.8 M, measured mix (950 h) + 10° twist, SIP ° (position cm in brackets):
+
+| | 90,000 steps (2 seeds) | 180,000 steps (1 seed) | difference |
+|---|---|---|---|
+| TotalCapture, not adapted | 11.14 (4.87) | 11.07 (4.75) | 0.07° (0.13 cm) |
+| DIP-IMU test, fine-tuned | 12.36 (4.24) | 12.17 (4.19) | 0.19° (0.05 cm) |
+| DIP-IMU test, joint | 12.15 (4.09); seeds 12.13, 12.17 | 12.06 (3.95) | 0.09° (0.14 cm) |
+| TotalCapture after joint | 11.46 (4.93); seeds 11.42, 11.51 | 11.36 (4.82) | 0.10° (0.11 cm) |
+
+- The longer schedule is ahead in all four readings and on all four measures, by 0.07-0.19° SIP and 0.05-0.14 cm. Each difference is
+  about what two seeds differ by; the same sign everywhere is what makes it more than noise. Size of the effect at 4.8 M: about 0.1° and
+  0.1 cm for twice the compute. The 4.8 M model was close to converged at 90,000 steps.
+- For scale: under joint training its angular, position and mesh error (6.12° / 3.95 cm / 4.73 cm) equal those of the 25 M model on the
+  same data at 90,000 steps (11.77 / 6.12 / 3.95 / 4.73); the 25 M model keeps 0.29° in SIP and 0.30° on TotalCapture afterwards.
+
+**Started on card 2** (slot of the finished chain, next to the 25 M online run): `s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k_s2`, the
+second pretraining seed of the 10.7 M 180,000-step run, with fine-tune and joint run. Reason: at 10.7 M the first long run reads
+10.60-10.69 on TotalCapture between steps 135,000 and 145,000, against 10.84-10.96 for the three finished 90,000-step seeds. If the
+final holds that, the schedule matters at 10.7 M (and then more so at 25 M and 57 M, all trained for 90,000 steps), and that claim
+should not rest on one seed.
