@@ -6050,3 +6050,44 @@ nothing after the fine-tune.
   seeds suggested, about 0.3°. Position 0.15 cm, mesh 0.16 cm.
 - The twist's 0.5° on top is unaffected (nearest seeds 0.36° apart).
 Fine-tune of this seed is at step 1,000 (12.59; seeds 1 and 2 finished at 12.60 and 12.68); joint follows. No card idle.
+
+### Update 12:03 ET, 11 Dec — 10.7 M at 180,000 steps, joint: 11.74 / TotalCapture 10.92; third seeds of the 10.7 M ladder
+
+**1. Long 10.7 M run, joint training.** `jt_d384x6_noTC_AXdirBE_tok_mounttw10_180k`: DIP-IMU test 11.74 / 6.03 / 3.98 / 4.79, TotalCapture
+afterwards 10.92 / 10.80 / 4.73 / 5.33 (SIP ° / angular ° / positional cm / mesh cm). The long 10.7 M chain is complete:
+
+| 10.7 M, measured mix + 10° twist | 90,000 steps (3 seeds) | 180,000 steps (1 seed) | gain |
+|---|---|---|---|
+| TotalCapture, not adapted | 10.90 (10.84, 10.96, 10.90) | 10.66 | 0.24 |
+| DIP-IMU test, fine-tuned | 12.16 (12.20, 12.23, 12.07) | 12.15 | 0.01 |
+| DIP-IMU test, joint | 11.92 (11.77, 11.89, 12.11) | 11.74 | 0.19 |
+| TotalCapture after joint | 11.22 (11.22, 11.18, 11.24) | 10.92 | 0.29 |
+
+- On TotalCapture the schedule gain is there before adaptation and after joint training (0.24° and 0.29°, each several times the
+  spread of the three short seeds). 10.92 after joint training is the lowest TotalCapture-after-joint score in the study, below
+  the 25 M + RoMo model at 90,000 steps (11.07, two seeds).
+- On DIP-IMU test it is 0.01° after the fine-tune and 0.19° under joint training, where the long run sits 0.03° under the best
+  short seed: inside the seed range, not established.
+- So the reading of 10:32 stands, with one addition: the longer schedule makes the model better on the held-out set whether or not
+  it is jointly trained with DIP-IMU, and does little that can be shown on DIP-IMU test. One long seed; the second is at step 40,000.
+
+**2. Old 10.7 M mix, seed 3, fine-tuned.** `ft_d384x6_noTC_ANBE_tok_90k_s3`: 12.67 / 6.37 / 4.45 / 5.25. Three seeds 12.60, 12.68, 12.67
+(mean 12.65 / 6.34 / 4.42 / 5.22) against 12.23, 12.29 for the measured mix: 0.39° with the ranges far apart. Unchanged and firmer.
+
+**3. Measured 10.7 M mix, seed 3, pretraining.** `s6_d384x6_noTC_AXdirBE_tok_90k_s3`: TotalCapture 11.27 / 11.08 / 4.87 / 5.50 (jitter 11.3).
+Three seeds a side now:
+
+| 10.7 M, 90,000 steps, TotalCapture not adapted | mean | seeds |
+|---|---|---|
+| old mix | 11.71 / 11.19 / 5.03 / 5.67 | 11.79, 11.73, 11.62 |
+| measured mix | 11.36 / 11.07 / 4.88 / 5.51 | 11.32, 11.50, 11.27 |
+| measured mix + twist | 10.90 / 10.25 / 4.75 / 5.37 | 10.84, 10.96, 10.90 |
+
+The measured data's gain is 0.35° with three seeds a side (the 11:32 entry said "about 0.3°" from three against two; the third
+measured seed came in low as well). Nearest seeds 0.12° apart. The twist adds 0.46°.
+
+**Started on card 4** (slot beside the 57 M run; room for a 10.7 M model):
+- `heldout_eval_v3`: the public held-out Xsens recordings (AnDy, Virginia Tech, Emokine) for the two 180,000-step models and the
+  90,000-step seeds not scored yet, as a third real-sensor reading of the schedule effect. Minutes.
+- queued behind it: `s6_d384x6_noTC_AXdirBE_tok_mounttw10_360k`, the same 10.7 M recipe for 360,000 steps with fine-tune and joint
+  run (about three days): a third point of the schedule curve at 10.7 M, to see whether 180,000 steps is converged.
