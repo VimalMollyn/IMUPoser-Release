@@ -6031,3 +6031,22 @@ Measured mix + RoMo + 10° twist (1,908 h), 90,000 steps, two pretraining seeds 
 `s6_d512x8_noTC_AXdirBER_tok_mounttw10_180k`, the same 25 M recipe for 180,000 steps, with fine-tune and joint run; about four days.
 It answers whether the 25 M model gains from the longer schedule: at 10.7 M that was 0.24° on TotalCapture before adaptation and
 nothing after the fine-tune.
+
+### Update 11:32 ET, 11 Dec — old 10.7 M mix, third seed: TotalCapture 11.62 — the baseline's range widens downwards
+
+`s6_d384x6_noTC_ANBE_tok_90k_s3`: TotalCapture 11.62 / 11.18 / 5.02 / 5.67 (jitter 12.5), DIP-IMU not adapted 22.92 / 8.88 / 5.39 / 6.17
+(SIP ° / angular ° / positional cm / mesh cm).
+
+10.7 M, 90,000 steps, held-out TotalCapture before adaptation (SIP °):
+
+| training data | mean | seeds |
+|---|---|---|
+| old mix, synthetic Nymeria sensors (918 h) | 11.71 | 11.79, 11.73, 11.62 |
+| measured mix (950 h) | 11.41 | 11.32, 11.50 (third seed at step 85,000) |
+| measured mix + 10° twist | 10.90 | 10.84, 10.96, 10.90 |
+
+- Measured against old: 0.30° on means (0.35° with two seeds a side). The ranges still do not overlap, but the nearest seeds are now
+  0.12° apart (11.62 against 11.50): the measured data's gain before adaptation at 10.7 M is real and smaller than the first two
+  seeds suggested, about 0.3°. Position 0.15 cm, mesh 0.16 cm.
+- The twist's 0.5° on top is unaffected (nearest seeds 0.36° apart).
+Fine-tune of this seed is at step 1,000 (12.59; seeds 1 and 2 finished at 12.60 and 12.68); joint follows. No card idle.
