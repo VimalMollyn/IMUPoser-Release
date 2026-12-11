@@ -6142,3 +6142,31 @@ The queued `s6_d384x6_noTC_AXdirBE_tok_mounttw10_360k` started on card 4 at 12:1
 - The twist on top: 0.15° in SIP with overlapping ranges (12.07-12.23 against 12.23-12.41, touching at 12.23), and 0.17° worse in
   angular error. After the fine-tune the twist is not an established gain at 10.7 M, as before.
 Joint run of this seed has started (the old mix's third seed is at step 3,000 of its joint run). No card idle.
+
+### Update 14:02 ET, 11 Dec — old 10.7 M mix, seed 3, joint: 12.40 — the old baseline has three seeds under every protocol
+
+`jt_d384x6_noTC_ANBE_tok_90k_s3`: DIP-IMU test 12.40 / 6.16 / 4.17 / 4.95, TotalCapture afterwards 11.76 / 11.21 / 5.04 / 5.69
+(SIP ° / angular ° / positional cm / mesh cm).
+
+10.7 M, 90,000 steps, joint training (SIP °, seeds in brackets):
+
+| training data | DIP-IMU test | TotalCapture afterwards |
+|---|---|---|
+| old mix, synthetic Nymeria sensors | 12.29 (12.14, 12.34, 12.40) | 11.83 (11.86, 11.87, 11.76) |
+| measured mix | 12.06 (11.88, 12.24); third seed at step 4,500 | 11.47 (11.42, 11.52) |
+| measured mix + 10° twist | 11.92 (11.77, 11.89, 12.11) | 11.22 (11.22, 11.18, 11.24) |
+| measured mix + RoMo + 10° twist | 12.00 (11.96, 12.03) | 11.20 (11.26, 11.13) |
+
+- Measured against old on DIP-IMU test: 0.23° and 0.09 cm, ranges overlapping (12.24 lies inside the old mix's 12.14-12.40). Not
+  established under joint training; the third measured seed (12.01 at step 4,500) will tighten it.
+- Twist against old: 0.37°, and with three seeds a side the ranges are just apart (12.11 against 12.14). All three twist seeds
+  under all three old seeds is a 1-in-20 arrangement by chance: a gain of roughly 0.4° on DIP-IMU test under joint training,
+  probably real, resting on a 0.03° gap between the nearest seeds.
+- On TotalCapture after joint training the order is unambiguous at every step: 11.83 → 11.47 → 11.22.
+- Page: the joint paragraph said "equal position and mesh error" for measured against old, true against the old mix's first seed
+  only; now computed (0.09 cm) with the seed-range wording derived from the runs.
+
+**Started on card 1** (slot of the finished chain, beside the 25 M twist seed 2): `s6_d384x6_noTC_AXdir_tok_mounttw10_180k`, AMASS +
+measured Nymeria (312 h) with the twist, 10.7 M, 180,000 steps, with fine-tune and joint run. With the 950 h run (10.66 on
+TotalCapture) and the 1,908 h run (at step 55,000) it makes a three-point hours curve at 10.7 M on the long schedule: the data
+question asked where the model is closer to converged.
