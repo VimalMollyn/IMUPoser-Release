@@ -6170,3 +6170,33 @@ Joint run of this seed has started (the old mix's third seed is at step 3,000 of
 measured Nymeria (312 h) with the twist, 10.7 M, 180,000 steps, with fine-tune and joint run. With the 950 h run (10.66 on
 TotalCapture) and the 1,908 h run (at step 55,000) it makes a three-point hours curve at 10.7 M on the long schedule: the data
 question asked where the model is closer to converged.
+
+### Update 15:02 ET, 11 Dec — measured 10.7 M mix, seed 3, joint: 12.06 — the 10.7 M ladder has three seeds a side under every protocol
+
+`jt_d384x6_noTC_AXdirBE_tok_90k_s3`: DIP-IMU test 12.06 / 6.07 / 4.06 / 4.83, TotalCapture afterwards 11.47 / 11.11 / 4.89 / 5.52
+(SIP ° / angular ° / positional cm / mesh cm).
+
+10.7 M, 90,000 steps, three pretraining seeds per recipe (SIP °):
+
+| training data | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| old mix (synthetic Nymeria sensors) | 11.71 (11.79, 11.73, 11.62) | 12.65 (12.60, 12.68, 12.67) | 12.29 (12.14, 12.34, 12.40) | 11.83 (11.86, 11.87, 11.76) |
+| measured mix | 11.36 (11.32, 11.50, 11.27) | 12.31 (12.23, 12.29, 12.41) | 12.06 (11.88, 12.24, 12.06) | 11.47 (11.42, 11.52, 11.47) |
+| measured mix + 10° twist | 10.90 (10.84, 10.96, 10.90) | 12.16 (12.20, 12.23, 12.07) | 11.92 (11.77, 11.89, 12.11) | 11.22 (11.22, 11.18, 11.24) |
+
+What three seeds a side settle at 10.7 M:
+- **Measured data** (row 2 against row 1): 0.35° before adaptation, 0.34° after the fine-tune, 0.36° on TotalCapture after joint
+  training, all with the seed ranges apart. Under joint training on DIP-IMU test 0.23° with the ranges overlapping (12.24 inside
+  12.14-12.40): the one protocol where it is not established, and the direction is the same.
+- **Twist** (row 3 against row 2): 0.46° before adaptation and 0.25° on TotalCapture after joint training, ranges apart. On DIP-IMU
+  test 0.15° fine-tuned and 0.14° joint, ranges overlapping: not established there, and it costs angular error (6.40 against 6.23
+  fine-tuned).
+- **Both together** (row 3 against row 1): 0.81°, 0.49°, 0.37°, 0.61° in the four columns, ranges apart in all four (by 0.03° in the
+  joint column).
+- The spread between pretraining seeds is 0.06-0.23° in every cell except DIP-IMU joint, where it is 0.26-0.36°. Joint training on
+  DIP-IMU test is the noisiest protocol for the offline models (for the online ones it was the fine-tune).
+
+**Started on card 5** (slot of the finished chain, beside the old 25 M mix seed 2): `s6_d384x6_noTC_tok_mounttw10_180k`, AMASS alone
+(48 h) with the twist, 10.7 M, 180,000 steps, with dataset vector from the start so that its fine-tune and joint run use the same
+recipe as the mixes. It is the 48 h point of the hours curve on the long schedule (312 h started 14:02, 950 h finished, 1,908 h at
+step 60,000).

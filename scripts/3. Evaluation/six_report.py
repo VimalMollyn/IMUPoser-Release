@@ -713,12 +713,12 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               + ("" if not done(jb) else f", and the best earlier model (25 M, the old mix with RoMo) {quad(jb)}")
               + ". "
               + ("Each is one seed, and joint training has differed by up to 0.4° between seeds, so the second seeds (training) decide how much of the 0.25–0.37° gain holds. " if len(z2) < 2 else
-                 f"The first seed of the measured mix read {f2(val(z2[0]))}° and was reported as the best joint result; the second came in at {f2(val(z2[1]))}°. In the mean the measured mix is {f2(mval(z0) - mval(z2))}° under the mix before the Xsens data on DIP-IMU test, "
+                 f"The first seed of the measured mix read {f2(val(z2[0]))}° and was reported as the best joint result; the second came in at {f2(val(z2[1]))}°{'' if len(z2) < 3 else ' and the third at ' + f2(val(z2[2])) + '°'}. In the mean the measured mix is {f2(mval(z0) - mval(z2))}° under the mix before the Xsens data on DIP-IMU test, "
                  f"and {f2(mval(z0, 'dip', 'pos_cm') - mval(z2, 'dip', 'pos_cm'))} cm in position, "
                  + ("with the seed ranges overlapping: under this protocol the measured data shows no established gain on DIP-IMU at 10.7 M. " if max(val(r) for r in z2) >= min(val(r) for r in z0) else
                     "with the seed ranges apart: under this protocol the gain is established at 10.7 M. ")
                  + ""
-                 f"What repeats is TotalCapture after joint training: {jeach(z2, 'tc')}° in the two seeds against {jeach(z0, 'tc')}° for the mix before. "
+                 f"What repeats is TotalCapture after joint training: {jeach(z2, 'tc')}° in its {('one seed', 'two seeds', 'three seeds')[len(z2) - 1]} against {jeach(z0, 'tc')}° for the mix before. "
                  + ("The twist model's score is one seed and has to be read the same way until its second seed finishes. " if len(z1) < 2 else
                     f"With the twist the pretraining seeds read {', '.join(f2(val(r)) for r in z1)}°: their mean is {f2(mval(z2) - mval(z1))}° under the measured mix without the twist and {f2(mval(z0) - mval(z1))}° under the mix before the Xsens data"
                     + (" (one seed on that side)" if len(z0) < 2 else "") + ". "
