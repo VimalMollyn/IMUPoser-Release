@@ -5912,3 +5912,25 @@ second pretraining seed of the 10.7 M 180,000-step run, with fine-tune and joint
 10.60-10.69 on TotalCapture between steps 135,000 and 145,000, against 10.84-10.96 for the three finished 90,000-step seeds. If the
 final holds that, the schedule matters at 10.7 M (and then more so at 25 M and 57 M, all trained for 90,000 steps), and that claim
 should not rest on one seed.
+
+### Update 05:32 ET, 11 Dec — 25 M + RoMo + twist, second seed: TotalCapture 10.70 (seed 1: 10.68) — the lowest TotalCapture number repeats
+
+`s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k_s2`: TotalCapture 10.70 / 10.12 / 4.63 / 5.26 (jitter 9.5), DIP-IMU not adapted
+21.61 / 11.49 / 4.79 / 5.57 (SIP ° / angular ° / positional cm / mesh cm). Seed 1: 10.68 / jitter 9.2. Mean 10.69 / 10.13 / 4.62 / 5.25.
+
+Held-out TotalCapture before adaptation, measured mix + 10° twist, 90,000 steps (SIP °, seeds in brackets):
+
+| size | 950 h | 1,908 h (+ RoMo) | RoMo |
+|---|---|---|---|
+| 4.8 M | 11.14 (11.09, 11.18) | 10.98 (10.97, 10.99) | 0.16 |
+| 10.7 M | 10.90 (10.84, 10.96, 10.90) | 10.77 (10.81, 10.72) | 0.13 |
+| 25 M | 10.92 (one seed; second at step 50,000) | 10.69 (10.68, 10.70) | 0.23 |
+
+- The 25 M + RoMo number is now two seeds 0.02° apart: 10.69 is the lowest TotalCapture score in the study and it is established.
+- Size with RoMo: 10.98 → 10.77 → 10.69. The step to 25 M is 0.08° and 0.04 cm (seed ranges 10.68-10.70 against 10.72-10.81: they
+  do not overlap, and the step is small); without RoMo the one 25 M seed shows no step at all (10.90 → 10.92).
+- RoMo's gain before adaptation is in every row (0.13-0.23°), largest at 25 M — one seed on the no-RoMo side there. The second
+  no-RoMo seed decides whether the doubled data pays more at 25 M than at the smaller sizes, which is the interaction this row was
+  set up to test.
+- Smoothness grows with size on the same data: TotalCapture jitter 16 → 11 → 9.3 with RoMo.
+Its fine-tune has started; joint follows. No card idle.
