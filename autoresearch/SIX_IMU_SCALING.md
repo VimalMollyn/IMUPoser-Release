@@ -6124,3 +6124,21 @@ position cm). Subjects no model trained on: AnDy 45 trials, Virginia Tech 22 rec
 - Page: six rows added to the held-out table and a schedule paragraph under it.
 
 The queued `s6_d384x6_noTC_AXdirBE_tok_mounttw10_360k` started on card 4 at 12:17 when the evaluation ended. No card idle.
+
+### Update 13:02 ET, 11 Dec — measured 10.7 M mix, seed 3, fine-tuned: 12.41 — the fine-tuned 10.7 M ladder has three seeds a side
+
+`ft_d384x6_noTC_AXdirBE_tok_90k_s3`: 12.41 / 6.28 / 4.25 / 5.07 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+
+10.7 M, 90,000 steps, DIP-IMU test after the standard fine-tune, three pretraining seeds each:
+
+| training data | mean | SIP by seed |
+|---|---|---|
+| old mix (synthetic Nymeria sensors) | 12.65 / 6.34 / 4.42 / 5.22 | 12.60, 12.68, 12.67 |
+| measured mix | 12.31 / 6.23 / 4.19 / 4.99 | 12.23, 12.29, 12.41 |
+| measured mix + 10° twist | 12.16 / 6.40 / 4.16 / 4.96 | 12.20, 12.23, 12.07 |
+
+- Measured against old: 0.34° and 0.23 cm (0.39° with two measured seeds). The ranges stay apart, nearest seeds 0.19° (12.41
+  against 12.60). Established, at about a third of a degree.
+- The twist on top: 0.15° in SIP with overlapping ranges (12.07-12.23 against 12.23-12.41, touching at 12.23), and 0.17° worse in
+  angular error. After the fine-tune the twist is not an established gain at 10.7 M, as before.
+Joint run of this seed has started (the old mix's third seed is at step 3,000 of its joint run). No card idle.
