@@ -6118,7 +6118,9 @@ position cm). Subjects no model trained on: AnDy 45 trials, Virginia Tech 22 rec
   not on two (AnDy, Virginia Tech), where no change of model size or data has moved SIP either.
 - **Seeds of the 25 M + RoMo model agree** (8.69 / 8.80, 16.99 / 17.13, 10.43 / 10.17). Without RoMo the one 25 M seed is 0.1-0.3° behind on
   AnDy and Virginia Tech (8.91, 17.40); at 10.7 M the RoMo model was ahead by the same amount (8.85 and 16.98 against 8.99-9.20 and
-  17.22-17.45), so RoMo is worth about 0.2-0.3° SIP on these two sets at both sizes. That is the one data effect on them so far.
+  17.22-17.45), so RoMo looks worth about 0.2-0.3° SIP on these two sets at both sizes (one seed on the RoMo side at 10.7 M and on
+  the other side at 25 M). Among the measured-mix models it is the only change of data, size or schedule that moves them; the large
+  effect on these sets remains measured against synthetic Nymeria (about 5° on AnDy).
 - Page: six rows added to the held-out table and a schedule paragraph under it.
 
 The queued `s6_d384x6_noTC_AXdirBE_tok_mounttw10_360k` started on card 4 at 12:17 when the evaluation ended. No card idle.
