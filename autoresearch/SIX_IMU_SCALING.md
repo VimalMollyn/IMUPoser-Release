@@ -5934,3 +5934,24 @@ Held-out TotalCapture before adaptation, measured mix + 10° twist, 90,000 steps
   set up to test.
 - Smoothness grows with size on the same data: TotalCapture jitter 16 → 11 → 9.3 with RoMo.
 Its fine-tune has started; joint follows. No card idle.
+
+### Update 06:32 ET, 11 Dec — 25 M + RoMo + twist seed 2, fine-tuned: 11.95 (seed 1: 11.94) — the 25 M step after the fine-tune is established
+
+`ft_d512x8_noTC_AXdirBER_tok_mounttw10_90k_s2`: 11.95 on DIP-IMU test; mean of the two seeds 11.95 / 6.46 / 4.08 / 4.88
+(SIP ° / angular ° / positional cm / mesh cm).
+
+DIP-IMU test after the standard fine-tune, measured mix + RoMo + 10° twist (1,908 h), 90,000 steps:
+
+| size | SIP ° / angular ° / position cm / mesh cm | seeds |
+|---|---|---|
+| 4.8 M | 12.34 / 6.62 / 4.28 / 5.13 | 12.36, 12.32 |
+| 10.7 M | 12.19 / 6.45 / 4.14 / 4.94 | 12.22, 12.16 |
+| 25 M | 11.95 / 6.46 / 4.08 / 4.88 | 11.94, 11.95 |
+
+- 10.7 M → 25 M is 0.24° and 0.06 cm with two seeds a side and the ranges apart (11.94-11.95 against 12.16-12.22; also below all
+  three 10.7 M seeds without RoMo, 12.07-12.23). The step 4.8 M → 10.7 M is 0.15°. So after the fine-tune the size curve on this
+  data does not flatten at 25 M: 0.15° then 0.24° per doubling-and-a-bit of parameters.
+- Before adaptation the same two models are 0.08° apart on TotalCapture (10.77 → 10.69): the 25 M model's advantage shows after
+  adaptation to DIP-IMU more than on the held-out set.
+- Without RoMo the one 25 M seed fine-tuned to 11.86; the old 25 M mix to 12.35 (one seed each, second seeds training).
+Joint run of this seed has started. No card idle.
