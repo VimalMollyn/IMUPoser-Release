@@ -5853,3 +5853,24 @@ Online (past only), joint training, two pretraining seeds in every cell (SIP °;
 fine-tune and joint run. Its counterpart without RoMo is at step 115,000 of 180,000 (10.68 on TotalCapture mid-run; 90,000-step seeds
 finished at 10.84-10.96). Question: does the doubled data pay once the schedule is doubled too? At 90,000 steps RoMo added 0.13° on
 TotalCapture before adaptation and nothing after.
+
+### Update 02:03 ET, 11 Dec — 4.8 M twist recipe at 180,000 steps: TotalCapture 11.07 — doubling the schedule buys 0.07° at this size
+
+`s6_d256x6_noTC_AXdirBE_tok_mounttw10_180k` (measured mix 950 h, 10° twist, 4.8 M, twice the usual schedule): TotalCapture
+11.07 / 10.23 / 4.75 / 5.37 (jitter 13.5), DIP-IMU not adapted 22.06 / 11.52 / 4.99 / 5.72 (SIP ° / angular ° / positional cm / mesh cm).
+
+| 4.8 M, measured mix + 10° twist | TotalCapture, not adapted |
+|---|---|
+| 90,000 steps (2 seeds) | 11.14 / 10.30 / 4.87 / 5.50 (11.09, 11.18) |
+| 180,000 steps (1 seed) | 11.07 / 10.23 / 4.75 / 5.37 |
+
+- 0.07° SIP, less than the 0.08° between the two 90,000-step seeds; 0.13 cm in position and mesh error. The 4.8 M model was not
+  held back by the 90,000-step schedule in SIP by more than about a tenth of a degree. The run sat between 11.0 and 11.35° from step
+  60,000 on, so it is flat, not still falling.
+- Its fine-tune read 12.17 at the last step (final evaluation not written at the time of this check; 90,000 steps: 12.36 and 12.35);
+  the joint run follows.
+- The 10.7 M run of the same schedule is at step 140,000 of 180,000 and reads 10.60 on TotalCapture (90,000-step seeds finished at
+  10.84, 10.96, 10.90): if that holds, the longer schedule pays at 10.7 M and not at 4.8 M, i.e. the larger model is the one that was
+  under-trained. Not a result until it finishes.
+- Page: the 180,000-step runs are rows in the measured-Xsens table and in the all-models figure (open dot while training), and a
+  paragraph "Is 90,000 steps enough?" fills in as they finish.

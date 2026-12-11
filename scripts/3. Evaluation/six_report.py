@@ -581,6 +581,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("the same with a 10° twist on the limb sensors", seeds(TWX()), "Nymeria measured + 10° twist"),
                  ("the same with a 5° twist", seeds(TWX(deg=5)), "Nymeria measured + 5° twist"), ("the same with a 15° twist", seeds(TWX(deg=15)), "Nymeria measured + 15° twist"),
                  ("the same with 3° mounting rotations about any axis", ["s6_d256x6_noTC_AXdirBE_tok_mount3_90k"], "Nymeria measured + 3° rotations, any axis"),
+                 ("the 10° twist model trained for 180,000 steps", seeds(TWX().replace("_90k", "_180k")), "Measured + 10° twist, 180,000 steps"),
                  ("the 10° twist model with RoMo added (1,908 h)", seeds(TWX(sets="BER")), "Nymeria measured + RoMo + 10° twist"),
                  ("Four-set mix as before (918 h)", M90, "Mix as before, Nymeria synthetic (918 h)"),
                  "10.7 M",
@@ -588,6 +589,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("10.7 M: four-set mix, Nymeria measured", seeds(XS("dirBE", "d384x6")), "Four-set mix, Nymeria measured"),
                  ("10.7 M: the same with a 10° twist", seeds(TWX("d384x6")), "Four-set mix, measured + 10° twist"),
                  ("10.7 M: the twist model with RoMo added (1,908 h)", seeds(TWX("d384x6", "BER")), "Mix, measured, + RoMo + 10° twist"),
+                 ("10.7 M: the twist model trained for 180,000 steps", seeds(TWX("d384x6").replace("_90k", "_180k")), "Mix, measured + 10° twist, 180,000 steps"),
+                 ("10.7 M: the twist model with RoMo, 180,000 steps (started 10 December)", seeds(TWX("d384x6", "BER").replace("_90k", "_180k")), "Mix + RoMo + 10° twist, 180,000 steps"),
                  "25 M",
                  ("25 M: AMASS + Nymeria, measured", seeds(XS("dir", "d512x8")), "AMASS + Nymeria measured"),
                  ("25 M: four-set mix, Nymeria measured, + RoMo", seeds(XS("dirBER", "d512x8")), "Mix, Nymeria measured, + RoMo"),
@@ -663,7 +666,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + "The same numbers, with angular, position and mesh error, are in the table below.</p>")
         xt = [r for r in xrows if not isinstance(r, str)]
         nsd = lambda z: (f" ({len([r for r in z if done(r)])} seeds)" if len([r for r in z if done(r)]) > 1 else "")
-        A(table(["4.8 M unless noted, tokens, 90,000 steps", "TotalCapture, not adapted", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"],
+        A(table(["4.8 M and 90,000 steps unless noted, tokens", "TotalCapture, not adapted", "DIP-IMU, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint, SIP °"],
                 [[n + nsd(z), cell(z, "tc", True), cell(z), cell(sub2(z, "ft_")), cell(sub2(z, "jt_")), (f2(mval([r for r in sub2(z, "jt_") if done(r)], "tc")) if any(done(r) for r in sub2(z, "jt_")) else "–")] for n, z, _ in xt], num=(5,)))
         xd = [r for r in seeds(XS("dirBE")) if done(r)]; JT90 = [r for r in seeds("jt_d256x6_noTC_ANBE_tok_90k") if done(r)]
         fourway = all(done(r.replace("s6_", "ft_", 1) + sfx) for r in (XS("dir"), XS("dsyn"), XS("sens"), XS("syn")) for sfx in ("", "_s2"))
@@ -711,6 +714,24 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  f"The 25 M model on the measured mix with RoMo reaches {quad('jt_d512x8_noTC_AXdirBER_tok_90k')} (TotalCapture {f2(val('jt_d512x8_noTC_AXdirBER_tok_90k', 'tc'))}°), level with the 25 M old mix + RoMo on DIP-IMU test. "
                  "So DIP-IMU test under joint training sits in a band of about half a degree (11.8–12.3°) for all 10.7 M and 25 M recipes here, and two seeds of one recipe span most of that band; the measured set's gain is on TotalCapture.")
               + "</p>")
+        L5 = TWX().replace("_90k", "_180k")
+        if done(L5):
+            def sched(tag, L, S):
+                S = [r for r in S if done(r)]
+                if not done(L):
+                    l = last(L); return f"The run at {tag} is at step {l[0]:,} of {l[1]:,}. " if l else ""
+                d = mval(S, "tc") - val(L, "tc"); spr = max(val(r, "tc") for r in S) - min(val(r, "tc") for r in S)
+                t = (f"At {tag}, 180,000 steps reach {quad(L, 'tc')} on TotalCapture before adaptation against {quad(S, 'tc')} at 90,000 steps ({' and '.join(f2(val(r, 'tc')) for r in S)}° by seed): "
+                     f"{f2(d)}° and {f2(mval(S, 'tc', 'pos_cm') - val(L, 'tc', 'pos_cm'))} cm better, "
+                     + (f"which in SIP is less than the {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 and d < spr else f"against {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 else "one seed a side. "))
+                for pre, nm in (("ft_", "after the standard fine-tune"), ("jt_", "under joint training")):
+                    a_, b_ = L.replace("s6_", pre, 1), [r for r in sub2(S, pre) if done(r)]
+                    if done(a_) and b_:
+                        t += f"DIP-IMU test {nm}: {quad(a_)} against {quad(b_)}" + (f" (TotalCapture afterwards {f2(val(a_, 'tc'))}° against {f2(mval(b_, 'tc'))}°)" if pre == "jt_" else "") + ". "
+                return t
+            A("<p><b>Is 90,000 steps enough? (11 December)</b> The twist recipe trained for twice as long, one seed each. "
+              + sched("4.8 M", L5, seeds(TWX())) + sched("10.7 M", TWX("d384x6").replace("_90k", "_180k"), seeds(TWX("d384x6")))
+              + sched("10.7 M with RoMo (1,908 h)", TWX("d384x6", "BER").replace("_90k", "_180k"), seeds(TWX("d384x6", "BER"))) + "</p>")
         XO, jx = "s6_d256x6_Xdir_tok_90k", "jt_d256x6_Xdir_tok_90k"
         if done(XO) and done("ft_d256x6_Xdir_tok_90k"):
             dP = lambda pre: mval([r for r in sub2(seeds(XS("dirP")), pre) if done(r)]) - mval([r for r in sub2(seeds(XS("dir")), pre) if done(r)])
