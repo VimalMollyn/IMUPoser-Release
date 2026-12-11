@@ -970,7 +970,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                   + (f"; the 918 h mix's seeds end {f2(sp(oF))}° apart after the fine-tune, so the size of that gain is known only roughly" if len(oF) > 1 and sp(oF) > 0.3 else "") + ". "
                   + ("" if not (done("jt_" + C2) and done("jt_" + X2)) else
                      f"Joint training: {f2(mval(xJ))}° against {f2(mval(oJ))}° ({e(xJ)}° against {e(oJ)}°), TotalCapture afterwards {f2(mval(xJ, 'tc'))}° against {f2(mval(oJ, 'tc'))}°"
-                     + ("" if len(oJ) > 1 else "; one finished joint seed for the 918 h mix") + ".")
+                     + ("" if len(oJ) > 1 else "; one finished joint seed for the 918 h mix") + "."
+                     + (f" Under joint training the nearest seeds of the two sides are {f2(min(val(r) for r in oJ) - max(val(r) for r in xJ))}° apart, so there the gain is established."
+                        if len(oJ) > 1 and len(xJ) > 1 and min(val(r) for r in oJ) - max(val(r) for r in xJ) > 0.2 else ""))
                   + "</p>")
 
     # ---------------- adaptation

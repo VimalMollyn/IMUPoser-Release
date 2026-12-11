@@ -5828,3 +5828,28 @@ Online (past only), DIP-IMU test after the standard fine-tune, two pretraining s
   rounded means; corrected there).
 - Page: the old online 10.7 M row was still showing seed 1 alone; it is now a seed mean, and a paragraph "Online at 10.7 M" lists the
   seeds of both sides. Joint run of seed 2 is training.
+
+### Update 21:03 ET, 10 Dec — old online 10.7 M mix seed 2, joint: 13.44 — under joint training the online gain of the measured mix is established at both sizes
+
+`jt_d384x6_noTC_ANBE_tok_causal_90k_s2`: DIP-IMU test 13.44 / 6.48 / 4.60 / 5.47, TotalCapture afterwards 12.92 / 11.48 / 5.51 / 6.21
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1 was 13.53 and 12.92. This completes the second seed of the online baseline.
+
+Online (past only), joint training, two pretraining seeds in every cell (SIP °; TotalCapture after joint in the last two columns):
+
+| size | DIP-IMU test, old mix | DIP-IMU test, measured mix + twist | TotalCapture, old mix | TotalCapture, measured mix + twist |
+|---|---|---|---|---|
+| 4.8 M | 13.69 (13.69, 13.69) | 13.29 (13.18, 13.41) | 12.98 (13.01, 12.94) | 12.56 (12.54, 12.59) |
+| 10.7 M | 13.48 (13.53, 13.44) | 13.02 (13.03, 13.00) | 12.92 (12.92, 12.92) | 12.23 (12.12, 12.33) |
+
+- Gain of the measured mix + twist under joint training: 0.40° and 0.46° on DIP-IMU test (nearest seeds 0.28° and 0.41° apart),
+  0.42° and 0.69° on TotalCapture afterwards, and 0.16 / 0.24 cm in position. Established at both sizes.
+- The joint protocol is far steadier than the fine-tune for the online models: the two old 10.7 M seeds that ended 0.53° apart after
+  the fine-tune (14.00, 13.47) are 0.09° apart after joint training; at 4.8 M 0.16° against 0.00°. The fine-tuned gap at 10.7 M (0.46°
+  on means) agrees with the joint one, so seed 1's 14.00 was the unlucky draw, not seed 2's 13.47 the lucky one.
+- For online models, compare recipes on the joint numbers; a one-seed fine-tuned DIP-IMU number can be off by 0.5°.
+
+**Started on card 3** (slot of the finished chain; room for a 10.7 M model next to the 25 M run):
+`s6_d384x6_noTC_AXdirBER_tok_mounttw10_180k`, the 180,000-step schedule on the 1,908 h mix with RoMo (10.7 M, twist), with its
+fine-tune and joint run. Its counterpart without RoMo is at step 115,000 of 180,000 (10.68 on TotalCapture mid-run; 90,000-step seeds
+finished at 10.84-10.96). Question: does the doubled data pay once the schedule is doubled too? At 90,000 steps RoMo added 0.13° on
+TotalCapture before adaptation and nothing after.
