@@ -308,8 +308,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                           (lambda rl, nw: f"<b>Trained for 180,000 steps in place of 90,000, the 10.7 M model without RoMo reaches {f2(mval(rl, 'tc'))}°</b> ({nw[len(rl) - 1]}): "
                                           f"{f2(mval(seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k'), 'tc') - mval(rl, 'tc'))}° from the schedule, against "
                                           f"{f2(mval(seeds('s6_d384x6_noTC_AXdirBER_tok_mounttw10_90k'), 'tc') - mval(seeds('s6_d512x8_noTC_AXdirBER_tok_mounttw10_90k'), 'tc'))}° for the step from 10.7 M to 25 M at 90,000 steps. "
-                                          + ("" if not done("ft_d384x6_noTC_AXdirBE_tok_mounttw10_180k") else
-                                             f"After the standard fine-tune that advantage is gone: {f2(val('ft_d384x6_noTC_AXdirBE_tok_mounttw10_180k'))}° on DIP-IMU test against {f2(mval(seeds('ft_d384x6_noTC_AXdirBE_tok_mounttw10_90k')))}° for the 90,000-step seeds. "))(
+                                          + ("" if not done("jt_d384x6_noTC_AXdirBE_tok_mounttw10_180k") else
+                                             (lambda lj, sj, lf, sf: f"After joint training the long runs keep it: {f2(mval(lj, 'tc'))}° against {f2(mval(sj, 'tc'))}° on TotalCapture and {f2(mval(lj))}° against {f2(mval(sj))}° on DIP-IMU test; "
+                                                                    f"after the standard fine-tune {f2(mval(lf))}° against {f2(mval(sf))}°. ")(
+                                                 seeds("jt_d384x6_noTC_AXdirBE_tok_mounttw10_180k"), seeds("jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k"), seeds("ft_d384x6_noTC_AXdirBE_tok_mounttw10_180k"), seeds("ft_d384x6_noTC_AXdirBE_tok_mounttw10_90k"))))(
                               seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k"), ("one seed", "two seeds", "three seeds")))
                        + ("" if len(seeds("jt_d384x6_noTC_AXdirBE_tok_90k")) < 2 else
                           f"On DIP-IMU test under joint training the measured mix shows no established gain at 10.7 M: two seeds read {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_AXdirBE_tok_90k'))}°, against {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_ANBE_tok_90k'))}° for the mix before."))
@@ -592,6 +594,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("the same with 3° mounting rotations about any axis", ["s6_d256x6_noTC_AXdirBE_tok_mount3_90k"], "Nymeria measured + 3° rotations, any axis"),
                  ("the 10° twist model trained for 180,000 steps", seeds(TWX().replace("_90k", "_180k")), "Measured + 10° twist, 180,000 steps"),
                  ("the 10° twist model with RoMo added (1,908 h)", seeds(TWX(sets="BER")), "Nymeria measured + RoMo + 10° twist"),
+                 ("the RoMo + twist model trained for 180,000 steps (started 12 December)", seeds(TWX(sets="BER").replace("_90k", "_180k")), "Measured + RoMo + 10° twist, 180,000 steps"),
                  ("Four-set mix as before (918 h)", M90, "Mix as before, Nymeria synthetic (918 h)"),
                  "10.7 M",
                  ("10.7 M: four-set mix as before (918 h, synthetic Nymeria)", seeds("s6_d384x6_noTC_ANBE_tok_90k"), "Mix as before, Nymeria synthetic (918 h)"),
@@ -611,8 +614,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("25 M: the same with a 10° twist", seeds(TWX("d512x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
                  ("25 M: four-set mix, Nymeria measured, 10° twist, no RoMo (950 h)", seeds(TWX("d512x8")), "Mix, measured + 10° twist, no RoMo"),
                  ("25 M: the RoMo + twist model trained for 180,000 steps (started 11 December)", seeds(TWX("d512x8", "BER").replace("_90k", "_180k")), "Mix + RoMo + 10° twist, 180,000 steps"),
+                 ("25 M: the twist model without RoMo trained for 180,000 steps (started 12 December)", seeds(TWX("d512x8").replace("_90k", "_180k")), "Mix + 10° twist, no RoMo, 180,000 steps"),
                  "57 M",
                  ("57 M: four-set mix, Nymeria measured, + RoMo, 10° twist", seeds(TWX("d768x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
+                 ("57 M: four-set mix, Nymeria measured, 10° twist, no RoMo (950 h; started 12 December)", seeds(TWX("d768x8")), "Mix, measured + 10° twist, no RoMo"),
                  "4.8 M · with the public Xsens sets, and without AMASS",
                  ("AMASS + Nymeria measured + public Xsens sets (44 h)", seeds(XS("dirP")), "AMASS + Nymeria measured + public sets"),
                  ("the same with whole subjects of the public sets held out", seeds(XS("dirPh")), "The same, public subjects held out"),
@@ -750,33 +755,38 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             dsch = lambda L, S: mval([r for r in S if done(r)], "tc") - mval([r for r in seeds(L) if done(r)], "tc")
             L10 = TWX("d384x6").replace("_90k", "_180k")
             def sched(tag, L, S):
-                S = [r for r in S if done(r)]
-                if not done(L):
+                S = [r for r in S if done(r)]; LS = [r for r in seeds(L) if done(r)]
+                if not LS:
                     l = last(L); return f"The run at {tag} is at step {l[0]:,} of {l[1]:,}. " if l else ""
-                d = mval(S, "tc") - val(L, "tc"); spr = max(val(r, "tc") for r in S) - min(val(r, "tc") for r in S)
-                t = (f"At {tag}, 180,000 steps reach {quad(L, 'tc')} on TotalCapture before adaptation against {quad(S, 'tc')} at 90,000 steps ({jn([f2(val(r, 'tc')) for r in S])}° by seed): "
-                     f"{f2(d)}° and {f2(mval(S, 'tc', 'pos_cm') - val(L, 'tc', 'pos_cm'))} cm better, "
+                bys = lambda z, sc="dip": f" ({jn([f2(val(r, sc)) for r in z])}° by seed)" if len(z) > 1 else " (one seed)"
+                d = mval(S, "tc") - mval(LS, "tc"); spr = max(val(r, "tc") for r in S) - min(val(r, "tc") for r in S)
+                t = (f"At {tag}, 180,000 steps reach {quad(LS, 'tc')}{bys(LS, 'tc')} on TotalCapture before adaptation against {quad(S, 'tc')}{bys(S, 'tc')} at 90,000 steps: "
+                     f"{f2(d)}° and {f2(mval(S, 'tc', 'pos_cm') - mval(LS, 'tc', 'pos_cm'))} cm better, "
                      + (f"which in SIP is less than the {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 and d < spr else f"against {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 else "one seed a side. "))
                 for pre, nm in (("ft_", "after the standard fine-tune"), ("jt_", "under joint training")):
-                    a_, b_ = L.replace("s6_", pre, 1), [r for r in sub2(S, pre) if done(r)]
-                    if done(a_) and b_:
-                        t += f"DIP-IMU test {nm}: {quad(a_)} against {quad(b_)}" + (f" (TotalCapture afterwards {f2(val(a_, 'tc'))}° against {f2(mval(b_, 'tc'))}°)" if pre == "jt_" else "") + ". "
+                    a_, b_ = [r for r in sub2(LS, pre) if done(r)], [r for r in sub2(S, pre) if done(r)]
+                    if a_ and b_:
+                        t += f"DIP-IMU test {nm}: {quad(a_)}{bys(a_)} against {quad(b_)}{bys(b_)}" + (f"; TotalCapture afterwards {f2(mval(a_, 'tc'))}° against {f2(mval(b_, 'tc'))}°" if pre == "jt_" else "") + ". "
                 return t
-            A("<p><b>Is 90,000 steps enough? (11 December)</b> The twist recipe trained for twice as long, one seed each. "
+            A("<p><b>Is 90,000 steps enough? (11 December)</b> The twist recipe trained for twice as long. "
               + sched("4.8 M", L5, seeds(TWX())) + sched("10.7 M", TWX("d384x6").replace("_90k", "_180k"), seeds(TWX("d384x6")))
               + sched("10.7 M with RoMo (1,908 h)", TWX("d384x6", "BER").replace("_90k", "_180k"), seeds(TWX("d384x6", "BER")))
               + ("" if not done(L10) else
-                 (lambda S5, S10, dad:
+                 (lambda S5, S10, fin_, dad, lst:
                     f"<b>On TotalCapture before adaptation the longer schedule pays more at the larger size</b> ({f2(dsch(L5, S5))}° at 4.8 M, {f2(dsch(L10, S10))}° at 10.7 M). "
-                    + ("" if not (done(L5.replace("s6_", "ft_", 1)) and done(L10.replace("s6_", "ft_", 1))) else
-                       (f"<b>After the standard fine-tune it does not:</b> {f2(dad(L5, S5, 'ft_'))}° at 4.8 M and {f2(dad(L10, S10, 'ft_'))}° at 10.7 M, where the long model fine-tunes to the mean of the 90,000-step seeds. "
-                        "The longer schedule improves the model as pretrained, and the fine-tune on DIP-IMU train removes that advantage at 10.7 M. " if dad(L10, S10, "ft_") < 0.1 else
-                        f"After the standard fine-tune the gain is {f2(dad(L5, S5, 'ft_'))}° at 4.8 M and {f2(dad(L10, S10, 'ft_'))}° at 10.7 M. "))
-                    + ("" if not (done(L5.replace("s6_", "jt_", 1)) and done(L10.replace("s6_", "jt_", 1))) else
-                       f"Under joint training the gain is {f2(dad(L5, S5, 'jt_'))}° and {f2(dad(L10, S10, 'jt_'))}° on DIP-IMU test, {f2(dad(L5, S5, 'jt_', 'tc'))}° and {f2(dad(L10, S10, 'jt_', 'tc'))}° on TotalCapture afterwards. ")
-                    + "The 25 M and 57 M models were also trained for 90,000 steps, so their TotalCapture scores before adaptation probably understate them; for their adapted DIP-IMU scores this is open. One long seed per size. ")(
+                    + ("" if not (fin_(L5, "ft_") and fin_(L10, "ft_")) else
+                       f"After the standard fine-tune the gain is {f2(dad(L5, S5, 'ft_'))}° at 4.8 M and {f2(dad(L10, S10, 'ft_'))}° at 10.7 M"
+                       + (f", where the long runs read {lst(fin_(L10, 'ft_'))}° against {lst(fin_(S10[0].replace('_s2', '').replace('_s3', ''), 'ft_', S10))}° for the 90,000-step seeds: overlapping, so not established there. "
+                          if max(val(r) for r in fin_(L10, "ft_")) >= min(val(r) for r in fin_(None, "ft_", S10)) else ", with the seed ranges apart at 10.7 M. "))
+                    + ("" if not (fin_(L5, "jt_") and fin_(L10, "jt_")) else
+                       f"Under joint training it is {f2(dad(L5, S5, 'jt_'))}° and {f2(dad(L10, S10, 'jt_'))}° on DIP-IMU test"
+                       + (f", with every long 10.7 M run ({lst(fin_(L10, 'jt_'))}°) under every 90,000-step seed ({lst(fin_(None, 'jt_', S10))}°)" if max(val(r) for r in fin_(L10, "jt_")) < min(val(r) for r in fin_(None, "jt_", S10)) else "")
+                       + f", and {f2(dad(L5, S5, 'jt_', 'tc'))}° and {f2(dad(L10, S10, 'jt_', 'tc'))}° on TotalCapture afterwards. ")
+                    + "The 25 M and 57 M models were also trained for 90,000 steps, so their TotalCapture scores probably understate them; 180,000-step runs at 25 M are training. ")(
                   seeds(TWX()), seeds(TWX("d384x6")),
-                  lambda L, S, pre, sc="dip": mval([r for r in sub2([q for q in S if done(q)], pre) if done(r)], sc) - val(L.replace("s6_", pre, 1), sc)))
+                  lambda L, pre, S=None: [r for r in sub2([q for q in (S if S is not None else seeds(L)) if done(q)], pre) if done(r)],
+                  lambda L, S, pre, sc="dip": mval([r for r in sub2([q for q in S if done(q)], pre) if done(r)], sc) - mval([r for r in sub2([q for q in seeds(L) if done(q)], pre) if done(r)], sc),
+                  lambda z: jn([f2(val(r)) for r in z])))
               + "</p>")
             # the same against training length: one line per size, 90,000-step points are seed means
             def spts(base, pre, sc, lab):
@@ -792,17 +802,19 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 return out
             smk = lambda pre, sc: [z for z in [
                 {"name": "4.8 M", "long": "4.8 M, measured mix + 10° twist (950 h)", "slot": 1, "pts": spts(TWX(), pre, sc, "4.8 M, 950 h")},
-                {"name": "10.7 M", "long": "10.7 M, the same data", "slot": 2, "pts": spts(TWX("d384x6"), pre, sc, "10.7 M, 950 h")},
-                {"name": "10.7 M + RoMo", "long": "10.7 M with RoMo added (1,908 h)", "slot": 2, "dash": True, "pts": spts(TWX("d384x6", "BER"), pre, sc, "10.7 M, 1,908 h")},
-                {"name": "25 M + RoMo", "long": "25 M with RoMo (1,908 h)", "slot": 3, "pts": spts(TWX("d512x8", "BER"), pre, sc, "25 M, 1,908 h")}] if z["pts"]]
+                {"name": "4.8 M + RoMo", "long": "4.8 M with RoMo added (1,908 h)", "slot": 1, "dash": True, "pts": spts(TWX(sets="BER"), pre, sc, "4.8 M, 1,908 h")},
+                {"name": "10.7 M", "long": "10.7 M (950 h)", "slot": 2, "pts": spts(TWX("d384x6"), pre, sc, "10.7 M, 950 h")},
+                {"name": "10.7 M + RoMo", "long": "10.7 M with RoMo (1,908 h)", "slot": 2, "dash": True, "pts": spts(TWX("d384x6", "BER"), pre, sc, "10.7 M, 1,908 h")},
+                {"name": "25 M", "long": "25 M (950 h)", "slot": 3, "pts": spts(TWX("d512x8"), pre, sc, "25 M, 950 h")},
+                {"name": "25 M + RoMo", "long": "25 M with RoMo (1,908 h)", "slot": 3, "dash": True, "pts": spts(TWX("d512x8", "BER"), pre, sc, "25 M, 1,908 h")}] if z["pts"]]
             stx = [(90, "90,000"), (180, "180,000"), (360, "360,000")]
             A("<div class='grid2'><div><h4>Training length: TotalCapture, not adapted</h4>")
             A(chart_xy(smk("s6_", "tc"), "training steps (log scale)", "TotalCapture SIP, °", stx, w=540, right=112))
             A("</div><div><h4>Training length: DIP-IMU test after the standard fine-tune</h4>")
             A(chart_xy(smk("ft_", "dip"), "training steps (log scale)", "DIP-IMU test SIP, °", stx, w=540, right=112))
             A("</div></div>")
-            A("<p class='muted'>One line per model size, the 10° twist recipe; 90,000-step points are seed means, longer runs are one seed each so far; hover a point for all four measures. "
-              "An open marker is a run past two thirds of its schedule at its latest evaluation. Runs of 180,000 and 360,000 steps that are earlier in training (25 M, 10.7 M with RoMo, 10.7 M at 360,000) join their lines as they pass that point.</p>")
+            A("<p class='muted'>The 10° twist recipe: colour is model size, a dashed line with square markers the same size with RoMo in the mix; points are seed means (hover for the count and all four measures). "
+              "An open marker is a run past two thirds of its schedule at its latest evaluation; long runs earlier in training join their lines as they pass that point.</p>")
         XO, jx = "s6_d256x6_Xdir_tok_90k", "jt_d256x6_Xdir_tok_90k"
         if done(XO) and done("ft_d256x6_Xdir_tok_90k"):
             dP = lambda pre: mval([r for r in sub2(seeds(XS("dirP")), pre) if done(r)]) - mval([r for r in sub2(seeds(XS("dir")), pre) if done(r)])
@@ -1003,8 +1015,42 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + ("" if not done(RT("d768x8", "ft_")) else
              f"After the standard fine-tune each step in size pays more than the one before ({f2(g3('ft_', 'dip', 'd256x6'))}° → {f2(g3('ft_', 'dip', 'd384x6'))}° → {f2(g3('ft_', 'dip', 'd512x8'))}° → {f2(g3('ft_', 'dip', 'd768x8'))}°). "
              f"On TotalCapture before adaptation the curve flattens at 25 M and the 57 M model is back at the 4.8 M level ({f2(g3('s6_', 'tc', 'd256x6'))}° → {f2(g3('s6_', 'tc', 'd384x6'))}° → {f2(g3('s6_', 'tc', 'd512x8'))}° → {f2(g3('s6_', 'tc', 'd768x8'))}°): "
-             "all four were trained for 90,000 steps, and at 10.7 M doubling the schedule was worth 0.24° on this measure, so the large models are probably under-trained for it. ")
-          + ("The 57 M joint run is still training." if not done(RT("d768x8", "jt_")) else "") + "</p>")
+             "all four were trained for 90,000 steps, and at 10.7 M doubling the schedule was worth "
+             + f2(mval([r for r in seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k') if done(r)], 'tc') - mval([r for r in seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k') if done(r)], 'tc'))
+             + "° on this measure, so the large models are probably under-trained for it. ")
+          + ("The 57 M joint run is still training." if not done(RT("d768x8", "jt_")) else
+             f"Under joint training the curve reads {f2(g3('jt_', 'dip', 'd256x6'))}° → {f2(g3('jt_', 'dip', 'd384x6'))}° → {f2(g3('jt_', 'dip', 'd512x8'))}° → {f2(g3('jt_', 'dip', 'd768x8'))}°"
+             + (": the 57 M model is level with the 25 M one there, so its gain shows only after the fine-tune." if abs(g3('jt_', 'dip', 'd768x8') - g3('jt_', 'dip', 'd512x8')) < 0.1 else "."))
+          + "</p>")
+        DT = lambda tag, pre="s6_": f"{pre}{tag}_noTC_AXdirBE_tok_mounttw10_90k"
+        def dpts(fn, pre, sc, what):
+            out = []
+            for lab_, m_, tag in SZ[1:]:
+                rs = [r for r in seeds(fn(tag, pre)) if done(r)]; l = last(fn(tag, pre)) if pre == "s6_" else None
+                if rs:
+                    out.append((m_, mval(rs, sc), f"{lab_} parameters, {what}\n{quad(rs, sc)}" + (f"\nmean of {len(rs)} seeds" if len(rs) > 1 else "\none seed")))
+                elif l and l[4] is not None and l[0] * 3 >= l[1] * 2:
+                    out.append((m_, l[4], f"{lab_} parameters, {what}\nstill training: step {l[0]:,} of {l[1]:,}", True))
+            return out
+        dmk = lambda pre, sc: [z for z in [{"name": "950 h", "long": "measured mix + 10° twist, 950 h", "slot": 1, "pts": dpts(DT, pre, sc, "950 h")},
+                                           {"name": "1,908 h", "long": "the same with RoMo added, 1,908 h", "slot": 3, "pts": dpts(RT, pre, sc, "1,908 h")}] if z["pts"]]
+        dxt = [(4.78, "4.8"), (10.7, "10.7"), (25.3, "25"), (56.8, "57")]
+        A("<div class='grid2'><div><h4>Twice the data, by model size: TotalCapture, not adapted</h4>")
+        A(chart_xy(dmk("s6_", "tc"), "parameters, millions (log scale)", "TotalCapture SIP, °", dxt, w=540, right=80))
+        A("</div><div><h4>Twice the data, by model size: DIP-IMU test, joint training</h4>")
+        A(chart_xy(dmk("jt_", "dip"), "parameters, millions (log scale)", "DIP-IMU test SIP, °", dxt, w=540, right=80))
+        A("</div></div>")
+        sg = lambda x: ("−" if x < 0 else "") + f2(abs(x))
+        gd = lambda pre, sc, tag: (lambda a_, b_: None if not a_ or not b_ else mval(a_, sc) - mval(b_, sc))([r for r in seeds(DT(tag, pre)) if done(r)], [r for r in seeds(RT(tag, pre)) if done(r)])
+        apart = lambda pre, sc, tag: (lambda a_, b_: bool(a_ and b_ and len(a_) > 1 and len(b_) > 1 and min(val(r, sc) for r in a_) > max(val(r, sc) for r in b_)))([r for r in seeds(DT(tag, pre)) if done(r)], [r for r in seeds(RT(tag, pre)) if done(r)])
+        if gd("jt_", "dip", "d512x8") is not None:
+            A("<p class='muted'>The same recipe on 950 h and on 1,908 h (RoMo added), 90,000 steps, seed means. "
+              f"What the doubled data is worth, by size: {sg(gd('s6_', 'tc', 'd256x6'))}°, {sg(gd('s6_', 'tc', 'd384x6'))}° and {sg(gd('s6_', 'tc', 'd512x8'))}° on TotalCapture before adaptation at 4.8 M, 10.7 M and 25 M; "
+              f"{sg(gd('jt_', 'dip', 'd256x6'))}°, {sg(gd('jt_', 'dip', 'd384x6'))}° and {sg(gd('jt_', 'dip', 'd512x8'))}° on DIP-IMU test under joint training (a minus sign means the larger set is behind). "
+              + ("<b>Under joint training the added data pays at 25 M and not below it</b>: there the two seeds on 1,908 h are both under the two on 950 h. " if apart("jt_", "dip", "d512x8") and not apart("jt_", "dip", "d384x6") else "")
+              + ("On TotalCapture the seed ranges are apart at 25 M as well. " if apart("s6_", "tc", "d512x8") else "")
+              + ("The 57 M model exists on 1,908 h only; its 950 h run is training.</p>" if not done(DT("d768x8")) else "</p>"))
+
     rows = []
     for n, m, t in SZ:
         ra, rm = arm(t, False), arm(t, True)

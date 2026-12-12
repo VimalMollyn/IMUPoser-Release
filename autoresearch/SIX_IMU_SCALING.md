@@ -6242,3 +6242,72 @@ point with different data (RoMo), and the old-mix baselines at 10.7 M / 25 M wer
 6. the size chart's twist line now holds only 950 h runs; end labels of all line charts have a halo so a crossing line cannot
    strike them through.
 The page has 15 charts (9 before). Checked by rendering the new ones.
+
+### Update 15:55 ET, 12 Dec — ten runs finished in a 13-hour gap: 57 M joint, second seeds at 25 M (with and without RoMo, online), second long 10.7 M seed
+
+No check ran between 02:32 and 15:51 ET (the session was logged out; the scheduled prompt did not fire). The chains ran on; three
+cards had idle slots for 1 to 10 hours, refilled at 15:52 (below). SIP ° / angular ° / positional cm / mesh cm throughout.
+
+**1. More data pays at 25 M (two seeds a side).** Second seed of the 25 M twist model without RoMo: TotalCapture 11.11, fine-tuned 12.15,
+joint 11.89, TotalCapture after joint 11.23 (seed 1: 10.92 / 11.86 / 11.77 / 11.06).
+
+Measured mix + 10° twist, 950 h against 1,908 h (RoMo added), 90,000 steps, seed means (seeds in brackets):
+
+| size | data | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|---|
+| 4.8 M | 950 h | 11.14 (11.09, 11.18) | 12.36 | 12.15 (12.13, 12.17) | 11.46 |
+| 4.8 M | 1,908 h | 10.98 (10.97, 10.99) | 12.34 | 12.10 (12.10, 12.11) | 11.61 |
+| 10.7 M | 950 h | 10.90 (10.84, 10.96, 10.90) | 12.16 | 11.92 (11.77, 11.89, 12.11) | 11.22 |
+| 10.7 M | 1,908 h | 10.77 (10.81, 10.72) | 12.19 | 12.00 (11.96, 12.03) | 11.20 |
+| 25 M | 950 h | 11.02 (10.92, 11.11) | 12.01 (11.86, 12.15) | 11.83 (11.77, 11.89) | 11.14 (11.06, 11.23) |
+| 25 M | 1,908 h | 10.69 (10.68, 10.70) | 11.95 (11.94, 11.95) | 11.58 (11.65, 11.51) | 11.07 (11.00, 11.14) |
+
+- What the doubled data is worth: on TotalCapture before adaptation 0.15°, 0.13°, 0.33° at the three sizes; on DIP-IMU test under
+  joint training 0.05°, −0.07°, 0.25°. At 25 M the seed ranges are apart in both (10.70 against 10.92; 11.65 against 11.77).
+  After the fine-tune 0.06° with overlapping seeds; TotalCapture after joint 0.07°, overlapping.
+- The other way round: what the step 10.7 M → 25 M is worth depends on the data. On 950 h: −0.12° (worse) on TotalCapture, 0.15°
+  fine-tuned, 0.09° joint. On 1,908 h: 0.08°, 0.24°, 0.42°. The larger model needs the larger set, and the larger set needs the
+  larger model: neither showed alone at 10.7 M.
+- This is the first place in the study where more hours of the same kind of data change an adapted DIP-IMU number with the seeds
+  apart. It is one size and one protocol; the 57 M pair (below) is the test of whether it grows.
+
+**2. 57 M + RoMo + twist, joint:** DIP-IMU test 11.57 / 6.20 / 3.86 / 4.62, TotalCapture afterwards 11.12 / 11.07 / 4.69 / 5.32. One seed.
+The recipe by size: joint 12.10 → 12.00 → 11.58 → 11.57; fine-tuned 12.34 → 12.19 → 11.95 → 11.61; TotalCapture 10.98 → 10.77 →
+10.69 → 10.96. Under joint training the 57 M model is level with the 25 M one (inside its two seeds, 11.65 and 11.51); only the
+fine-tune shows a step to 57 M (0.34°). Position and mesh error are the lowest of any model under both protocols (3.86 / 4.62 joint).
+
+**3. Online 25 M, second seed:** TotalCapture 11.90, fine-tuned 13.35, joint 13.07, TotalCapture after joint 12.18. With seed 1:
+
+| online, measured mix + twist | TotalCapture | fine-tuned | joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 10.7 M (2 seeds) | 11.98 | 13.27 | 13.02 | 12.23 |
+| 25 M (2 seeds) | 11.93 | 13.30 | 13.03 | 12.16 |
+
+Differences 0.05°, −0.03°, −0.01°, 0.07°: with two seeds a side the past-only model does not gain from 25 M under any protocol on
+950 h. (Offline on the same 950 h the step was small too: 0.15° fine-tuned, 0.09° joint. The offline 25 M gain needs RoMo.)
+
+**4. Second 180,000-step seed at 10.7 M:** TotalCapture 10.71, fine-tuned 11.92, joint 11.73, TotalCapture after joint 10.85
+(seed 1: 10.66 / 12.15 / 11.74 / 10.92).
+
+| 10.7 M, measured mix + twist | TotalCapture | fine-tuned | joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 90,000 steps (3 seeds) | 10.90 (10.84-10.96) | 12.16 (12.07-12.23) | 11.92 (11.77-12.11) | 11.22 (11.18-11.24) |
+| 180,000 steps (2 seeds) | 10.68 (10.66, 10.71) | 12.03 (12.15, 11.92) | 11.74 (11.74, 11.73) | 10.88 (10.92, 10.85) |
+
+- TotalCapture, before adaptation and after joint training: 0.22° and 0.34°, ranges apart. Established.
+- DIP-IMU joint: 0.18°, and both long runs (0.01° apart) are under every short seed, the nearest by 0.03°. Probably real.
+- DIP-IMU fine-tuned: 0.13°, overlapping (12.15 and 11.92 against 12.07-12.23). **This replaces the statement of 11 Dec 10:32
+  that the schedule gain "does not survive the fine-tune"**: that was one long seed sitting at the short seeds' mean; the second
+  is 0.15° under the best short seed. The fine-tune result is undecided, not negative.
+
+**Started at 15:52** (all slots that were idle):
+- card 4: `d768x8_noTC_AXdirBE_tok_mounttw10_90k`, 57 M on 950 h (no RoMo): the pair to the 57 M + RoMo model, for whether the
+  data effect grows beyond 25 M;
+- card 2: `d768x8_noTC_AXdirBER_tok_mounttw10_90k_s2`, second seed of the 57 M + RoMo model (its fine-tune step of 0.34° is one seed);
+- card 1: `s6_d512x8_noTC_AXdirBE_tok_mounttw10_180k`, 25 M on 950 h for 180,000 steps (pair to the 25 M + RoMo long run, at step 50,000);
+- card 2: `s6_d256x6_noTC_AXdirBER_tok_mounttw10_180k`, 4.8 M + RoMo for 180,000 steps (the small end of the size curve on the long schedule).
+All four confirmed set up (56.8 M with 12 heads, accumulation 4; hours 950 / 1,908 as intended). Ten chains, cards 1-5 at 100 %.
+
+**Page:** two charts "Twice the data, by model size" (TotalCapture not adapted; DIP-IMU joint), 950 h against 1,908 h; the
+training-length charts now use colour for size and a dashed line for RoMo (six lines); schedule text and headline are computed
+over all finished long seeds; rows added for the four new runs. 17 charts.
