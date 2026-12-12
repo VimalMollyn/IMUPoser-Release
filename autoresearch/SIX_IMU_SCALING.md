@@ -6311,3 +6311,34 @@ All four confirmed set up (56.8 M with 12 heads, accumulation 4; hours 950 / 1,9
 **Page:** two charts "Twice the data, by model size" (TotalCapture not adapted; DIP-IMU joint), 950 h against 1,908 h; the
 training-length charts now use colour for size and a dashed line for RoMo (six lines); schedule text and headline are computed
 over all finished long seeds; rows added for the four new runs. 17 charts.
+
+### Update 16:08 ET, 12 Dec — scaling at fixed compute (user: "can you plot something similar to" Cartwheel's scaling-laws figure)
+
+The figure asked for is the IsoFLOP plot of Hoffmann et al. 2022 as used in Cartwheel's motion-scaling post: held-out loss against
+parameters, one curve per training-compute budget, a parabola fitted in log(parameters) per budget, a cross at its minimum (the
+compute-optimal size), a line through the crosses and the exponent of optimal size against compute; below it, hours of data.
+
+**What exists.** New page section "Scaling at fixed compute": two panels (held-out validation angular error; held-out TotalCapture
+SIP), measured mix + 10° twist (950 h). Compute = 6 × parameters × frames seen (256 windows × 120 frames per step). Budgets a factor
+2.24 apart (the ratio between neighbouring model sizes), a run belongs to the nearest budget. Plus a bar chart of training hours
+(1,908 h mix; 950 h mix; RoMo 958; Embody 3D 497; Nymeria measured 264; BONES-SEED 140; AMASS subset 48; DIP-IMU train 1.1).
+
+Finished cells (seed means; validation angular ° / TotalCapture SIP °):
+
+| budget, FLOPs | 4.8 M | 10.7 M | 25 M | 57 M |
+|---|---|---|---|---|
+| 0.8×10¹⁷ | 90,000 steps: 5.21 / 11.14 | queued (40,000) | queued (17,000) | queued (8,000) |
+| 1.8×10¹⁷ | 180,000: 4.88 / 11.07 | 90,000: 4.94 / 10.90 | queued (38,000) | queued (17,000) |
+| 4×10¹⁷ | queued (400,000) | 180,000: 4.68 / 10.68 | 90,000: 4.86 / 11.02 | queued (40,000) |
+| 9×10¹⁷ | – | 360,000: training (step 195,000) | 180,000: training (started) | 90,000: training (started) |
+
+- What can be read already: at 1.8×10¹⁷ the 4.8 M model trained twice as long and the 10.7 M model are level on validation (4.88,
+  4.94) and the 10.7 M one is ahead on TotalCapture; at 4×10¹⁷ the 10.7 M model trained twice as long beats the 25 M model on both
+  (4.68 against 4.86; 10.68 against 11.02). On 950 h, compute spent on steps has paid better than compute spent on parameters
+  beyond 10.7 M.
+- What cannot: no budget has three finished sizes, so there is no fitted optimum and no exponent. The figure says so.
+- **Queued to fill the grid** (pretraining only, each schedule ending at its budget): card 5 after the old 25 M mix seed 2 chain:
+  25 M at 8,000 / 17,000 / 38,000 steps and 57 M at 8,000 / 17,000 / 40,000; card 3 after the 10.7 M + RoMo long chain: 10.7 M at
+  18,000 / 40,000 and 4.8 M at 40,000 / 400,000. With the three long runs in training this gives five budgets with three or four
+  sizes each. Default warm-up is 1,000 steps, a large share of the 8,000-step runs; noted as a caveat for those cells.
+- The 1,908 h recipe has one schedule per size so far (plus long runs in training); its grid follows if the 950 h one is informative.

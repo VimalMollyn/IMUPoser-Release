@@ -5,7 +5,7 @@ tooltips); no libraries, no build step.
                                                         autoresearch/six_imu_report.html (this script alone: rebuild only)
 
 Numbers are read from six_runs.json by run name, so the page follows the runs; the prose around them is written here."""
-import datetime, html, json, math
+import datetime, html, json, math, re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -169,6 +169,92 @@ def chart_rows(rows, panels, w=980, Lm=300):
     return "<div class='chartwrap'>" + "".join(g) + "</div>" + leg
 
 
+def quadfit(xs, ys):
+    """Least-squares parabola y = a x^2 + b x + c through (xs, ys); returns (a, b, c) or None."""
+    n = len(xs)
+    if n < 3:
+        return None
+    S = lambda p: sum(x ** p for x in xs); T = lambda p: sum(y * x ** p for x, y in zip(xs, ys))
+    M = [[S(4), S(3), S(2), T(2)], [S(3), S(2), S(1), T(1)], [S(2), S(1), n, T(0)]]
+    for i in range(3):                                            # Gauss-Jordan on the normal equations
+        piv = max(range(i, 3), key=lambda r: abs(M[r][i])); M[i], M[piv] = M[piv], M[i]
+        if abs(M[i][i]) < 1e-12:
+            return None
+        M[i] = [v / M[i][i] for v in M[i]]
+        for r in range(3):
+            if r != i:
+                M[r] = [v - M[r][i] * w for v, w in zip(M[r], M[i])]
+    return M[0][3], M[1][3], M[2][3]
+
+
+def chart_iso(curves, ylabel, xticks, w=540, h=372, right=92):
+    """Loss against model size at fixed compute. curves: [{name, q (1-6, step of the sequential ramp), pts: [(params in millions, y, tip, open?)]}].
+    Finished points of a curve are joined by a dashed line: a fitted parabola in log(parameters) from three points on, else straight; a cross marks
+    the lowest point of the fit (or the best finished point when there is no fit) once two sizes are finished; a grey line joins the crosses."""
+    Lm, Tm, Bm = 62, 14, 44
+    xs = [p[0] for c in curves for p in c["pts"]] + [t[0] for t in xticks]; ys = [p[1] for c in curves for p in c["pts"]]
+    x0, x1 = math.log10(min(xs)), math.log10(max(xs)); pad = (x1 - x0) * 0.06 or 1; x0 -= pad; x1 += pad
+    lo, hi = min(ys), max(ys); pd = (hi - lo) * 0.14 or 0.5; lo -= pd; hi += pd
+    X = lambda v: Lm + (math.log10(v) - x0) / (x1 - x0) * (w - Lm - right); Y = lambda v: Tm + (hi - v) / (hi - lo) * (h - Tm - Bm)
+    g = [f"<svg viewBox='0 0 {w} {h}' class='chart' role='img' aria-label='{esc(ylabel)} against parameters, one curve per compute budget'>"]
+    for t in nice_ticks(lo, hi):
+        g.append(f"<line x1='{Lm}' x2='{w - right}' y1='{Y(t):.1f}' y2='{Y(t):.1f}' class='grid'/><text x='{Lm - 6}' y='{Y(t) + 4:.1f}' class='tick' text-anchor='end'>{t:g}</text>")
+    for xv, lab in xticks:
+        g.append(f"<text x='{X(xv):.1f}' y='{h - Bm + 16}' class='tick' text-anchor='middle'>{esc(lab)}</text>")
+    g.append(f"<text x='{(Lm + w - right) / 2:.0f}' y='{h - 8}' class='axis' text-anchor='middle'>parameters, millions (log scale)</text>")
+    g.append(f"<text x='15' y='{(Tm + h - Bm) / 2:.0f}' class='axis' text-anchor='middle' transform='rotate(-90 15 {(Tm + h - Bm) / 2:.0f})'>{esc(ylabel)}</text>")
+    opt, ends, marks = [], [], []
+    for c in curves:
+        col = f"var(--q{c['q']})"; pts = sorted(c["pts"], key=lambda p: p[0]); solid = [p for p in pts if not (len(p) > 3 and p[3])]
+        fit = quadfit([math.log10(p[0]) for p in solid], [p[1] for p in solid]) if len(solid) > 2 else None
+        if fit and fit[0] > 0:                                     # a parabola that opens upwards: draw it and mark its lowest point inside the measured range
+            l0, l1 = math.log10(solid[0][0]), math.log10(solid[-1][0]); f = lambda u: fit[0] * u * u + fit[1] * u + fit[2]
+            g.append(f"<polyline fill='none' stroke='{col}' stroke-width='2' stroke-dasharray='6 4' points='" + " ".join(f"{X(10 ** (l0 + (l1 - l0) * i / 40)):.1f},{Y(f(l0 + (l1 - l0) * i / 40)):.1f}" for i in range(41)) + "'/>")
+            u = min(max(-fit[1] / (2 * fit[0]), l0), l1); best = (10 ** u, f(u), f"{c['name']} FLOPs\nlowest point of the fitted curve: {10 ** u:.1f} M parameters")
+        else:
+            if len(solid) > 1:
+                g.append(f"<polyline fill='none' stroke='{col}' stroke-width='2' stroke-dasharray='6 4' points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in solid) + "'/>")
+            b = min(solid, key=lambda p: p[1]) if len(solid) > 1 else None
+            best = None if b is None else (b[0], b[1], f"{c['name']} FLOPs\nbest finished size so far: {b[0]:.1f} M parameters (no fit: fewer than three sizes)")
+        if len(solid) and len(solid) < len(pts):                   # runs still training: thin line to their latest evaluation
+            g.append(f"<polyline fill='none' stroke='{col}' stroke-width='1' opacity='.55' points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in pts) + "'/>")
+        for q in pts:
+            op = len(q) > 3 and q[3]
+            g.append(f"<circle cx='{X(q[0]):.1f}' cy='{Y(q[1]):.1f}' r='4.2' fill='{'var(--panel)' if op else col}' stroke='{col if op else 'var(--panel)'}' stroke-width='2' class='pt' tabindex='0' data-tip='{esc(q[2], quote=True)}'/>")
+        if best:
+            opt.append(best); marks.append((best, col))
+        ends.append([Y(pts[-1][1]), c["name"], X(pts[-1][0])])
+    if len(opt) > 1:
+        g.insert(1 + len(nice_ticks(lo, hi)) + len(xticks) + 2, f"<polyline fill='none' stroke='var(--muted)' stroke-width='1.2' opacity='.7' points='" + " ".join(f"{X(o[0]):.1f},{Y(o[1]):.1f}" for o in sorted(opt)) + "'/>")
+    for o, col in marks:
+        cx, cy, r = X(o[0]), Y(o[1]), 6.5; d = f"M{cx - r:.1f} {cy - r:.1f}L{cx + r:.1f} {cy + r:.1f}M{cx - r:.1f} {cy + r:.1f}L{cx + r:.1f} {cy - r:.1f}"
+        g.append(f"<path d='{d}' stroke='var(--fg)' stroke-width='6' stroke-linecap='round' fill='none'/><path d='{d}' stroke='{col}' stroke-width='3' stroke-linecap='round' fill='none' class='pt' tabindex='0' data-tip='{esc(o[2], quote=True)}'/>")
+    ends.sort()
+    for i in range(1, len(ends)):
+        if ends[i][0] - ends[i - 1][0] < 14:
+            ends[i][0] = ends[i - 1][0] + 14
+    for y, name, xe in ends:
+        g.append(f"<text x='{xe + 10:.1f}' y='{y + 4:.1f}' class='endlab'>{esc(name)}</text>")
+    g.append("</svg>")
+    return "<div class='chartwrap'>" + "".join(g) + "</div>"
+
+
+def chart_bars(rows, xlabel, w=980, Lm=330):
+    """Horizontal bars. rows: [(label, value, text at the bar's end, strong?, tip)]."""
+    Tm, rowh, Rm = 10, 25, 96; h = Tm + rowh * len(rows) + 42; hi = max(r[1] for r in rows) * 1.02
+    X = lambda v: Lm + v / hi * (w - Lm - Rm)
+    g = [f"<svg viewBox='0 0 {w} {h}' class='chart' style='min-width:640px' role='img' aria-label='{esc(xlabel)} by data set'>"]
+    for t in nice_ticks(0, hi, 4):
+        g.append(f"<line x1='{X(t):.1f}' x2='{X(t):.1f}' y1='{Tm}' y2='{Tm + rowh * len(rows)}' class='grid'/><text x='{X(t):.1f}' y='{Tm + rowh * len(rows) + 15}' class='tick' text-anchor='middle'>{t:,.0f}</text>")
+    for i, r in enumerate(rows):
+        y = Tm + rowh * i; strong = len(r) > 3 and r[3]
+        g.append(f"<text x='{Lm - 10}' y='{y + rowh / 2 + 4:.1f}' class='rowlab{' strong' if strong else ''}' text-anchor='end'>{esc(r[0])}</text>"
+                 f"<rect x='{Lm}' y='{y + 5}' width='{max(X(r[1]) - Lm, 1.5):.1f}' height='{rowh - 10}' rx='3' fill='{'var(--s1)' if strong else 'var(--line)'}' class='pt' tabindex='0' data-tip='{esc(r[4] if len(r) > 4 else r[0] + ': ' + r[2], quote=True)}'/>"
+                 f"<text x='{X(r[1]) + 8:.1f}' y='{y + rowh / 2 + 4:.1f}' class='vallab'>{esc(r[2])}</text>")
+    g.append(f"<text x='{(Lm + w - Rm) / 2:.0f}' y='{h - 6}' class='axis' text-anchor='middle'>{esc(xlabel)}</text></svg>")
+    return "<div class='chartwrap'>" + "".join(g) + "</div>"
+
+
 def table(head, rows, num=(), cls=""):
     th = "".join(f"<th{' class=num' if i in num else ''}>{h}</th>" for i, h in enumerate(head))
     nw = lambda c: f"<span class='nw'>{c}</span>" if isinstance(c, str) and " / " in c and "<span" not in c else c
@@ -194,10 +280,10 @@ def build():
 <style>
 /* layout: measured prose column, full-width panels for charts and tables; same tokens as the 3-IMU results page */
 :root{--bg:#f6f4ef;--fg:#1d1c19;--muted:#6a665c;--line:#dcd7cc;--panel:#fffdf8;--accent:#1f5f7a;--ok:#2f9e7a;--warn:#b9741f;--bad:#c4453c;--grid:#e6e1d6;--band:#e9e3d3;
---s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;
+--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--q1:#93bbec;--q2:#6399de;--q3:#3d7bcb;--q4:#2459a8;--q5:#143d7c;--q6:#0b2550;
 --display:"Source Serif 4",Georgia,"Times New Roman",serif;--body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171715;--fg:#ece8df;--muted:#a39e92;--line:#34322d;--panel:#1f1e1b;--accent:#7cc2dc;--ok:#5bc69e;--warn:#e8a85a;--bad:#e36a60;--grid:#2c2a26;--band:#2d2b26;--s1:#3987e5;--s2:#d95926;--s3:#199e70;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#171715;--fg:#ece8df;--muted:#a39e92;--line:#34322d;--panel:#1f1e1b;--accent:#7cc2dc;--ok:#5bc69e;--warn:#e8a85a;--bad:#e36a60;--grid:#2c2a26;--band:#2d2b26;--s1:#3987e5;--s2:#d95926;--s3:#199e70;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171715;--fg:#ece8df;--muted:#a39e92;--line:#34322d;--panel:#1f1e1b;--accent:#7cc2dc;--ok:#5bc69e;--warn:#e8a85a;--bad:#e36a60;--grid:#2c2a26;--band:#2d2b26;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--q1:#2a4b7b;--q2:#3766a8;--q3:#4d86d0;--q4:#7aa9e8;--q5:#a9c8f3;--q6:#d6e5fb;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171715;--fg:#ece8df;--muted:#a39e92;--line:#34322d;--panel:#1f1e1b;--accent:#7cc2dc;--ok:#5bc69e;--warn:#e8a85a;--bad:#e36a60;--grid:#2c2a26;--band:#2d2b26;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--q1:#2a4b7b;--q2:#3766a8;--q3:#4d86d0;--q4:#7aa9e8;--q5:#a9c8f3;--q6:#d6e5fb;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;margin:0}
 .wrap{max-width:1040px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0 0 .35em} h1{font-size:2rem;font-weight:700;line-height:1.2} h2{font-size:1.35rem;margin-top:2.4em} h3{font-size:1.05rem;margin-top:1.5em}
@@ -943,6 +1029,81 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             ["only the output layer and input bias adapted", sg(d(["la_bo_noTC"], ["la_bo_noTC_ANBE_tok"])), sg(d(["la_bo_noTC"], ["la_bo_noTC_ANBE_tok"], "pos_cm")), sg(d(["la_bo_noTC"], ["la_bo_noTC_ANBE_tok"], "mesh_cm")), chip("ok", "large")]]
     A(table(["how the model is adapted to DIP-IMU", "SIP °", "position cm", "mesh cm", "reading"], rows, num=(1, 2, 3)))
     A("<p>The pattern is consistent: the lighter the adaptation, the more the broader pretraining shows. The standard fine-tune rewrites all 4.8 M parameters on 1.1 h of data and erases it.</p>")
+
+    # ---------------- scaling at fixed compute: loss against model size, one curve per compute budget (the IsoFLOP view of Hoffmann et al. 2022)
+    FLOPS = lambda n, st: 6 * n * st * 256 * 120                  # training compute: 6 x parameters x frames seen (256 windows of 120 frames per step)
+    IREC = "AXdirBE_tok_mounttw10"; C0 = FLOPS(4782938, 90000); RB = 2.24            # budgets a factor 2.24 apart, the ratio between neighbouring model sizes
+    icell = {}
+    for k_, e_ in R.items():
+        m_ = re.match(rf"s6_(d\d+x\d+)_noTC_{IREC}_(\d+(?:\.\d+)?)k(_s\d)?$", k_)
+        if m_ and e_.get("log"):
+            icell.setdefault((e_["params"], int(float(m_.group(2)) * 1000)), []).append(k_)
+    if len(icell) > 3:
+        sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+        def blab(c):
+            ex = math.floor(math.log10(c)); return f"{c / 10 ** ex:.1f}".rstrip("0").rstrip(".") + "×10" + str(ex).translate(sup)
+        bins = {}
+        for (n_, st_), rs_ in icell.items():
+            bins.setdefault(round(math.log(FLOPS(n_, st_) / C0) / math.log(RB)), []).append((n_, st_, rs_))
+        kb = sorted(bins); nfin = lambda k: len([1 for n_, st_, rs_ in bins[k] if any(done(r) for r in rs_)])
+        def icurves(sc, key):
+            out = []
+            for qi, k in enumerate(kb):
+                pts = []
+                for n_, st_, rs_ in sorted(bins[k]):
+                    ok = [r for r in rs_ if done(r)]; tip0 = f"{n_ / 1e6:.1f} M parameters, {st_:,} steps\n{blab(FLOPS(n_, st_))} FLOPs (budget {blab(C0 * RB ** k)})"
+                    if ok:
+                        pts.append((n_ / 1e6, mval(ok, sc, key), tip0 + f"\nvalidation {quad(ok, 'val')}\nTotalCapture {quad(ok, 'tc')}" + (f"\nmean of {len(ok)} seeds" if len(ok) > 1 else "\none seed")))
+                    else:
+                        l = last(rs_[0])
+                        if l and l[4] is not None and l[0] * 3 >= l[1] * 2:
+                            pts.append((n_ / 1e6, l[2] if sc == "val" else l[4], tip0 + f"\nstill training: step {l[0]:,} of {l[1]:,}, latest evaluation", True))
+                if pts:
+                    out.append({"name": blab(C0 * RB ** k), "q": min(qi + 1 + max(0, 4 - len(kb)), 6), "pts": pts})
+            return out
+        A("<h2>Scaling at fixed compute</h2>")
+        A("<p>The usual way to state a scaling law (Hoffmann et al. 2022 for language models; Cartwheel's 2026 study for motion generation) is to fix the training compute, vary the model size, and find the size with the lowest held-out loss: "
+          "a small model trained for long, or a large one trained briefly. The curves below do that with this study's runs on the measured mix with the 10° twist (950 h). Compute is 6 × parameters × frames seen in training; "
+          "each curve joins finished runs whose compute is within a quarter of one budget, and budgets are a factor 2.24 apart, the ratio between neighbouring model sizes.</p>")
+        A("<div class='grid2'><div><h4>Held-out validation error</h4>")
+        ixt = [(4.78, "4.8"), (10.7, "10.7"), (25.3, "25")] + ([(56.8, "57")] if any(n_ > 5e7 for (n_, _), rs_ in icell.items() if any(done(r) for r in rs_)) else [])
+        A(chart_iso(icurves("val", "ang"), "validation angular error, °", ixt))
+        A("</div><div><h4>Held-out TotalCapture (real sensors, not adapted)</h4>")
+        A(chart_iso(icurves("tc", "sip"), "TotalCapture SIP, °", ixt))
+        A("</div></div>")
+        A("<div class='legend'><span class='leg' style='color:var(--muted)'>compute, FLOPs:</span>" + "".join(f"<span class='leg'><i style='background:var(--q{c['q']})'></i>{esc(c['name'])}</span>" for c in icurves("val", "ang"))
+          + "<span class='leg'><b>×</b>&nbsp;best size at that compute</span></div>")
+        g2c = lambda k, sc, key: sorted((n_, mval([r for r in rs_ if done(r)], sc, key), st_) for n_, st_, rs_ in bins[k] if any(done(r) for r in rs_))
+        two = [k for k in kb if nfin(k) > 1]; three = [k for k in kb if nfin(k) > 2]
+        def iread(k):
+            v, t = g2c(k, "val", "ang"), g2c(k, "tc", "sip"); bv, bt = min(v, key=lambda z: z[1]), min(t, key=lambda z: z[1])
+            return (f"At about {blab(C0 * RB ** k)} FLOPs: " + "; ".join(f"{n_ / 1e6:.1f} M for {st_:,} steps reads {f2(a_)}° on validation and {f2(next(z[1] for z in t if z[0] == n_))}° on TotalCapture" for n_, a_, st_ in v)
+                    + f". Lowest: {bv[0] / 1e6:.1f} M on validation, {bt[0] / 1e6:.1f} M on TotalCapture. ")
+        A("<p class='muted'>Seed means of finished runs; hover a point for its steps, exact compute and all four measures. Validation is 285 held-out AMASS sequences with synthetic sensors (a fixed 2 % of AMASS, the same for every run and never trained on), the closest thing here to a held-out loss; "
+          "TotalCapture is real sensors on motions never trained on and is noisier (seeds differ by about 0.1°). " + "".join(iread(k) for k in two)
+          + ("<b>What this does not show yet:</b> a compute-optimal size needs at least three sizes on a curve to fit, and an exponent (optimal size ∝ compute to some power) needs that at several budgets. "
+             f"{len(three)} of the {len(kb)} budgets have three finished sizes. " if len(three) < 3 else "")
+          + "Ten runs that fill the grid are queued (25 M and 57 M on schedules of 8,000 to 40,000 steps; 4.8 M and 10.7 M at 18,000 to 400,000 steps) and join these curves as they finish; runs past two thirds of their schedule appear as open markers. "
+          "One difference from the published figures: there every run's learning-rate schedule ends at its compute budget, which is also how the queued runs are set up; the finished long runs (180,000 steps) are 11–15 % under their budget.</p>")
+        irows = []
+        for k in kb:
+            for n_, st_, rs_ in sorted(bins[k]):
+                ok = [r for r in rs_ if done(r)]; l = last(rs_[0])
+                irows.append([blab(C0 * RB ** k), f"{n_ / 1e6:.1f} M", f"{st_:,}", blab(FLOPS(n_, st_)), str(len(ok)) if ok else "–", cell(ok, "val") if ok else (f"step {l[0]:,}" if l else "queued"), cell(ok, "tc") if ok else "–"])
+        A("<details><summary>Table: every run on these curves</summary>" + table(["compute budget, FLOPs", "parameters", "steps", "its compute", "finished seeds", "validation", "TotalCapture, not adapted"], irows, num=(5, 6))
+          + "<p class='muted'>SIP ° / angular ° / position cm / mesh cm; the validation chart plots the angular error.</p></details>")
+        hh = lambda k: R[k]["hours"] if k in R else None; h0 = hh("s6_d256x6_noTC_90k")
+        hsets = [("This study: measured mix + RoMo", hh("s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k"), True), ("This study: measured mix", hh("s6_d256x6_noTC_AXdirBE_tok_90k"), True),
+                 ("RoMo (motion estimated from video)", (hh("s6_d256x6_noTC_ANBER_tok_90k") or 0) - (hh("s6_d256x6_noTC_ANBE_tok_90k") or 0), False),
+                 ("Embody 3D (multi-camera tracking)", (hh("s6_d256x6_noTC_AE_tok_90k") or 0) - (h0 or 0), False),
+                 ("Nymeria, measured Xsens sensors", (hh("s6_d256x6_noTC_AXdir_tok_90k") or 0) - (h0 or 0), False),
+                 ("BONES-SEED (game-animation capture)", (hh("s6_d256x6_noTC_AB_tok_90k") or 0) - (h0 or 0), False),
+                 ("AMASS subset of TransPose / PIP, no TotalCapture", h0, False)]
+        hsets = [z for z in hsets if z[1] and z[1] > 0]
+        if len(hsets) > 4:
+            A("<h4>Hours of training motion</h4>")
+            A(chart_bars([(n, v, f"{v:,.0f} h", st) for n, v, st in hsets] + [("DIP-IMU train (real sensors, used for adaptation)", 1.1, "1.1 h", False)], "hours at 60 fps"))
+            A("<p class='muted'>Hours as loaded for training at 60 fps, TotalCapture's motions excluded from AMASS. The two blue bars are the mixes used on this page; the grey ones their parts. The two real-sensor test sets are 0.8 h (TotalCapture) and 0.24 h (DIP-IMU test).</p>")
 
     # ---------------- data against model size
     A("<h2>Data against model size</h2>")
