@@ -6200,3 +6200,45 @@ What three seeds a side settle at 10.7 M:
 (48 h) with the twist, 10.7 M, 180,000 steps, with dataset vector from the start so that its fine-tune and joint run use the same
 recipe as the mixes. It is the 48 h point of the hours curve on the long schedule (312 h started 14:02, 950 h finished, 1,908 h at
 step 60,000).
+
+### Update 01:55 ET, 12 Dec — 57 M + RoMo + twist: TotalCapture 10.96, fine-tuned 11.61; six charts added to the page
+
+No check ran between 18:32 ET on 11 Dec and 01:51 ET (the scheduled prompt did not fire); the runs were unaffected. In that gap the
+57 M model finished pretraining (23:00 ET) and its fine-tune (00:15 ET).
+
+`s6_d768x8_noTC_AXdirBER_tok_mounttw10_90k` (56.8 M, measured mix + RoMo + 10° twist, 1,908 h, 90,000 steps): TotalCapture
+10.96 / 10.38 / 4.64 / 5.26 (jitter 9.7), DIP-IMU not adapted 21.67 / 11.63 / 4.82 / 5.58. `ft_…`: 11.61 / 6.42 / 3.93 / 4.71 on DIP-IMU test
+(SIP ° / angular ° / positional cm / mesh cm). One seed. Its joint run is at step 1,500.
+
+The recipe at four sizes (SIP °; two seeds at the first three sizes, one at 57 M):
+
+| size | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint |
+|---|---|---|---|
+| 4.8 M | 10.98 | 12.34 | 12.10 |
+| 10.7 M | 10.77 | 12.19 | 12.00 |
+| 25 M | 10.69 | 11.95 | 11.58 |
+| 57 M | 10.96 | 11.61 | training |
+
+- After the fine-tune every step in size pays more than the one before: 0.15°, 0.24°, 0.34°, with position 4.28 → 4.14 → 4.08 →
+  3.93 cm. 11.61 is the lowest fine-tuned DIP-IMU test score in the study; it is one seed, and 0.34° is at the edge of the largest
+  spread seen between pretraining seeds of an offline fine-tune (0.32°), so the 57 M step is likely and not yet established.
+- On TotalCapture before adaptation the curve turns: 10.69 at 25 M, 10.96 at 57 M, back at the 4.8 M level. The 57 M run sat between
+  10.82 and 11.16 from step 40,000 on and was not improving. Read with the schedule result (10.7 M: 0.24° from doubling the steps on
+  this measure): the largest model is the least converged at 90,000 steps on the held-out set, while the fine-tune on DIP-IMU train
+  makes use of its capacity anyway.
+- So the two benchmarks now disagree in sign about the step to 57 M, not only in size. A 180,000-step 25 M run is training (step
+  25,000); a 57 M one would take about eight days on one card.
+
+**Charts (user, 12 Dec: "are you plotting all these on the graphs in the artifact?").** They were not all plotted: the online models,
+the held-out Xsens recordings and the schedule comparison were tables and text only, the size chart's twist line ended in a 57 M
+point with different data (RoMo), and the old-mix baselines at 10.7 M / 25 M were missing from the all-models figure. Added:
+1. two charts of training length (TotalCapture not adapted; DIP-IMU fine-tuned), one line per size, open markers for runs past two
+   thirds of their schedule;
+2. two charts of the online models against size (TotalCapture not adapted; DIP-IMU joint), with the offline recipe dashed;
+3. the held-out recordings as a three-panel row chart (AnDy, Virginia Tech, Emokine), 16 models;
+4. the current recipe (RoMo + twist) against model size, 4.8 M to 57 M, one line per protocol;
+5. all-models figure: old-mix rows at 10.7 M and 25 M, and rows for the four long runs started 11 December (drawn once they pass two
+   thirds of their schedule);
+6. the size chart's twist line now holds only 950 h runs; end labels of all line charts have a halo so a crossing line cannot
+   strike them through.
+The page has 15 charts (9 before). Checked by rendering the new ones.

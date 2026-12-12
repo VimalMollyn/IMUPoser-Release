@@ -209,7 +209,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .chip.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)} .chip.run{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)} .chip.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)} .chip.wait{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
 .chartwrap{overflow-x:auto} .chart{box-sizing:border-box;width:100%;min-width:500px;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:4px}
 .chart .grid{stroke:var(--grid);stroke-width:1} .chart .tick{fill:var(--muted);font-size:11px;font-family:var(--mono)} .chart .axis{fill:var(--fg);font-size:12px;font-family:var(--body)}
-.chart .endlab{fill:var(--fg);font-size:11.5px;font-family:var(--body)} .chart .rowlab{fill:var(--fg);font-size:12.5px;font-family:var(--body)} .chart .rowlab.strong{font-weight:600}
+.chart .endlab{fill:var(--fg);font-size:11.5px;font-family:var(--body);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round} .chart .rowlab{fill:var(--fg);font-size:12.5px;font-family:var(--body)} .chart .rowlab.strong{font-weight:600}
 .chart .vallab{fill:var(--muted);font-size:11px;font-family:var(--mono)} .chart .note{fill:var(--muted);font-size:10.5px;font-family:var(--body)} .chart .band{fill:var(--band)} .chart .stem{stroke:var(--grid);stroke-width:1}
 .chart .ptitle{fill:var(--fg);font-size:12.5px;font-weight:600;font-family:var(--body)} .chart .ghead{fill:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.07em;font-family:var(--body)}
 .chart .pt{cursor:default;outline:none} .chart .pt:hover,.chart .pt:focus-visible{stroke:var(--fg)}
@@ -594,19 +594,25 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                  ("the 10° twist model with RoMo added (1,908 h)", seeds(TWX(sets="BER")), "Nymeria measured + RoMo + 10° twist"),
                  ("Four-set mix as before (918 h)", M90, "Mix as before, Nymeria synthetic (918 h)"),
                  "10.7 M",
+                 ("10.7 M: four-set mix as before (918 h, synthetic Nymeria)", seeds("s6_d384x6_noTC_ANBE_tok_90k"), "Mix as before, Nymeria synthetic (918 h)"),
                  ("10.7 M: AMASS + Nymeria, measured, suit-skeleton labels", seeds(XS("dir", "d384x6")), "AMASS + Nymeria measured"),
                  ("10.7 M: four-set mix, Nymeria measured", seeds(XS("dirBE", "d384x6")), "Four-set mix, Nymeria measured"),
                  ("10.7 M: the same with a 10° twist", seeds(TWX("d384x6")), "Four-set mix, measured + 10° twist"),
                  ("10.7 M: the twist model with RoMo added (1,908 h)", seeds(TWX("d384x6", "BER")), "Mix, measured, + RoMo + 10° twist"),
                  ("10.7 M: the twist model trained for 180,000 steps", seeds(TWX("d384x6").replace("_90k", "_180k")), "Mix, measured + 10° twist, 180,000 steps"),
                  ("10.7 M: the twist model with RoMo, 180,000 steps (started 10 December)", seeds(TWX("d384x6", "BER").replace("_90k", "_180k")), "Mix + RoMo + 10° twist, 180,000 steps"),
+                 ("10.7 M: the twist model trained for 360,000 steps (started 11 December)", seeds(TWX("d384x6").replace("_90k", "_360k")), "Mix, measured + 10° twist, 360,000 steps"),
+                 ("10.7 M: AMASS + Nymeria measured + twist, 180,000 steps (312 h; started 11 December)", seeds("s6_d384x6_noTC_AXdir_tok_mounttw10_180k"), "AMASS + Nymeria + twist, 180,000 steps"),
+                 ("10.7 M: AMASS alone + twist, 180,000 steps (48 h; started 11 December)", seeds("s6_d384x6_noTC_tok_mounttw10_180k"), "AMASS alone + twist, 180,000 steps"),
                  "25 M",
+                 ("25 M: four-set mix as before (918 h, synthetic Nymeria)", seeds("s6_d512x8_noTC_ANBE_tok_90k"), "Mix as before, Nymeria synthetic (918 h)"),
                  ("25 M: AMASS + Nymeria, measured", seeds(XS("dir", "d512x8")), "AMASS + Nymeria measured"),
                  ("25 M: four-set mix, Nymeria measured, + RoMo", seeds(XS("dirBER", "d512x8")), "Mix, Nymeria measured, + RoMo"),
                  ("25 M: the same with a 10° twist", seeds(TWX("d512x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
                  ("25 M: four-set mix, Nymeria measured, 10° twist, no RoMo (950 h)", seeds(TWX("d512x8")), "Mix, measured + 10° twist, no RoMo"),
+                 ("25 M: the RoMo + twist model trained for 180,000 steps (started 11 December)", seeds(TWX("d512x8", "BER").replace("_90k", "_180k")), "Mix + RoMo + 10° twist, 180,000 steps"),
                  "57 M",
-                 ("57 M: four-set mix, Nymeria measured, + RoMo, 10° twist (started 9 December)", seeds(TWX("d768x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
+                 ("57 M: four-set mix, Nymeria measured, + RoMo, 10° twist", seeds(TWX("d768x8", "BER")), "Mix, measured, + RoMo + 10° twist"),
                  "4.8 M · with the public Xsens sets, and without AMASS",
                  ("AMASS + Nymeria measured + public Xsens sets (44 h)", seeds(XS("dirP")), "AMASS + Nymeria measured + public sets"),
                  ("the same with whole subjects of the public sets held out", seeds(XS("dirPh")), "The same, public subjects held out"),
@@ -772,6 +778,31 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                   seeds(TWX()), seeds(TWX("d384x6")),
                   lambda L, S, pre, sc="dip": mval([r for r in sub2([q for q in S if done(q)], pre) if done(r)], sc) - val(L.replace("s6_", pre, 1), sc)))
               + "</p>")
+            # the same against training length: one line per size, 90,000-step points are seed means
+            def spts(base, pre, sc, lab):
+                out = []
+                for st in (90, 180, 360):
+                    r0 = base.replace("_90k", f"_{st}k"); rs = [r for r in sub2([q for q in seeds(r0) if done(q)], pre) if done(r)] if pre != "s6_" else [q for q in seeds(r0) if done(q)]
+                    if rs:
+                        out.append((st, mval(rs, sc), f"{lab}, {st},000 steps\n{quad(rs, sc)}" + (f"\nmean of {len(rs)} seeds" if len(rs) > 1 else "\none seed")))
+                    elif pre == "s6_":
+                        l = last(r0)
+                        if l and l[4] is not None and l[0] * 3 >= l[1] * 2:
+                            out.append((st, l[4], f"{lab}, {st},000 steps\nstill training: step {l[0]:,} of {l[1]:,}\nTotalCapture SIP at the latest evaluation", True))
+                return out
+            smk = lambda pre, sc: [z for z in [
+                {"name": "4.8 M", "long": "4.8 M, measured mix + 10° twist (950 h)", "slot": 1, "pts": spts(TWX(), pre, sc, "4.8 M, 950 h")},
+                {"name": "10.7 M", "long": "10.7 M, the same data", "slot": 2, "pts": spts(TWX("d384x6"), pre, sc, "10.7 M, 950 h")},
+                {"name": "10.7 M + RoMo", "long": "10.7 M with RoMo added (1,908 h)", "slot": 2, "dash": True, "pts": spts(TWX("d384x6", "BER"), pre, sc, "10.7 M, 1,908 h")},
+                {"name": "25 M + RoMo", "long": "25 M with RoMo (1,908 h)", "slot": 3, "pts": spts(TWX("d512x8", "BER"), pre, sc, "25 M, 1,908 h")}] if z["pts"]]
+            stx = [(90, "90,000"), (180, "180,000"), (360, "360,000")]
+            A("<div class='grid2'><div><h4>Training length: TotalCapture, not adapted</h4>")
+            A(chart_xy(smk("s6_", "tc"), "training steps (log scale)", "TotalCapture SIP, °", stx, w=540, right=112))
+            A("</div><div><h4>Training length: DIP-IMU test after the standard fine-tune</h4>")
+            A(chart_xy(smk("ft_", "dip"), "training steps (log scale)", "DIP-IMU test SIP, °", stx, w=540, right=112))
+            A("</div></div>")
+            A("<p class='muted'>One line per model size, the 10° twist recipe; 90,000-step points are seed means, longer runs are one seed each so far; hover a point for all four measures. "
+              "An open marker is a run past two thirds of its schedule at its latest evaluation. Runs of 180,000 and 360,000 steps that are earlier in training (25 M, 10.7 M with RoMo, 10.7 M at 360,000) join their lines as they pass that point.</p>")
         XO, jx = "s6_d256x6_Xdir_tok_90k", "jt_d256x6_Xdir_tok_90k"
         if done(XO) and done("ft_d256x6_Xdir_tok_90k"):
             dP = lambda pre: mval([r for r in sub2(seeds(XS("dirP")), pre) if done(r)]) - mval([r for r in sub2(seeds(XS("dir")), pre) if done(r)])
@@ -842,6 +873,27 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         hrow = [r for r in hrow if f"{r[1]}|{r[2]}|xsens_andy" in ph]
         A("<h4>The same test on subjects no model saw, with one model trained on the other subjects</h4>")
         A(table(["4.8 M unless noted, not adapted"] + [lab for _, lab in hs], [[lab] + [hc(n, t, g) for g, _ in hs] for lab, n, t in hrow]))
+        hgrp = [("4.8 M", [("Four-set mix, Nymeria measured", "mix_meas_skel"), ("+ 10° twist, seed 1", "mix_meas_skel_twist"), ("+ 10° twist, seed 2", "tw4_s2"), ("+ 10° twist, 180,000 steps", "tw4_180k"), ("+ RoMo + 10° twist", "romo_tw5")]),
+                ("10.7 M", [("Mix as before (synthetic Nymeria)", "old10"), ("Four-set mix, Nymeria measured", "mix10"), ("+ 10° twist, seed 1", "tw10"), ("+ 10° twist, seed 2", "tw10_s2"), ("+ 10° twist, seed 3", "tw10_s3"),
+                            ("+ 10° twist, 180,000 steps", "tw10_180k"), ("+ RoMo + 10° twist", "romo_tw10")]),
+                ("25 M", [("Mix, Nymeria measured, + RoMo", "romo25"), ("+ RoMo + 10° twist, seed 1", "romo_tw25"), ("+ RoMo + 10° twist, seed 2", "romo_tw25_s2"), ("+ 10° twist, no RoMo", "tw25")])]
+        hin = lambda n: f"{n}|nymeria|xsens_andy" in ph
+        if any(hin(n) for _, ms in hgrp for _, n in ms):
+            hrows = []
+            for gname, ms in hgrp:
+                ms = [(l_, n) for l_, n in ms if hin(n)]
+                if ms:
+                    hrows.append(gname)
+                    hrows += [(l_, [[(hv(n, "nymeria", g), f"{gname}: {l_}\n{glab}\nSIP {f2(hv(n, 'nymeria', g))}°, angular {f2(hv(n, 'nymeria', g, 'ang'))}°, position {f2(hv(n, 'nymeria', g, 'pos_cm'))} cm")] for g, glab in hs]) for l_, n in ms]
+            meas = [n for _, ms in hgrp for _, n in ms if hin(n) and n != "old10"]
+            hpan = [{"title": glab.split(",")[0], "xlabel": "SIP error, °", "series": [(glab.split(",")[0], k + 1)],
+                     "lo": math.floor((min(hv(n, "nymeria", g) for n in meas) - 0.08) * 5) / 5, "hi": math.ceil((max(hv(n, "nymeria", g) for n in meas) + 0.08) * 5) / 5} for k, (g, glab) in enumerate(hs)]
+            A("<h4>The held-out recordings as a chart: measured-mix models by size</h4>")
+            A(chart_rows(hrows, hpan))
+            A("<p class='muted'>One line per model, asked with Nymeria's vector, not adapted; lower is better; hover a dot for angular and position error. Each panel has its own scale. "
+              + ("An arrow marks a score beyond the scale: the 10.7 M mix with synthetic Nymeria sensors is several degrees behind on all three sets. " if hin("old10") else "")
+              + (lambda sp: f"Across size, RoMo, twist and schedule the measured-mix models span {sp('xsens_andy')}° on AnDy and {sp('xsens_virginia')}° on the Virginia Tech workers; Emokine, the small set, spans {sp('xsens_emokine')}°.</p>")(
+                  lambda g: f2(max(hv(n, "nymeria", g) for n in meas) - min(hv(n, "nymeria", g) for n in meas))))
         A("<p class='muted'>SIP ° / angular ° / position cm. Held out by subject: AnDy participants 909, 9266 and 9875 (45 trials), the four Virginia Tech workers (22 recordings), all of Emokine. "
           f"Measured against synthetic sensors again: {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_andy'))}° → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_andy'))}° on AnDy and {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_virginia'))}° → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_virginia'))}° on Virginia Tech "
           f"(position {f2(hv('A+Nym_syn_skel', 'nymeria', 'xsens_virginia', 'pos_cm'))} → {f2(hv('A+Nym_meas_skel', 'nymeria', 'xsens_virginia', 'pos_cm'))} cm). "
@@ -896,7 +948,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     # the same mix with Nymeria's measured Xsens set (950 h), without and with the 10° twist; the 25 M runs of it also contain RoMo
     used = {}                                                    # which 25 M run each line shows: "" = the same 950 h recipe, "R" = with RoMo
     def xpoint(tag, m, tw):
-        cands = {"d512x8": ["", "R"] if tw else ["R"], "d768x8": ["R"] if tw else []}.get(tag, [""])      # 57 M exists only with RoMo and the twist
+        cands = {"d512x8": ["", "R"] if tw else ["R"], "d768x8": []}.get(tag, [""])      # the 57 M run has RoMo: it is on the chart below, not on these lines
         for sfx in cands:
             r = f"s6_{tag}_noTC_AXdirBE{sfx}_tok{'_mounttw10' if tw else ''}_90k"; l = last(r)
             nm = "Mix with measured Nymeria" + (" + RoMo (1,908 h)" if sfx else " (950 h)") + (", 10° twist" if tw else "")
@@ -930,7 +982,29 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + ("The 25 M point of the line without the twist has RoMo in the mix (1,908 h); no 25 M run of it without RoMo exists. " if used.get(False) == "R" else "")
           + ("The twist line's 25 M point also has RoMo in the mix; its run without RoMo is training. " if used.get(True) == "R" else "The twist line's 25 M point is the same 950 h recipe. " if used.get(True) == "" else "The 25 M twist runs are too early in training to draw. ")
           + ("An open marker is the latest evaluation of a run past two thirds of its schedule, and can still move by a few tenths of a degree. " if any(len(q) > 3 and q[3] for q in sx + sw) else "")
-          + "No 0.8 M or 57 M run of them exists.</p>")
+          + "No 0.8 M run of them exists; the 57 M run has RoMo in the mix and is on the next chart.</p>")
+    RT = lambda tag, pre="s6_": f"{pre}{tag}_noTC_AXdirBER_tok_mounttw10_90k"
+    if done(RT("d768x8")) or done(RT("d512x8")):
+        def rpts(pre, sc, what):
+            out = []
+            for lab_, m_, tag in SZ[1:]:
+                rs = [r for r in seeds(RT(tag, pre)) if done(r)]
+                if rs:
+                    out.append((m_, mval(rs, sc), f"{lab_} parameters, {what}\n{quad(rs, sc)}" + (f"\nmean of {len(rs)} seeds" if len(rs) > 1 else "\none seed")))
+            return out
+        rser = [z for z in [{"name": "TotalCapture", "long": "TotalCapture, not adapted", "slot": 3, "pts": rpts("s6_", "tc", "TotalCapture, not adapted")},
+                            {"name": "DIP-IMU, fine-tuned", "long": "DIP-IMU test, standard fine-tune", "slot": 2, "pts": rpts("ft_", "dip", "DIP-IMU test, standard fine-tune")},
+                            {"name": "DIP-IMU, joint", "long": "DIP-IMU test, joint training", "slot": 1, "pts": rpts("jt_", "dip", "DIP-IMU test, joint training")}] if z["pts"]]
+        A("<h4>The current recipe against model size: measured mix + RoMo + 10° twist (1,908 h), 90,000 steps</h4>")
+        A(chart_xy(rser, "parameters, millions (log scale)", "SIP error, °", [(4.78, "4.8"), (10.7, "10.7"), (25.3, "25"), (56.8, "57")], w=680, h=350, right=150))
+        n57 = len([r for r in seeds(RT("d768x8")) if done(r)])
+        g3 = lambda pre, sc, tag: mval([r for r in seeds(RT(tag, pre)) if done(r)], sc)
+        A("<p class='muted'>The one recipe with a run at every size from 4.8 M to 57 M; two pretraining seeds at 4.8 M, 10.7 M and 25 M" + (", one at 57 M" if n57 == 1 else "") + "; hover a point for all four measures. "
+          + ("" if not done(RT("d768x8", "ft_")) else
+             f"After the standard fine-tune each step in size pays more than the one before ({f2(g3('ft_', 'dip', 'd256x6'))}° → {f2(g3('ft_', 'dip', 'd384x6'))}° → {f2(g3('ft_', 'dip', 'd512x8'))}° → {f2(g3('ft_', 'dip', 'd768x8'))}°). "
+             f"On TotalCapture before adaptation the curve flattens at 25 M and the 57 M model is back at the 4.8 M level ({f2(g3('s6_', 'tc', 'd256x6'))}° → {f2(g3('s6_', 'tc', 'd384x6'))}° → {f2(g3('s6_', 'tc', 'd512x8'))}° → {f2(g3('s6_', 'tc', 'd768x8'))}°): "
+             "all four were trained for 90,000 steps, and at 10.7 M doubling the schedule was worth 0.24° on this measure, so the large models are probably under-trained for it. ")
+          + ("The 57 M joint run is still training." if not done(RT("d768x8", "jt_")) else "") + "</p>")
     rows = []
     for n, m, t in SZ:
         ra, rm = arm(t, False), arm(t, True)
@@ -1007,6 +1081,26 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             if last("s6_" + CX):
                 rows.append([lab + ns([r for r in seeds("s6_" + CX) if done(r)]), cell(seeds("s6_" + CX), "tc"), jit(seeds("s6_" + CX), "tc"), cell(seeds("ft_" + CX)), cell(seeds("jt_" + CX), bold=True), cell(seeds("jt_" + CX), "tc"), jit(seeds("jt_" + CX), "tc")])
         A(table(["4.8 M model unless noted, 90,000 steps", "TotalCapture, not adapted", "jitter", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint", "jitter"], rows, num=(2, 6)))
+        OSZ = [("4.8 M", 4.78, "d256x6"), ("10.7 M", 10.7, "d384x6"), ("25 M", 25.3, "d512x8")]
+        def opts(fmt, pre, sc):
+            out = []
+            for lab_, par, n_ in OSZ:
+                rs = [r for r in seeds(pre + fmt.format(n=n_)) if done(r)]
+                if rs:
+                    out.append((par, mval(rs, sc), f"{lab_}\n{quad(rs, sc)}" + (f"\nmean of {len(rs)} seeds" if len(rs) > 1 else "\none seed")))
+            return out
+        omk = lambda pre, sc: [z for z in [
+            {"name": "918 h, online", "long": "online, four-set mix with synthetic Nymeria sensors (918 h)", "slot": 1, "pts": opts("{n}_noTC_ANBE_tok_causal_90k", pre, sc)},
+            {"name": "measured + twist", "long": "online, measured mix + 10° twist (950 h)", "slot": 3, "pts": opts("{n}_noTC_AXdirBE_tok_causal_mounttw10_90k", pre, sc)},
+            {"name": "offline", "long": "the same recipe offline (up to 2 s of future)", "slot": 3, "dash": True, "pts": opts("{n}_noTC_AXdirBE_tok_mounttw10_90k", pre, sc)}] if z["pts"]]
+        opx = [(4.78, "4.8"), (10.7, "10.7"), (25.3, "25")]
+        A("<div class='grid2'><div><h4>Online models against size: TotalCapture, not adapted</h4>")
+        A(chart_xy(omk("s6_", "tc"), "parameters, millions (log scale)", "TotalCapture SIP, °", opx, w=540, right=118))
+        A("</div><div><h4>Online models against size: DIP-IMU test, joint training</h4>")
+        A(chart_xy(omk("jt_", "dip"), "parameters, millions (log scale)", "DIP-IMU test SIP, °", opx, w=540, right=118))
+        A("</div></div>")
+        A("<p class='muted'>Past-only (online) models at 90,000 steps, seed means; hover a point for all four measures and the number of seeds. Blue is the mix with synthetic Nymeria sensors, aqua the measured mix with the 10° twist, "
+          "and the dashed line the same recipe with up to two seconds of future, for the cost of running online. Joint training is shown because it is the steadier protocol for the online models (seeds of one recipe 0.0–0.2° apart, against up to 0.5° after the fine-tune).</p>")
         if done("jt_" + ON):
             d = lambda k, s="dip": f2(mval(seeds("jt_" + ON), s, k) - mval(seeds("jt_" + OFF), s, k))
             each = lambda z, s="dip": " and ".join(f2(val(r, s)) for r in z)
