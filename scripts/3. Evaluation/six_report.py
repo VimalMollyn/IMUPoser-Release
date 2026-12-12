@@ -940,9 +940,13 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     SN = ["Left forearm", "Right forearm", "Left lower leg", "Right lower leg", "Head", "Pelvis"]
     am_ = [3.43, 3.71, 3.72, 3.63, 1.77, 1.91]; as_ = [3.63, 3.90, 2.44, 2.36, 1.83, 1.57]; ad_ = [1.71, 1.74, 2.74, 2.52, 1.12, 1.04]
     A("<h4>What separates measured from synthetic sensors, and would simulated sensor noise close the gap?</h4>")
-    A("<p>The synthetic sensors on this page follow TransPose and PIP: a sensor's orientation is its bone's orientation, and its acceleration is the second difference of a point on the body surface, smoothed over ±4 frames; nothing else is modelled. "
+    A("<p>The synthetic sensors on this page follow TransPose and PIP: a sensor's orientation is its bone's orientation, and its acceleration is the second difference of a point on the body surface, smoothed over ±4 frames. "
       "GlobalPose (Yi et al., SIGGRAPH 2025) simulates the sensor itself: accelerometer with gravity, gyroscope and magnetometer signals with white noise and bias drift, a random position and orientation offset of the sensor on its bone, "
-      "orientation by integrating the noisy gyroscope, and the acceleration turned back to the world with that erroneous orientation. Nymeria allows a direct check, because its measured trackers and clean synthetic sensors exist for the same clips and labels.</p>")
+      "orientation by integrating the noisy gyroscope, and the acceleration turned back to the world with that erroneous orientation. "
+      "<b>One part of that simulation is already in use, and it was the part that helped:</b> the constant sensor-to-bone rotation. In this project's earlier work with one to three devices it was worth 4.3° SIP on DIP-IMU (32.5° → 28.2°) "
+      "and has been in every recipe since; in this study it is the mounting rotation, in its twist-only form the “10° twist” of the tables above. The other parts were tested in that earlier work and did not help: "
+      "gyroscope-integration drift was neutral to worse on top of the constant rotation, and accelerometer bias, scale and noise and yaw-only drift each made the later, stronger models worse (by 1.5–2° SIP on the collected recordings). "
+      "They had not been tried with six sensors. Nymeria allows a direct check of why, because its measured trackers and clean synthetic sensors exist for the same clips and labels.</p>")
     A(chart_rows([(n, [[(am_[i], f"{n}\nmeasured Xsens tracker\nacceleration RMS {am_[i]:.2f} m/s²"), (as_[i], f"{n}\nsynthetic sensor, same clips and labels\nacceleration RMS {as_[i]:.2f} m/s²")],
                        [(ad_[i], f"{n}\nRMS of measured minus synthetic: {ad_[i]:.2f} m/s²")]]) for i, n in enumerate(SN)],
                      [{"title": "Acceleration, RMS", "xlabel": "m/s²", "series": [("measured Xsens trackers", 1), ("synthetic sensors, same clips and labels", 2)], "lo": 1.0, "hi": 4.2},
@@ -954,8 +958,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
       "the published simulation adds about 6° of offset and nearly 9° of frame-to-frame noise, an order of magnitude more than these Xsens trackers show against labels taken from the same suit. "
       "<b>Acceleration is:</b> measured and synthetic are correlated at 0.80 and differ by 1.9 m/s² RMS over all sensors, most at the lower legs, where the measured signal carries half as much energy again (3.7 against 2.4 m/s²). "
       "The measured acceleration has 1.10 m/s² above the ±3-frame smoothing, the synthetic 0.40: fast content such as foot impacts, which motion reconstructed from the suit's kinematics does not contain and which the simulation does not add either "
-      "(its acceleration error is orientation noise leaking gravity). So the simulation is not expected to reproduce what the measured data gives; whether it helps anyway is a training question. "
-      "Two runs are queued on AMASS + Nymeria with synthetic sensors, the simulation applied to every training window: the published values, and a quarter of them. They are compared with the rows “synthetic sensors, suit-skeleton labels” and “measured sensors, suit-skeleton labels” above.</p>")
+      "(its acceleration error is orientation noise leaking gravity). This agrees with the earlier result that the dynamic parts of the simulation do not help: the orientation gap is a constant mounting offset, which the mounting rotation already covers, and the acceleration gap is content the simulation does not model. "
+      "For completeness with six sensors, two runs are queued on AMASS + Nymeria with synthetic sensors, the whole simulation applied to every training window: the published values, and a quarter of them. They are compared with the rows “synthetic sensors, suit-skeleton labels” and “measured sensors, suit-skeleton labels” above.</p>")
 
     pe = D.get("xsens_public_eval")
     if pe:

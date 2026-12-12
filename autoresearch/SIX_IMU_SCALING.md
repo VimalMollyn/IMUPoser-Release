@@ -6394,3 +6394,28 @@ head 1.77 / 1.83 / 1.12; pelvis 1.91 / 1.57 / 1.04. Content above a ±3-frame sm
 (quarter scale) on card 1 after the 312 h long chain. Compared with the existing `AXdsyn` (clean synthetic: TotalCapture 11.95) and
 `AXdir` (measured: 11.76) rows, and on the held-out public Xsens recordings, where measured beat synthetic by 1.5-2°. The small-model
 cells of the fixed-compute grid on card 3 now follow the first of these.
+
+### Correction 16:30 ET, 12 Dec — the GlobalPose synthesis HAD been tested, and its main part is in use (user: "we checked this earlier, and we showed that it helped a lot check your notes")
+
+The 16:25 entry's "Answer: no" was wrong as stated. I answered without searching the earlier notes. The record:
+
+- **Earlier work with one to three devices** (`ADDITIONAL_EXPERIMENTS.md`, section "GlobalPose-style realistic IMU synthesis
+  (orientation is the key)"; commits 0338d2d, 82f14b5): GlobalPose's constant calibration / mounting rotation per sensor, as a
+  training-time augmentation (`AUG_CALIB_RAD`), took DIP-IMU validation SIP from 32.5° to 28.2° (−4.3°, far above the 1.5° noise of
+  that setup; saturating at 7-10°). It has been in every recipe of that pipeline since (`AUG_CALIB_RAD=0.12217`).
+- **The other parts did not help there:** orientation drift about 0.3° (inside noise); gyroscope-integration drift, all-axis and
+  yaw-only with tilt correction, neutral to worse on top of the constant rotation (exp45-48: 26.97-28.19 against 26.79); and on the
+  later, stronger models (`NEWDATA_RESULTS.md` §14, 2 Nov) accelerometer bias / scale / noise +2.04°, yaw-only gyroscope drift +1.47°,
+  heading randomisation +2.39° on the report participants. Conclusion then: the orientation gap between synthetic and real sensors
+  is a static mounting offset, not dynamic drift.
+- **In this six-sensor study** the same part is `--mount`: 6° per axis on every sensor (close to GlobalPose's 3.6° per axis) gave
+  no gain on TotalCapture (11.98 against 11.91), the twist-only form on the limbs gave 0.4-0.6° and is the "10° twist" recipe.
+
+So: the part of GlobalPose's synthesis that helped a lot is in use, here as the twist; the dynamic parts were tested twice and
+rejected, in the one-to-three-device setting only. What is new today is the whole simulation as one option for six sensors
+(`--sim`), and the Nymeria measurement, which gives the reason for the earlier result: measured Xsens orientation is half a degree
+from clean synthetic, frame to frame 0.07°, so there is no dynamic orientation error for a simulation to match; the difference is
+acceleration content.
+
+The two queued `--sim` runs stay as a six-sensor check, with the earlier results predicting no gain (published scale: likely
+worse). Page text corrected to say which part is in use and what the earlier tests found.
