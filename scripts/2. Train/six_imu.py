@@ -127,6 +127,129 @@ def mount_sample(B, sig, dev):
     return torch.matrix_exp(K)
 
 
+def _rodrigues(w):
+    """Axis-angle (...,3) -> rotation matrices (...,3,3)."""
+    th = w.norm(dim=-1, keepdim=True).clamp_min(1e-8); k = w / th; K = torch.zeros(*w.shape[:-1], 3, 3, device=w.device, dtype=w.dtype)
+    K[..., 0, 1], K[..., 0, 2], K[..., 1, 0], K[..., 1, 2], K[..., 2, 0], K[..., 2, 1] = -k[..., 2], k[..., 1], k[..., 2], -k[..., 0], -k[..., 1], k[..., 0]
+    s_, c_ = th.sin().unsqueeze(-1), th.cos().unsqueeze(-1)
+    return torch.eye(3, device=w.device, dtype=w.dtype) + s_ * K + (1 - c_) * (K @ K)
+
+
+def denormalize_input(x):
+    """Inverse of normalize_input for batches: x (B,T,72) -> global accelerations (B,T,6,3) m/s^2 and orientations (B,T,6,3,3)."""
+    B, T, _ = x.shape; a = x[..., :18].reshape(B, T, 6, 3) * ACC_SCALE; o = x[..., 18:].reshape(B, T, 6, 3, 3); root = o[:, :, 5]
+    aw = a @ root.transpose(-1, -2)
+    return torch.cat([aw[:, :, :5] + aw[:, :, 5:], aw[:, :, 5:]], 2), torch.cat([root.unsqueeze(2) @ o[:, :, :5], o[:, :, 5:]], 2)
+
+
+def normalize_batch(acc, ori):
+    """normalize_input for batches: (B,T,6,3), (B,T,6,3,3) global -> (B,T,72)."""
+    root = ori[:, :, 5]; a = torch.cat([acc[:, :, :5] - acc[:, :, 5:], acc[:, :, 5:]], 2) @ root / ACC_SCALE
+    return torch.cat([a.flatten(2), torch.cat([root.transpose(-1, -2).unsqueeze(2) @ ori[:, :, :5], ori[:, :, 5:]], 2).flatten(2)], -1)
+
+
+def sim_signals(acc, R, k=1.0, fps=60.0):
+    """Simulated sensor readings from clean synthetic ones, per window: the method of GlobalPose's imu_synthesis.py (Yi et al.,
+    SIGGRAPH 2025, github.com/Xinyu-Yi/GlobalPose; their default without the Kalman filter), written for batches of windows.
+    acc (B,T,6,3) global free acceleration of the sensor points, R (B,T,6,3,3) global bone orientations -> the same two as a
+    real sensor would report them.  Per window and sensor: a random sensor-to-bone rotation; a position offset on the bone
+    (constant ~0.6 cm per axis plus a slow random walk) and an orientation offset (~3.6 deg per axis plus a random walk); from
+    that trajectory the accelerometer's specific force (gravity included) and the gyroscope's angular velocity in the sensor
+    frame, each with white noise and a bias random walk; orientation by integrating the noisy gyroscope from the true first
+    frame; per-frame orientation noise; and the free acceleration rotated back to the world with that erroneous orientation, so
+    orientation error leaks gravity into the acceleration.  k scales every noise and offset (1 = the published values; 0 = none,
+    which returns the input up to the error of the numerical integration).  Differences from the original: the clean
+    acceleration is this pipeline's (TransPose's smoothed second difference) instead of a plain second difference, and windows
+    are 2 s long, so drift never accumulates beyond a window."""
+    B, T = acc.shape[:2]; dev = acc.device; s = k * math.sqrt(math.pi / 8); sdt = math.sqrt(1 / fps); rn = lambda *sh: torch.randn(*sh, device=dev)
+    walk = lambda std: torch.cumsum(rn(B, T, 6, 3) * std, 1)
+    def d2(p):                                                    # second time derivative, one-sided at the two ends
+        return torch.cat([(2 * p[:, :1] - 5 * p[:, 1:2] + 4 * p[:, 2:3] - p[:, 3:4]), p[:, :-2] - 2 * p[:, 1:-1] + p[:, 2:], (2 * p[:, -1:] - 5 * p[:, -2:-1] + 4 * p[:, -3:-2] - p[:, -4:-3])], 1) * fps * fps
+    def d1(p):                                                    # first time derivative
+        return torch.cat([-3 * p[:, :1] + 4 * p[:, 1:2] - p[:, 2:3], p[:, 2:] - p[:, :-2], 3 * p[:, -1:] - 4 * p[:, -2:-1] + p[:, -3:-2]], 1) * fps / 2
+    Q, Rq = torch.linalg.qr(rn(B, 1, 6, 3, 3)); Q = Q * torch.sign(torch.diagonal(Rq, dim1=-2, dim2=-1)).unsqueeze(-2)        # uniform random rotations
+    RBS = Q * torch.linalg.det(Q)[..., None, None]
+    dp = walk(1e-3 * s * sdt) + rn(B, 1, 6, 3) * 1e-2 * s; dR = _rodrigues(walk(1e-2 * s * sdt) + rn(B, 1, 6, 3) * 1e-1 * s)
+    Ri = R @ RBS @ dR; aW = acc + d2((R @ dp.unsqueeze(-1)).squeeze(-1)); g = torch.tensor([0.0, -9.8, 0.0], device=dev)
+    aS = (Ri.transpose(-1, -2) @ (aW - g).unsqueeze(-1)).squeeze(-1)
+    Wh = Ri.transpose(-1, -2) @ d1(Ri); Wh = (Wh - Wh.transpose(-1, -2)) / 2; wS = torch.stack([Wh[..., 2, 1], Wh[..., 0, 2], Wh[..., 1, 0]], -1)
+    aS = aS + rn(B, T, 6, 3) * 5e-2 * k + walk(1e-4 * k * sdt); wS = wS + rn(B, T, 6, 3) * 5e-3 * k + walk(1e-5 * k * sdt)
+    dRi = _rodrigues(wS / fps); Rs = [Ri[:, 0]]
+    for t in range(1, T):
+        Rs.append(Rs[-1] @ dRi[:, t])
+    Rs = torch.stack(Rs, 1) @ _rodrigues(rn(B, T, 6, 3) * 0.1 * s)
+    return (Rs @ aS.unsqueeze(-1)).squeeze(-1) + g, Rs @ RBS.transpose(-1, -2)
+
+
+def sim_apply(x, on, k=1.0):
+    """sim_signals on normalised input: x (B,T,72); on (B,) bool, the windows with synthetic sensors.  Measured windows are returned unchanged."""
+    acc, R = denormalize_input(x); a2, R2 = sim_signals(acc, R, k)
+    return torch.where(on.view(-1, 1, 1), normalize_batch(a2, R2), x)
+
+
+def rot_angle(E):
+    """Rotation angle in degrees of rotation matrices (...,3,3)."""
+    return torch.rad2deg(torch.acos(((E[..., 0, 0] + E[..., 1, 1] + E[..., 2, 2] - 1) / 2).clamp(-1, 1)))
+
+
+def window_stats(acc, R, acc0, R0, T=120):
+    """How readings (acc, R) differ from clean ones (acc0, R0) of the same motion, per 2 s window and sensor: the constant part of the
+    orientation difference, what is left after removing it, its frame-to-frame change, and the acceleration difference (RMS, m/s^2)."""
+    n = len(acc) // T
+    if n == 0:
+        return None
+    cut = lambda v: v[:n * T].reshape(n, T, *v.shape[1:])
+    acc, R, acc0, R0 = cut(acc), cut(R), cut(acc0), cut(R0); E = R0.transpose(-1, -2) @ R
+    U, _, Vt = torch.linalg.svd(E.mean(1)); C = U @ torch.diag_embed(torch.stack([torch.ones_like(U[..., 0, 0]), torch.ones_like(U[..., 0, 0]), torch.linalg.det(U @ Vt)], -1)) @ Vt
+    res = C.unsqueeze(1).transpose(-1, -2) @ E
+    return dict(const=rot_angle(C), resid=rot_angle(res).pow(2).mean(1).sqrt(), jitter=rot_angle(res[:, :-1].transpose(-1, -2) @ res[:, 1:]).pow(2).mean(1).sqrt(),
+                acc=(acc - acc0).pow(2).sum(-1).mean(1).sqrt(), acc0=acc0.pow(2).sum(-1).mean(1).sqrt())
+
+
+def simstats(a):
+    """Compare (1) measured sensors with clean synthetic ones of the same clips and labels and (2) simulated sensors with the same clean ones."""
+    torch.manual_seed(0); pairs = []
+    for f in sorted(glob.glob(str(Path(a.data) / a.meas)))[:: max(1, a.every)]:
+        g = Path(a.data) / a.syn / Path(f).name
+        if g.exists():
+            pairs.append((f, str(g)))
+    acc_m, R_m, acc_s, R_s = [], [], [], []
+    for f, g in pairs[:a.n]:
+        dm, ds = torch.load(f, weights_only=False), torch.load(g, weights_only=False)
+        for i in range(min(len(dm["acc"]), len(ds["acc"]))):
+            n = min(len(dm["acc"][i]), len(ds["acc"][i]), a.frames)
+            acc_m.append(dm["acc"][i][:n].float()); R_m.append(dm["ori"][i][:n].float()); acc_s.append(ds["acc"][i][:n].float()); R_s.append(ds["ori"][i][:n].float())
+    names = ["L forearm", "R forearm", "L lower leg", "R lower leg", "head", "pelvis"]
+    def report(tag, st):
+        cat = {k: torch.cat([s_[k] for s_ in st]) for k in st[0]}
+        print(f"\n{tag}: {len(cat['const'])} windows of 2 s"); print(f"{'sensor':12s} {'constant offset':>16s} {'residual RMS':>13s} {'frame-to-frame':>15s} {'acc difference':>15s} {'acc RMS':>8s}")
+        for j, nm in enumerate(names + ["all"]):
+            sl = (lambda v: v[:, j]) if j < 6 else (lambda v: v.flatten())
+            print(f"{nm:12s} {sl(cat['const']).median().item():13.2f} deg {sl(cat['resid']).median().item():10.2f} deg {sl(cat['jitter']).median().item():12.2f} deg {sl(cat['acc']).median().item():11.2f} m/s2 {sl(cat['acc0']).median().item():8.2f}")
+    report(f"measured against clean synthetic ({len(pairs[:a.n])} recordings)", [w for w in (window_stats(am, Rm, as_, Rs) for am, Rm, as_, Rs in zip(acc_m, R_m, acc_s, R_s)) if w])
+    def tri(v, n):                                                # triangular smoothing over +-(n-1) frames: what a second difference over +-n frames does to the acceleration
+        w = torch.tensor([n - abs(j) for j in range(-n + 1, n)], dtype=v.dtype) / n ** 2; x_ = v.reshape(len(v), -1).t().unsqueeze(1)
+        return torch.nn.functional.conv1d(torch.nn.functional.pad(x_, (n - 1, n - 1), mode="replicate"), w.view(1, 1, -1)).squeeze(1).t().reshape(v.shape)
+    am_, as__ = torch.cat(acc_m), torch.cat(acc_s); rms = lambda v: v.pow(2).sum(-1).mean().sqrt().item(); cc = lambda u, v: ((u * v).sum() / (u.pow(2).sum() * v.pow(2).sum()).sqrt()).item()
+    print(f"\nacceleration, all sensors, {len(am_) / 216000:.1f} h: measured RMS {rms(am_):.2f}, synthetic RMS {rms(as__):.2f}, difference {rms(am_ - as__):.2f} m/s2, correlation {cc(am_, as__):.2f}")
+    for n in (2, 4, 8, 15):
+        sm = tri(am_, n); print(f"  measured smoothed over +-{n - 1} frames: its RMS {rms(sm):.2f}, difference to synthetic {rms(sm - as__):.2f}, correlation {cc(sm, as__):.2f}; both smoothed: difference {rms(sm - tri(as__, n)):.2f}")
+    hi = am_ - tri(am_, 4); print(f"  measured content above that smoothing (+-3 frames): RMS {rms(hi):.2f} m/s2; synthetic: {rms(as__ - tri(as__, 4)):.2f}")
+    for j, nm in enumerate(names):
+        print(f"  {nm:12s} measured RMS {rms(am_[:, j]):.2f}  synthetic {rms(as__[:, j]):.2f}  difference {rms(am_[:, j] - as__[:, j]):.2f}  vertical / horizontal difference {(am_[:, j, 1] - as__[:, j, 1]).pow(2).mean().sqrt().item():.2f} / {(am_[:, j, [0, 2]] - as__[:, j, [0, 2]]).pow(2).sum(-1).mean().sqrt().item():.2f}  mean difference {[round(v, 2) for v in (am_[:, j] - as__[:, j]).mean(0).tolist()]}")
+    for k in [float(v) for v in a.k.split(",")]:
+        st = []
+        for as_, Rs in zip(acc_s, R_s):
+            n = len(as_) // 120
+            if n:
+                a2, R2 = sim_signals(as_[:n * 120].reshape(n, 120, 6, 3), Rs[:n * 120].reshape(n, 120, 6, 3, 3), k)
+                st.append(window_stats(a2.reshape(-1, 6, 3), R2.reshape(-1, 6, 3, 3), as_[:n * 120], Rs[:n * 120]))
+        report(f"simulated (scale {k:g}) against clean synthetic", st)
+    x = normalize_batch(acc_s[0][:240].reshape(2, 120, 6, 3), R_s[0][:240].reshape(2, 120, 6, 3, 3)); a0, R0 = denormalize_input(x)
+    print(f"\nround trip normalise / denormalise: acc {(a0 - acc_s[0][:240].reshape(2, 120, 6, 3)).abs().max().item():.2e} m/s2, orientation {(R0 - R_s[0][:240].reshape(2, 120, 6, 3, 3)).abs().max().item():.2e}")
+    print("SIX SIMSTATS DONE", flush=True)
+
+
 def target_of(pose_aa):
     """(T,24,3) axis-angle -> (T,90): 6D rotations of the reduced joints relative to the root."""
     Rl = M.axis_angle_to_rotation_matrix(pose_aa.reshape(-1, 3)).view(-1, 24, 3, 3); G = global_rot(Rl)
@@ -571,13 +694,14 @@ def train(a):
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=a.lr, weight_decay=a.wd, betas=(0.9, 0.98))
     sched = lambda s: min(1.0, (s + 1) / a.warmup) * (a.lr_min + (1 - a.lr_min) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
     ev = Evaluator(dev); gen = np.random.default_rng(a.seed); best = (1e9, -1); t0 = time.time(); run = 0.0
+    sim_groups = torch.tensor([GROUPS.index(n) for n in a.sim.split(",")], device=dev) if a.sim else None
     msig = None
     if a.mount:                                                   # per-axis standard deviation in degrees: one value, or six (forearms, lower legs, head, pelvis)
         v = [float(t) for t in a.mount.split(",")]; assert len(v) in (1, 6, 18), "--mount: 1 value, 6 (per sensor) or 18 (per sensor and axis x, y, z)"
         msig = torch.deg2rad(torch.tensor(v * 6 if len(v) == 1 else v, device=dev)).view(6, -1)
     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
                 seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "",
-                mount=a.mount, wtwist=a.wtwist, train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
+                mount=a.mount, sim=a.sim, sim_k=a.sim_k, wtwist=a.wtwist, train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
     log = open(out / "log.jsonl", "a"); start = 0
     if (out / "state.pt").exists():                               # an interrupted run of the same name continues from its last evaluation
@@ -608,6 +732,9 @@ def train(a):
         for _ in range(a.accum):                                  # --bs windows per step in --accum equal parts (memory of the large models)
             x, y, g, z = W.batch_z(a.bs // a.accum, gen) if need_z else W.batch(a.bs // a.accum, gen) + (None,)
             x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
+            if sim_groups is not None:                            # optional: synthetic windows become simulated sensor readings (sim_signals)
+                on = torch.isin(g.to(dev), sim_groups) if a.tok else torch.ones(len(x), dtype=torch.bool, device=dev)
+                x = sim_apply(x, on, a.sim_k)
             if msig is not None:                                  # optional: every window gets its own constant mounting rotation per sensor
                 R = mount_sample(len(x), msig, dev)
                 if a.tok:                                         # ... except real DIP-IMU windows (group dip), which keep the mounting they were recorded with
@@ -661,16 +788,21 @@ if __name__ == "__main__":
     t.add_argument("--vel_w", type=float, default=0.2, help="--aux posvel: weight of the velocity loss"); t.add_argument("--con_w", type=float, default=0.01, help="--aux posvel: weight of the contact loss")
     t.add_argument("--causal", type=int, default=0, help="1: direct transformer without look-ahead, evaluated as it would run online")
     t.add_argument("--mount", default="", help="random constant mounting rotation per training window and sensor: per-axis standard deviation in degrees, one value, six (L forearm, R forearm, L lower leg, R lower leg, head, pelvis) or eighteen (the same sensors, each with its x, y, z axis; e.g. twist only: the arms' long axis is x, the legs' y)")
+    t.add_argument("--sim", default="", help="comma-separated dataset groups whose (synthetic) windows are turned into simulated sensor readings in training, e.g. amass,bones,embody,romo; see sim_signals")
+    t.add_argument("--sim_k", type=float, default=1.0, help="--sim: scale of every simulated noise and offset (1 = GlobalPose's values)")
     t.add_argument("--wtwist", type=int, default=0, help="1: the synthetic forearm sensors carry the wrist joint's twist about the forearm (own input cache <file>.xw.f16; real data untouched)")
     t.add_argument("--train_only", default="", help="comma-separated parameter-name prefixes to train (e.g. inp.bias,out.); all other parameters stay fixed")
     t.add_argument("--share", default="", help="--tok: fraction of every batch per dataset group, e.g. dip:0.2 (the other groups split the rest by size)")
     t.add_argument("--dip_token", default="", help="--tok: group asked for on the DIP-IMU test set (e.g. dip when DIP-IMU train is one of the training sets); default --eval_token")
     c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
     e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0); e.add_argument("--token", default="amass", help="group asked of a --tok model")
+    q = sub.add_parser("simstats", help="measured against synthetic sensors of the same clips, and what sim_signals produces"); q.add_argument("--data", required=True)
+    q.add_argument("--meas", default="nymeria_xdir/*.pt"); q.add_argument("--syn", default="nymeria_xdsyn"); q.add_argument("--n", type=int, default=40); q.add_argument("--every", type=int, default=25)
+    q.add_argument("--frames", type=int, default=36000); q.add_argument("--k", default="1,0.5,0.25,0")
     a = ap.parse_args()
     if a.cmd == "cache":
         for f in sorted(sum([glob.glob(str(Path(a.data) / pat)) for pat in a.train.split(",")], [])):
             x, _, names, lens = cache_of(f); print(f"{Path(f).name}: {len(names)} sequences, {len(x) / 216000:.2f} h", flush=True)
         print("SIX CACHE DONE", flush=True)
     else:
-        {"train": train, "eval": evaluate}[a.cmd](a)
+        {"train": train, "eval": evaluate, "simstats": simstats}[a.cmd](a)

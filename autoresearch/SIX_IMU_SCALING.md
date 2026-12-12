@@ -6342,3 +6342,55 @@ Finished cells (seed means; validation angular ° / TotalCapture SIP °):
   18,000 / 40,000 and 4.8 M at 40,000 / 400,000. With the three long runs in training this gives five budgets with three or four
   sizes each. Default warm-up is 1,000 steps, a large share of the 8,000-step runs; noted as a caveat for those cells.
 - The 1,908 h recipe has one schedule per size so far (plus long runs in training); its grid follows if the 950 h one is informative.
+
+### Update 16:25 ET, 12 Dec — GlobalPose's sensor simulation (user: "are you using the new imu synthesis from globalpose / pnp ... where they simulate all the individual components too?")
+
+**Answer: no.** The synthetic sensors of this study are TransPose's / PIP's (`six_imu_preprocess.py`): orientation = bone orientation,
+acceleration = second difference of a surface point over ±4 frames; no noise, bias, drift, sensor offset or gravity leakage. The
+only training-time changes were the optional mounting rotation (`--mount`, the twist) and optional white input noise (`--noise`).
+
+**GlobalPose's `imu_synthesis.py`** (github.com/Xinyu-Yi/GlobalPose, read from the source; no licence file in the repository, so the
+method was re-implemented, not copied). Same sensor vertices and joints as ours. Per sequence and sensor: random sensor-to-bone
+rotation; position offset on the bone (0.63 cm per axis + random walk) and orientation offset (3.6° per axis + random walk);
+accelerometer specific force, gyroscope and magnetometer signals in the sensor frame by central differences at 60 fps; white noise
+and bias walk (accelerometer 0.05 m/s², gyroscope 0.005 rad/s); orientation by integrating the noisy gyroscope from the true first
+frame (their default; a compiled Kalman filter is optional); per-frame orientation noise of 3.6° per axis; free acceleration turned
+back to the world with the erroneous orientation.
+
+**Implemented here** as a training-time transform on each batch (`six_imu.py`: `sim_signals`, `sim_apply`; options `--sim <groups>`
+and `--sim_k <scale>`, off by default): normalised input → global signals → simulation per 2 s window → normalised input. Only
+windows of the named (synthetic) dataset groups are changed. Differences from the original: our smoothed clean acceleration as the
+starting point, and drift confined to a 2 s window. Checked: normalise / denormalise round trip exact to 1e-6; with all noise off
+the output is the input up to the numerical integration (0.3° / 0.05 m/s²); three-step training smoke test with `--sim` and
+`--mount` together. The trainer on fig3 was replaced (previous file kept as `six_imu.py.before_sim_20261212`).
+
+**Measured against synthetic on Nymeria** (`six_imu.py simstats`, 30 recordings, 2.5 h, measured trackers and clean synthetic
+sensors of the same clips and suit-skeleton labels; fig3 `logs/sim/simstats_v1.log`, `simstats_v2.log`):
+
+| against clean synthetic, median over 2 s windows | constant offset | residual | frame to frame | acceleration difference |
+|---|---|---|---|---|
+| measured Xsens trackers | 0.50° | 0.41° | 0.07° | 0.87 m/s² |
+| simulation, published values | 5.61° | 6.23° | 8.78° | 1.17 m/s² |
+| simulation, half scale | 2.84° | 3.15° | 4.40° | 0.59 m/s² |
+| simulation, quarter scale | 1.47° | 1.60° | 2.20° | 0.30 m/s² |
+| simulation, all noise off | 0.21° | 0.30° | 0.08° | 0.05 m/s² |
+
+Acceleration over all frames (RMS, m/s²): measured 3.15, synthetic 2.76, difference 1.92, correlation 0.80. By sensor (measured /
+synthetic / difference): forearms 3.43 / 3.63 / 1.71 and 3.71 / 3.90 / 1.74; lower legs 3.72 / 2.44 / 2.74 and 3.63 / 2.36 / 2.52;
+head 1.77 / 1.83 / 1.12; pelvis 1.91 / 1.57 / 1.04. Content above a ±3-frame smoothing: measured 1.10, synthetic 0.40. No bias.
+
+- Orientation is not where measured and synthetic differ: half a degree, moving together frame to frame. (These labels come from
+  the same suit, so this says the sensors agree with their labels, not that they are that close to the true bones; against optical
+  labels TotalCapture's sensors sit about 5° off.) The published simulation puts 6° of offset and 9° of frame-to-frame noise on
+  the orientation.
+- Acceleration is: the measured lower-leg signal has half as much energy again as the synthetic one, and the excess is fast
+  content (impacts) that kinematics reconstructed from the suit does not contain. The simulation does not add that; its
+  acceleration error is gravity leaking through orientation noise.
+- So the simulation is not expected to reproduce what the measured data gives. Whether it helps anyway (robustness to offsets, as
+  the twist did on TotalCapture) is a training question.
+
+**Queued** (4.8 M, 90,000 steps, AMASS + Nymeria with synthetic sensors on suit-skeleton labels, the simulation on every window):
+`d256x6_noTC_AXdsyn_tok_sim_90k` (published values) on card 3 after the 10.7 M + RoMo long chain; `d256x6_noTC_AXdsyn_tok_sim025_90k`
+(quarter scale) on card 1 after the 312 h long chain. Compared with the existing `AXdsyn` (clean synthetic: TotalCapture 11.95) and
+`AXdir` (measured: 11.76) rows, and on the held-out public Xsens recordings, where measured beat synthetic by 1.5-2°. The small-model
+cells of the fixed-compute grid on card 3 now follow the first of these.
