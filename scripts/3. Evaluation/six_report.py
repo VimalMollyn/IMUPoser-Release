@@ -880,6 +880,14 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                   lambda L, pre, S=None: [r for r in sub2([q for q in (S if S is not None else seeds(L)) if done(q)], pre) if done(r)],
                   lambda L, S, pre, sc="dip": mval([r for r in sub2([q for q in S if done(q)], pre) if done(r)], sc) - mval([r for r in sub2([q for q in seeds(L) if done(q)], pre) if done(r)], sc),
                   lambda z: jn([f2(val(r)) for r in z])))
+              + (lambda a5, b5, a10, b10, g:
+                   "" if not (a5 and a10 and all(done(r) for r in sub2(a5 + a10, "jt_")) and all(done(r) for r in sub2(a5 + a10, "ft_"))) else
+                   f"<b>With RoMo the longer schedule shows after adaptation at both sizes:</b> {f2(g(a5, b5, 'ft_'))}° at 4.8 M and {f2(g(a10, b10, 'ft_'))}° at 10.7 M after the fine-tune, "
+                   f"{f2(g(a5, b5, 'jt_'))}° and {f2(g(a10, b10, 'jt_'))}° under joint training (long runs: {len(a5)} seed at 4.8 M, {len(a10)} at 10.7 M; 90,000-step runs: {len(b5)} and {len(b10)} seeds). "
+                   "Each number alone is at the edge of the fine-tune and joint seed spread; the four agree, and further long seeds decide it. ")(
+                  [r for r in seeds(TWX(sets="BER").replace("_90k", "_180k")) if done(r)], [r for r in seeds(TWX(sets="BER")) if done(r)],
+                  [r for r in seeds(TWX("d384x6", "BER").replace("_90k", "_180k")) if done(r)], [r for r in seeds(TWX("d384x6", "BER")) if done(r)],
+                  lambda a_, b_, pre: mval([r for r in sub2(b_, pre) if done(r)]) - mval([r for r in sub2(a_, pre) if done(r)]))
               + "</p>")
             # the same against training length: one line per size, 90,000-step points are seed means
             def spts(base, pre, sc, lab):
@@ -906,6 +914,12 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             A("</div><div><h4>Training length: DIP-IMU test after the standard fine-tune</h4>")
             A(chart_xy(smk("ft_", "dip"), "training steps (log scale)", "DIP-IMU test SIP, °", stx, w=540, right=112))
             A("</div></div>")
+            if smk("jt_", "dip"):
+                A("<div class='grid2'><div><h4>Training length: DIP-IMU test under joint training</h4>")
+                A(chart_xy(smk("jt_", "dip"), "training steps (log scale)", "DIP-IMU test SIP, °", stx, w=540, right=112))
+                A("</div><div><h4>Training length: TotalCapture after joint training</h4>")
+                A(chart_xy(smk("jt_", "tc"), "training steps (log scale)", "TotalCapture SIP, °", stx, w=540, right=112))
+                A("</div></div>")
             A("<p class='muted'>The 10° twist recipe: colour is model size, a dashed line with square markers the same size with RoMo in the mix; points are seed means (hover for the count and all four measures). "
               "An open marker is a run past two thirds of its schedule at its latest evaluation; long runs earlier in training join their lines as they pass that point.</p>")
             # hours of data at 10.7 M on the long schedule, by protocol; the 90,000-step rungs are the dashed variant
@@ -945,6 +959,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                   + ("Going from " + "; ".join(hl_steps) + ". " if hl_steps else "")
                   + (f"DIP-IMU test after the standard fine-tune: {hl_list('ft_', 'dip')}. " if hl_n("ft_") > 1 else "")
                   + (f"Under joint training: {hl_list('jt_', 'dip')}, with TotalCapture afterwards {hl_list('jt_', 'tc')}. " if hl_n("jt_") > 1 else "")
+                  + ((lambda v, t: f"<b>From 312 h up, the DIP-IMU score under joint training does not move with the hours</b> (all within {f2(max(v) - min(v))}°), "
+                                   f"while TotalCapture afterwards is up to {f2(t[0] - min(t[1:]))}° better beyond 312 h. " if max(v) - min(v) < 0.15 and t[0] - min(t[1:]) > 0.15 else "")(
+                      [mval(hl_runs(b, 180, "jt_")) for n, h, b in HL[1:]], [mval(hl_runs(b, 180, "jt_"), "tc") for n, h, b in HL[1:]]) if all(hl_runs(b, 180, "jt_") for n, h, b in HL[1:]) else "")
                   + ("" if hl_runs(HL[1][2], 180, "jt_") else "The joint-training numbers for 312 h follow when that chain's joint run finishes. " if hl_runs(HL[1][2], 180, "ft_")
                      else "The adapted numbers for 312 h follow when that chain's fine-tune and joint run finish. ")
                   + "The largest rung is one long seed, and one-seed adapted differences under about 0.4° are not established.</p>")

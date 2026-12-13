@@ -6613,3 +6613,49 @@ The data × schedule square at 4.8 M with the 10° twist (SIP °; 90,000-step ce
   unlike 10.7 M, where RoMo on the long schedule was 0.13° behind. The small model is still improving with both; the 10.7 M model
   sits at 10.7-10.8 whatever is added.
 - 12.04 is the lowest fine-tuned DIP-IMU score of any 4.8 M model so far (previous: 12.17).
+
+### Update 15:34 ET, 13 Dec — joint results of the two long chains (312 h at 10.7 M: 11.68; 4.8 M + RoMo: 11.84); grid cells moved up; second long seed queued
+
+**1. 312 h at 10.7 M, 180,000 steps, joint** (`jt_d384x6_noTC_AXdir_tok_mounttw10_180k`): DIP-IMU test 11.68 / 6.00 / 3.95 / 4.76,
+TotalCapture afterwards 11.25 / 10.87 / 4.82 / 5.46 (SIP ° / angular ° / positional cm / mesh cm). One seed. The hours ladder at
+10.7 M on the long schedule is complete from 312 h up (the 48 h run is at step 150,000):
+
+| SIP ° | 312 h | 950 h (two seeds) | 1,908 h |
+|---|---|---|---|
+| TotalCapture, not adapted | 11.23 | 10.68 (10.66, 10.71) | 10.81 |
+| DIP-IMU test, fine-tuned | 12.16 | 12.03 (12.15, 11.92) | 11.89 |
+| DIP-IMU test, joint | 11.68 | 11.74 (11.74, 11.73) | 11.73 |
+| TotalCapture after joint | 11.25 | 10.88 (10.92, 10.85) | 11.06 |
+
+- **Under joint training the DIP-IMU score does not move with the hours from 312 h up** (all within 0.05°; position 3.95 / 3.95 /
+  3.83 cm). On TotalCapture the step from 312 h to 950 h is worth 0.54° before and 0.36° after joint training.
+- So at this size and schedule the hours beyond 312 show on TotalCapture and not on DIP-IMU test, under either adaptation.
+
+**2. 4.8 M + RoMo, 180,000 steps, joint** (`jt_d256x6_noTC_AXdirBER_tok_mounttw10_180k`): DIP-IMU test 11.84 / 6.04 / 3.83 / 4.60,
+TotalCapture afterwards 11.30 / 10.85 / 4.75 / 5.39. One seed. The 4.8 M square is complete (90,000-step cells two seeds, long cells one):
+
+| SIP ° | 950 h, 90,000 | 950 h, 180,000 | 1,908 h, 90,000 | 1,908 h, 180,000 |
+|---|---|---|---|---|
+| TotalCapture, not adapted | 11.14 | 11.07 | 10.98 | 10.85 |
+| DIP-IMU test, fine-tuned | 12.36 | 12.17 | 12.34 | 12.04 |
+| DIP-IMU test, joint | 12.15 | 12.06 | 12.10 | 11.84 |
+| TotalCapture after joint | 11.46 | 11.36 | 11.61 | 11.30 |
+
+- At 4.8 M neither lever alone does much after adaptation (data at 90,000 steps: 0.02° fine-tuned, 0.05° joint; steps on 950 h:
+  0.19° and 0.09°); both together give 0.32° and 0.31°.
+- With RoMo, 180,000 against 90,000 steps: 0.30° (fine-tune) and 0.27° (joint) at 4.8 M; 0.30° and 0.26° at 10.7 M. Four readings
+  that agree, each from one long seed and each alone at the edge of the seed spread. Working reading: **RoMo needs the longer
+  schedule to show after adaptation** (at 90,000 steps it showed only at 25 M). Not established until the second long seeds are in.
+- 11.84 is the lowest joint score of any 4.8 M model (previous 12.06), with the position error of the 10.7 M + RoMo long run (3.83 cm).
+
+**3. Queue changes (20:32 UTC).** Card 2 freed a slot when the 4.8 M + RoMo chain ended.
+- The four small fixed-compute cells (10.7 M at 18,000, 4.8 M at 40,000, 10.7 M at 40,000, 4.8 M at 400,000 steps) were waiting
+  behind the simulation chain on card 3, about 12 h away; they now run on card 2 (first cell confirmed: 10.7 M, 950 h, 18,000
+  steps). The 3.5×10¹⁶ budget gets its three sizes in about 9 h.
+- In their place on card 3, after the simulation chain: `…d384x6_noTC_AXdirBER_tok_mounttw10_180k_s2`, a second seed of the 10.7 M +
+  RoMo long run with its fine-tune and joint run, for the one-seed cells above.
+- The quarter-scale simulation arm (`s6_d256x6_noTC_AXdsyn_tok_sim025_90k`) started on card 1 at 20:19 UTC by itself (confirmed:
+  4.8 M, 312 h, `--sim amass,nymeria --sim_k 0.25`).
+
+**Page.** Training-length charts now have the two joint-training panels; the schedule paragraph covers 4.8 M with RoMo and the RoMo
+long runs after adaptation; the hours-on-the-long-schedule paragraph states the flat joint reading.
