@@ -6448,3 +6448,28 @@ At 25 M, two seeds a side: old mix 12.53 (12.35, 12.71), measured mix + twist 12
 measured recipes are ahead by 0.5-0.6°; nearest seeds 0.20° apart (12.15 against 12.35).
 
 Its joint run has started. No card idle.
+
+### Update 01:04 ET, 13 Dec — old 25 M mix, seed 2, joint: 12.32 — the 25 M baseline has two seeds under every protocol; grid cells started
+
+`jt_d512x8_noTC_ANBE_tok_90k_s2`: DIP-IMU test 12.32 / 6.04 / 4.02 / 4.73, TotalCapture afterwards 11.55 / 11.22 / 4.94 / 5.56
+(SIP ° / angular ° / positional cm / mesh cm). Seed 1 was 12.34 and 11.68.
+
+25 M, 90,000 steps, two pretraining seeds per recipe (SIP °):
+
+| training data | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| old mix, synthetic Nymeria sensors (918 h) | 11.63 (11.74, 11.51) | 12.53 (12.35, 12.71) | 12.33 (12.34, 12.32) | 11.62 (11.68, 11.55) |
+| measured mix + 10° twist (950 h) | 11.02 (10.92, 11.11) | 12.01 (11.86, 12.15) | 11.83 (11.77, 11.89) | 11.14 (11.06, 11.23) |
+| measured mix + RoMo + 10° twist (1,908 h) | 10.69 (10.68, 10.70) | 11.95 (11.94, 11.95) | 11.58 (11.65, 11.51) | 11.07 (11.00, 11.14) |
+
+- Measured data + twist against the old mix at 25 M: 0.61°, 0.52°, 0.50°, 0.48° in the four columns, seed ranges apart in all four
+  (by 0.20° after the fine-tune, 0.43° under joint training). At 25 M the recipe change is established under every protocol; at
+  10.7 M the joint column had been the weak one (0.37° with the ranges 0.03° apart).
+- RoMo on top at 25 M: 0.33°, 0.06°, 0.25°, 0.07°; apart before adaptation and under joint training.
+- Old mix by size under joint training: 12.49 (4.8 M), 12.29 (10.7 M), 12.33 (25 M): flat from 10.7 M on, as after the fine-tune
+  (12.74, 12.65, 12.53). On the old mix model size stopped paying at 10.7 M; on 1,908 h of the measured mix it pays to 25 M
+  (12.00 → 11.58 joint).
+
+**Queue:** the chain on card 5 ended at 01:02 and the large-model cells of the fixed-compute grid started by themselves:
+`s6_d512x8_noTC_AXdirBE_tok_mounttw10_8k` is training (then 57 M at 8,000, 25 M and 57 M at 17,000, 25 M at 38,000, 57 M at
+40,000). Three chains still waiting (the two simulation runs and the small-model grid cells).
