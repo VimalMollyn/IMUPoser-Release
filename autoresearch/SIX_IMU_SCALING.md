@@ -6550,3 +6550,25 @@ steps are queued for it). For scale, 4.8 M at twice that compute (90,000 steps):
 
 **Queue moved on by itself:** card 3 now runs the first simulation arm (`s6_d256x6_noTC_AXdsyn_tok_sim_90k`, published values);
 card 5 the next grid cell (57 M at 8,000 steps). Two chains still waiting (the quarter-scale simulation arm; the small-model grid cells).
+
+### Update 12:32 ET, 13 Dec — 10.7 M on 312 h at 180,000 steps: TotalCapture 11.23 (pretraining; fine-tune and joint follow)
+
+`s6_d384x6_noTC_AXdir_tok_mounttw10_180k` (AMASS + measured Nymeria, 312 h, 10° twist): TotalCapture 11.23 / 10.59 / 4.81 / 5.46,
+validation 6.87 / 4.92 / 2.54 / 2.91 (SIP ° / angular ° / positional cm / mesh cm). One seed. Its fine-tune started at 17:30 UTC; the
+joint run follows in the same chain.
+
+Hours of training motion at 10.7 M on the long schedule (180,000 steps), not adapted:
+
+| Hours | TotalCapture SIP ° | Validation angular ° |
+|---|---|---|
+| 48 (AMASS alone) | still training: 12.37 at step 140,000 | - |
+| 312 (+ measured Nymeria) | 11.23 | 4.92 |
+| 950 (+ BONES, Embody) | 10.68 (10.66, 10.71) | 4.68 (4.70, 4.66) |
+| 1,908 (+ RoMo) | 10.81 | 4.69 |
+
+- 312 h → 950 h is worth 0.55° on TotalCapture and 0.24° of validation error at equal steps, far outside the 0.05° between the two
+  long 950 h seeds. 950 h → 1,908 h is level on validation and 0.13° behind on TotalCapture (one seed), as at 90,000 steps.
+- This is the reading before adaptation only; the DIP-IMU numbers for 312 h come with the fine-tune and the joint run.
+
+**Pace note.** The 57 M fixed-compute cell on card 5 (GTX 1080 Ti) took 6 h 14 for its first 5,000 steps against 3 h 47 - 4 h 06 on
+the RTX 2080 Ti cards; the trainer was checked twice and is computing (50-70 % of the card).
