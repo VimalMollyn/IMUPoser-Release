@@ -847,8 +847,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 bys = lambda z, sc="dip": f" ({jn([f2(val(r, sc)) for r in z])}° by seed)" if len(z) > 1 else " (one seed)"
                 d = mval(S, "tc") - mval(LS, "tc"); spr = max(val(r, "tc") for r in S) - min(val(r, "tc") for r in S)
                 t = (f"At {tag}, 180,000 steps reach {quad(LS, 'tc')}{bys(LS, 'tc')} on TotalCapture before adaptation against {quad(S, 'tc')}{bys(S, 'tc')} at 90,000 steps: "
-                     f"{f2(d)}° and {f2(mval(S, 'tc', 'pos_cm') - mval(LS, 'tc', 'pos_cm'))} cm better, "
-                     + (f"which in SIP is less than the {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 and d < spr else f"against {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 else "one seed a side. "))
+                     + (f"no better in SIP ({f2(-d)}° behind, inside what the 90,000-step seeds span), {f2(mval(S, 'tc', 'pos_cm') - mval(LS, 'tc', 'pos_cm'))} cm better in position. " if d <= 0 else
+                        f"{f2(d)}° and {f2(mval(S, 'tc', 'pos_cm') - mval(LS, 'tc', 'pos_cm'))} cm better, "
+                        + (f"which in SIP is less than the {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 and d < spr else f"against {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 else "one seed a side. ")))
                 for pre, nm in (("ft_", "after the standard fine-tune"), ("jt_", "under joint training")):
                     a_, b_ = [r for r in sub2(LS, pre) if done(r)], [r for r in sub2(S, pre) if done(r)]
                     if a_ and b_:
@@ -868,6 +869,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                        f"Under joint training it is {f2(dad(L5, S5, 'jt_'))}° and {f2(dad(L10, S10, 'jt_'))}° on DIP-IMU test"
                        + (f", with every long 10.7 M run ({lst(fin_(L10, 'jt_'))}°) under every 90,000-step seed ({lst(fin_(None, 'jt_', S10))}°)" if max(val(r) for r in fin_(L10, "jt_")) < min(val(r) for r in fin_(None, "jt_", S10)) else "")
                        + f", and {f2(dad(L5, S5, 'jt_', 'tc'))}° and {f2(dad(L10, S10, 'jt_', 'tc'))}° on TotalCapture afterwards. ")
+                    + ("" if not done(TWX("d384x6", "BER").replace("_90k", "_180k")) else
+                       (lambda lr, sr, ln: f"<b>With RoMo in the mix the longer schedule did not help on TotalCapture at 10.7 M</b> ({f2(mval(lr, 'tc'))}° at 180,000 steps against {f2(mval(sr, 'tc'))}° at 90,000). "
+                                           f"Twice the data, twice the steps, or both all leave the 10.7 M model at {f2(min(mval(lr, 'tc'), mval(sr, 'tc'), mval(ln, 'tc')))}–{f2(max(mval(lr, 'tc'), mval(sr, 'tc'), mval(ln, 'tc')))}° there, "
+                                           "which reads as the limit of this model size on that set rather than of the data or the schedule. ")(
+                           [r for r in seeds(TWX("d384x6", "BER").replace("_90k", "_180k")) if done(r)], [r for r in seeds(TWX("d384x6", "BER")) if done(r)], [r for r in seeds(L10) if done(r)]))
                     + "The 25 M and 57 M models were also trained for 90,000 steps, so their TotalCapture scores probably understate them; 180,000-step runs at 25 M are training. ")(
                   seeds(TWX()), seeds(TWX("d384x6")),
                   lambda L, pre, S=None: [r for r in sub2([q for q in (S if S is not None else seeds(L)) if done(q)], pre) if done(r)],

@@ -6473,3 +6473,27 @@ Its joint run has started. No card idle.
 **Queue:** the chain on card 5 ended at 01:02 and the large-model cells of the fixed-compute grid started by themselves:
 `s6_d512x8_noTC_AXdirBE_tok_mounttw10_8k` is training (then 57 M at 8,000, 25 M and 57 M at 17,000, 25 M at 38,000, 57 M at
 40,000). Three chains still waiting (the two simulation runs and the small-model grid cells).
+
+### Update 03:32 ET, 13 Dec — 10.7 M + RoMo at 180,000 steps: TotalCapture 10.81 — with twice the data, twice the steps add nothing there
+
+`s6_d384x6_noTC_AXdirBER_tok_mounttw10_180k` (measured mix + RoMo, 1,908 h, 10° twist, 10.7 M, twice the usual schedule): TotalCapture
+10.81 / 10.15 / 4.62 / 5.24 (jitter 12.6), validation 6.54 / 4.69 / 2.38 / 2.74, DIP-IMU not adapted 21.52 / 11.42 / 4.76 / 5.52
+(SIP ° / angular ° / positional cm / mesh cm). One seed.
+
+10.7 M, 10° twist, held-out TotalCapture before adaptation (SIP °; validation angular error in brackets):
+
+| | 90,000 steps | 180,000 steps |
+|---|---|---|
+| 950 h | 10.90 (10.84, 10.96, 10.90) [4.94] | 10.68 (10.66, 10.71) [4.68] |
+| 1,908 h (+ RoMo) | 10.77 (10.81, 10.72) [4.98] | 10.81 (one seed) [4.69] |
+
+- The question this run was started for (10 Dec): does the doubled data pay once the schedule is doubled too? On TotalCapture at
+  10.7 M: no. The long RoMo run is where the short RoMo seeds are (its last eleven evaluations, steps 130,000-180,000, all between
+  10.73 and 10.81), and 0.13° behind the two long runs without RoMo.
+- Twice the data, twice the steps, or both leave the 10.7 M model at 10.68-10.81: the two do not add. That reads as the limit of
+  this model size on that set, not of data or schedule. Consistent with the 25 M model being the one that turns the added data
+  into a gain (10.69 at 90,000 steps; its long run reads 10.63 at step 70,000).
+- Validation error on held-out AMASS does fall with the schedule in both rows (4.98 → 4.69 with RoMo, 4.94 → 4.68 without) and is
+  the same with and without RoMo: RoMo neither helps nor costs the fit to AMASS-like motion.
+- Fine-tune in progress: 11.83 on DIP-IMU test at step 1,000 (90,000-step RoMo seeds finished at 12.22 and 12.16; long runs without
+  RoMo at 12.15 and 11.92). Joint follows; then the first simulation run takes this slot.
