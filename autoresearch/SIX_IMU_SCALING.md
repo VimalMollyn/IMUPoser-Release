@@ -6520,3 +6520,33 @@ The fine-tune curve is flat from step 500 on (11.83, 11.86, 11.83, 11.88, 11.89)
   schedule do not add). After the fine-tune on DIP-IMU they do appear to add. The two benchmarks have now disagreed about model
   size (57 M), about schedule (10.7 M, first long seed) and about data × schedule; conclusions should keep naming the protocol.
 Joint run in progress. No card idle.
+
+### Update 06:02 ET, 13 Dec — 10.7 M + RoMo at 180,000 steps, joint: 11.73 / TotalCapture 11.06; first fixed-compute grid cell
+
+**1. Long RoMo run, joint training.** `jt_d384x6_noTC_AXdirBER_tok_mounttw10_180k`: DIP-IMU test 11.73 / 5.99 / 3.83 / 4.61, TotalCapture
+afterwards 11.06 / 10.77 / 4.66 / 5.27 (SIP ° / angular ° / positional cm / mesh cm). One long seed. The data × schedule square at
+10.7 M with the 10° twist is complete (SIP °; seeds: 3 / 2 / 2 / 1):
+
+| | 950 h, 90,000 | 950 h, 180,000 | 1,908 h, 90,000 | 1,908 h, 180,000 |
+|---|---|---|---|---|
+| TotalCapture, not adapted | 10.90 | 10.68 | 10.77 | 10.81 |
+| DIP-IMU test, fine-tuned | 12.16 | 12.03 | 12.19 | 11.89 |
+| DIP-IMU test, joint | 11.92 | 11.74 (11.74, 11.73) | 12.00 (11.96, 12.03) | 11.73 |
+| TotalCapture after joint | 11.22 | 10.88 (10.92, 10.85) | 11.20 (11.26, 11.13) | 11.06 |
+
+- **Schedule** (180,000 against 90,000 steps): helps on DIP-IMU test under joint training with either data set (0.18° and 0.27°; with
+  RoMo the long run is 0.23° under the better short seed), and after the fine-tune (0.13° and 0.30°). On TotalCapture it helps on
+  950 h (0.22° before, 0.34° after joint) and hardly with RoMo (−0.04° before, 0.14° after joint).
+- **Data** (1,908 h against 950 h) at 10.7 M: on the long schedule nothing on DIP-IMU test under joint training (11.73 against 11.74),
+  0.14° after the fine-tune (inside the seeds), and 0.13-0.18° behind on TotalCapture. As at 90,000 steps, the 10.7 M model does not
+  turn the added data into accuracy; position and mesh error under joint training are the exception (3.83 / 4.61 cm against
+  3.95 / 4.75, the lowest position error of any run so far).
+- So at 10.7 M the lever is the schedule, not the data; at 25 M (90,000 steps) it was the data. The two long 25 M runs (with RoMo at
+  step 75,000, without at 20,000) are the cells that say whether both apply at once.
+
+**2. Fixed-compute grid, first cell.** `s6_d512x8_noTC_AXdirBE_tok_mounttw10_8k` (25 M, 8,000 steps, 3.7×10¹⁶ FLOPs): TotalCapture
+12.21 / 10.73 / 5.41 / 6.08, validation 10.51 / 6.18 / 4.01 / 4.60. Alone on its budget so far (4.8 M at 40,000 and 10.7 M at 18,000
+steps are queued for it). For scale, 4.8 M at twice that compute (90,000 steps): validation angular 5.21°, TotalCapture 11.14.
+
+**Queue moved on by itself:** card 3 now runs the first simulation arm (`s6_d256x6_noTC_AXdsyn_tok_sim_90k`, published values);
+card 5 the next grid cell (57 M at 8,000 steps). Two chains still waiting (the quarter-scale simulation arm; the small-model grid cells).
