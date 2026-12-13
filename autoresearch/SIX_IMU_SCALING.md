@@ -6659,3 +6659,24 @@ TotalCapture afterwards 11.30 / 10.85 / 4.75 / 5.39. One seed. The 4.8 M square 
 
 **Page.** Training-length charts now have the two joint-training panels; the schedule paragraph covers 4.8 M with RoMo and the RoMo
 long runs after adaptation; the hours-on-the-long-schedule paragraph states the flat joint reading.
+
+### Update 16:02 ET, 13 Dec — fixed-compute grid: 57 M at 8,000 steps
+
+`s6_d768x8_noTC_AXdirBE_tok_mounttw10_8k` (57 M, 950 h, 8,000 steps, 8.4×10¹⁶ FLOPs): validation 10.14 / 6.01 (SIP ° / angular °),
+TotalCapture 11.99 / 10.63 / 5.33 / 6.03. Pretraining only, one seed.
+
+Cells finished so far (validation angular ° / TotalCapture SIP °; 950 h recipe):
+
+| Compute, FLOPs | 4.8 M | 10.7 M | 25 M | 57 M |
+|---|---|---|---|---|
+| 3.5×10¹⁶ | queued (40,000 steps) | running (18,000) | 6.18 / 12.21 (8,000) | - |
+| 7.9×10¹⁶ | 5.21 / 11.14 (90,000; two seeds) | queued (40,000) | running (17,000) | 6.01 / 11.99 (8,000) |
+| 1.8×10¹⁷ | 4.88 / 11.07 (180,000) | 4.94 / 10.90 (90,000; three seeds) | queued (38,000) | queued (17,000) |
+| 4.0×10¹⁷ | queued (400,000) | 4.68 / 10.68 (180,000; two seeds) | 4.86 / 11.02 (90,000; two seeds) | queued (40,000) |
+| 8.9×10¹⁷ | - | running (360,000) | running (180,000) | running (90,000) |
+
+- At 7.9×10¹⁶ the two ends of the curve are in: the small model trained long (5.21 / 11.14) is far ahead of the large model trained
+  briefly (6.01 / 11.99). The optimum at this budget is at or below 10.7 M; the 10.7 M and 25 M cells place it.
+- At equal steps (8,000) the larger model is ahead (57 M 6.01 / 11.99 against 25 M 6.18 / 12.21): size helps per step, and loses per
+  unit of compute at these budgets.
+- Next on card 5: 25 M at 17,000 steps (started 21:01 UTC), then 57 M at 17,000, 25 M at 38,000, 57 M at 40,000.
