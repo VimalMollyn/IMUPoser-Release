@@ -6434,3 +6434,17 @@ twist together are worth 0.61° at 25 M (0.81° at 10.7 M, 0.77° at 4.8 M), ran
 
 Its fine-tune has started (seed 1: 12.35 fine-tuned, 12.34 joint); when the chain ends the large-model cells of the fixed-compute
 grid start on card 5. No card idle.
+
+### Update 20:32 ET, 12 Dec — old 25 M mix, seed 2, fine-tuned: 12.71 (seed 1: 12.35)
+
+`ft_d512x8_noTC_ANBE_tok_90k_s2`: 12.71 / 6.28 / 4.31 / 5.06 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm). Mean of the two
+seeds 12.53 / 6.24 / 4.28 / 5.04.
+
+DIP-IMU test after the standard fine-tune, old mix (synthetic Nymeria sensors, 918 h), by size: 4.8 M 12.74 (12.77, 12.71), 10.7 M 12.65
+(12.60, 12.68, 12.67), 25 M 12.53 (12.35, 12.71). The two 25 M seeds are 0.36° apart and span the smaller models' values: on the old
+mix the fine-tuned size curve is flat within seeds (0.2° over five times the parameters). Seed 1's 12.35 had looked like a size gain.
+
+At 25 M, two seeds a side: old mix 12.53 (12.35, 12.71), measured mix + twist 12.01 (11.86, 12.15), + RoMo 11.95 (11.94, 11.95). The
+measured recipes are ahead by 0.5-0.6°; nearest seeds 0.20° apart (12.15 against 12.35).
+
+Its joint run has started. No card idle.
