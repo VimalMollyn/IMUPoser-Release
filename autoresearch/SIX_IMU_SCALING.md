@@ -6566,7 +6566,7 @@ Hours of training motion at 10.7 M on the long schedule (180,000 steps), not ada
 | 950 (+ BONES, Embody) | 10.68 (10.66, 10.71) | 4.68 (4.70, 4.66) |
 | 1,908 (+ RoMo) | 10.81 | 4.69 |
 
-- 312 h → 950 h is worth 0.55° on TotalCapture and 0.24° of validation error at equal steps, far outside the 0.05° between the two
+- 312 h → 950 h is worth 0.54° on TotalCapture and 0.24° of validation error at equal steps, far outside the 0.05° between the two
   long 950 h seeds. 950 h → 1,908 h is level on validation and 0.13° behind on TotalCapture (one seed), as at 90,000 steps.
 - This is the reading before adaptation only; the DIP-IMU numbers for 312 h come with the fine-tune and the joint run.
 

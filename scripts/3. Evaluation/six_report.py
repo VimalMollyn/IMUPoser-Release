@@ -907,6 +907,64 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             A("</div></div>")
             A("<p class='muted'>The 10° twist recipe: colour is model size, a dashed line with square markers the same size with RoMo in the mix; points are seed means (hover for the count and all four measures). "
               "An open marker is a run past two thirds of its schedule at its latest evaluation; long runs earlier in training join their lines as they pass that point.</p>")
+            # hours of data at 10.7 M on the long schedule, by protocol; the 90,000-step rungs are the dashed variant
+            HL = [("AMASS alone", 48, "s6_d384x6_noTC_tok_mounttw10_90k"), ("AMASS + measured Nymeria", 312, TWX("d384x6", "")),
+                  ("four-set mix", 950, TWX("d384x6")), ("four-set mix + RoMo", 1908, TWX("d384x6", "BER"))]
+            def hl_runs(b, st, pre):
+                S0 = [q for q in seeds(b.replace("_90k", f"_{st}k")) if done(q)]
+                return S0 if pre == "s6_" else [r for r in sub2(S0, pre) if done(r)]
+            def hl_pts(st, pre, sc):
+                out = []
+                for n, h, b in HL:
+                    rs = hl_runs(b, st, pre)
+                    if rs:
+                        out.append((h, mval(rs, sc), f"{n}, {h:,} h, {st},000 steps\n{quad(rs, sc)}" + (f"\nmean of {len(rs)} seeds" if len(rs) > 1 else "\none seed")))
+                    elif pre == "s6_":
+                        l = last(b.replace("_90k", f"_{st}k"))
+                        if l and l[4] is not None and l[0] * 3 >= l[1] * 2:
+                            out.append((h, l[4], f"{n}, {h:,} h, {st},000 steps\nstill training: step {l[0]:,} of {l[1]:,}\nTotalCapture SIP at the latest evaluation", True))
+                return out
+            hl_mk = lambda pre, sc: [z for z in [
+                {"name": "180,000 steps", "long": "10.7 M, 180,000 steps", "slot": 2, "pts": hl_pts(180, pre, sc)},
+                {"name": "90,000 steps", "long": "10.7 M, 90,000 steps (run on the two largest rungs only)", "slot": 2, "dash": True, "pts": hl_pts(90, pre, sc)}] if z["pts"]]
+            if sum(1 for n, h, b in HL if hl_runs(b, 180, "s6_")) > 2:
+                hl_list = lambda pre, sc: ", ".join(f"{f2(mval(rs, sc))}° on {h:,} h" + (f" ({len(rs)} seeds)" if len(rs) > 1 else "") for n, h, b in HL for rs in [hl_runs(b, 180, pre)] if rs)
+                hl_n = lambda pre: sum(1 for n, h, b in HL if hl_runs(b, 180, pre))
+                def hl_step(pre, sc, i, j):
+                    a_, b_ = hl_runs(HL[i][2], 180, pre), hl_runs(HL[j][2], 180, pre)
+                    if not (a_ and b_):
+                        return ""
+                    d = mval(a_, sc) - mval(b_, sc)
+                    return f"{HL[i][1]:,} h to {HL[j][1]:,} h " + (f"is worth {f2(d)}°" if d > 0.1 else f"is {f2(-d)}° worse" if d < -0.1 else f"changes little ({f2(abs(d))}° {'better' if d > 0 else 'worse'})")
+                l48 = None if hl_runs(HL[0][2], 180, "s6_") else last(HL[0][2].replace("_90k", "_180k"))
+                hl_steps = [t for t in (hl_step("s6_", "tc", 0, 1), hl_step("s6_", "tc", 1, 2), hl_step("s6_", "tc", 2, 3)) if t]
+                A("<p><b>More data on the long schedule (13 December).</b> The 10.7 M model trained for 180,000 steps on each rung of the data ladder, so the step in hours is read at a schedule long enough for this size. "
+                  f"TotalCapture before adaptation: {hl_list('s6_', 'tc')}. "
+                  + (f"The AMASS-alone run (48 h) is at step {l48[0]:,} of {l48[1]:,}, at {f2(l48[4])}° there. " if l48 and l48[4] is not None else "")
+                  + ("Going from " + "; ".join(hl_steps) + ". " if hl_steps else "")
+                  + (f"DIP-IMU test after the standard fine-tune: {hl_list('ft_', 'dip')}. " if hl_n("ft_") > 1 else "")
+                  + (f"Under joint training: {hl_list('jt_', 'dip')}, with TotalCapture afterwards {hl_list('jt_', 'tc')}. " if hl_n("jt_") > 1 else "")
+                  + ("The adapted numbers for 312 h follow when that chain's fine-tune and joint run finish. " if hl_n("jt_") < 3 else "")
+                  + "The largest rung is one long seed, and one-seed adapted differences under about 0.4° are not established.</p>")
+                hlx = [(50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1,000"), (2000, "2,000")]
+                def hl_chart(pre, sc, ylabel):                    # at least 0.8° of vertical span, so that seed-level differences are not magnified
+                    ser = hl_mk(pre, sc); ys = [q[1] for z in ser for q in z["pts"]]
+                    if not ys:
+                        return "<p class='muted'>No finished run yet.</p>"
+                    lo, hi = min(ys), max(ys); m = max(0.0, 0.8 - (hi - lo)) / 2 + 0.08
+                    return chart_xy(ser, "hours of training data (log scale)", ylabel, hlx, w=540, right=112, ymin=lo - m, ymax=hi + m)
+                A("<div class='grid2'><div><h4>Hours of data at 10.7 M: TotalCapture, not adapted</h4>")
+                A(hl_chart("s6_", "tc", "TotalCapture SIP, °"))
+                A("</div><div><h4>Hours of data at 10.7 M: DIP-IMU test under joint training</h4>")
+                A(hl_chart("jt_", "dip", "DIP-IMU test SIP, °"))
+                A("</div></div>")
+                A("<div class='grid2'><div><h4>Hours of data at 10.7 M: DIP-IMU test after the standard fine-tune</h4>")
+                A(hl_chart("ft_", "dip", "DIP-IMU test SIP, °"))
+                A("</div><div><h4>Hours of data at 10.7 M: TotalCapture after joint training</h4>")
+                A(hl_chart("jt_", "tc", "TotalCapture SIP, °"))
+                A("</div></div>")
+                A("<p class='muted'>10.7 M model with the 10° twist. Solid line: 180,000 steps; dashed line with square markers: 90,000 steps. Points are seed means (hover for the count and all four measures); "
+                  "an open marker is a run past two thirds of its schedule at its latest evaluation. Rungs: AMASS alone (48 h), + measured Nymeria (312 h), + BONES and Embody (950 h), + RoMo (1,908 h).</p>")
         XO, jx = "s6_d256x6_Xdir_tok_90k", "jt_d256x6_Xdir_tok_90k"
         if done(XO) and done("ft_d256x6_Xdir_tok_90k"):
             dP = lambda pre: mval([r for r in sub2(seeds(XS("dirP")), pre) if done(r)]) - mval([r for r in sub2(seeds(XS("dir")), pre) if done(r)])
