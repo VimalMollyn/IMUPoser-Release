@@ -6419,3 +6419,18 @@ acceleration content.
 
 The two queued `--sim` runs stay as a six-sensor check, with the earlier results predicting no gain (published scale: likely
 worse). Page text corrected to say which part is in use and what the earlier tests found.
+
+### Update 19:32 ET, 12 Dec — old 25 M mix, second seed: TotalCapture 11.51 (seed 1: 11.74)
+
+`s6_d512x8_noTC_ANBE_tok_90k_s2`: TotalCapture 11.51 / 11.20 / 4.90 / 5.51 (jitter 9.3), DIP-IMU not adapted 22.96 / 8.86 / 5.56 / 6.28
+(SIP ° / angular ° / positional cm / mesh cm). Mean of the two seeds 11.63 / 11.23 / 4.96 / 5.59.
+
+The old mix (synthetic Nymeria sensors, 918 h) against size, TotalCapture before adaptation: 4.8 M 11.91 (11.95, 11.86), 10.7 M 11.71
+(11.79, 11.73, 11.62), 25 M 11.63 (11.74, 11.51). The step 10.7 M → 25 M is 0.08° with overlapping seeds: on the old mix, too, 25 M
+buys nothing over 10.7 M before adaptation (as on the 950 h measured mix: 10.90 → 11.02).
+
+At 25 M, two seeds a side: old mix 11.63, measured mix + twist 11.02 (10.92, 11.11), + RoMo 10.69 (10.68, 10.70). Measured data and
+twist together are worth 0.61° at 25 M (0.81° at 10.7 M, 0.77° at 4.8 M), ranges apart.
+
+Its fine-tune has started (seed 1: 12.35 fine-tuned, 12.34 joint); when the chain ends the large-model cells of the fixed-compute
+grid start on card 5. No card idle.
