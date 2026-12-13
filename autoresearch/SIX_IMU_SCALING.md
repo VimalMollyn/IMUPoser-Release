@@ -6497,3 +6497,26 @@ Its joint run has started. No card idle.
   the same with and without RoMo: RoMo neither helps nor costs the fit to AMASS-like motion.
 - Fine-tune in progress: 11.83 on DIP-IMU test at step 1,000 (90,000-step RoMo seeds finished at 12.22 and 12.16; long runs without
   RoMo at 12.15 and 11.92). Joint follows; then the first simulation run takes this slot.
+
+### Update 04:02 ET, 13 Dec — 10.7 M + RoMo at 180,000 steps, fine-tuned: 11.89 — the lowest 10.7 M fine-tune, where TotalCapture showed nothing
+
+`ft_d384x6_noTC_AXdirBER_tok_mounttw10_180k`: 11.89 / 6.31 / 3.94 / 4.74 on DIP-IMU test (SIP ° / angular ° / positional cm / mesh cm).
+The fine-tune curve is flat from step 500 on (11.83, 11.86, 11.83, 11.88, 11.89).
+
+10.7 M, 10° twist, DIP-IMU test after the standard fine-tune (SIP °, position cm in brackets):
+
+| | 90,000 steps | 180,000 steps |
+|---|---|---|
+| 950 h | 12.16 (12.20, 12.23, 12.07) [4.16] | 12.03 (12.15, 11.92) [4.10] |
+| 1,908 h (+ RoMo) | 12.19 (12.22, 12.16) [4.14] | 11.89 (one seed) [3.94] |
+
+- With RoMo the longer schedule is worth 0.30° and 0.20 cm after the fine-tune: the long run is 0.27° under the better of the two
+  short seeds (which are 0.06° apart). Probably real; one long seed.
+- At 180,000 steps RoMo is 0.14° and 0.16 cm ahead of the mean without it, 0.03° under the better of those two seeds (which are
+  0.23° apart): a lean, not established.
+- 11.89 at 10.7 M is under the 25 M model on the same data at 90,000 steps (11.95, 11.95; position 4.08) with less than half the
+  parameters and about the same compute.
+- This is the opposite reading to TotalCapture before adaptation for the same four cells (10.90 / 10.68 / 10.77 / 10.81: data and
+  schedule do not add). After the fine-tune on DIP-IMU they do appear to add. The two benchmarks have now disagreed about model
+  size (57 M), about schedule (10.7 M, first long seed) and about data × schedule; conclusions should keep naming the protocol.
+Joint run in progress. No card idle.
