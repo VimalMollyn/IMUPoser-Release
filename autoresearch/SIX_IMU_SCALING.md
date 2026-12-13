@@ -6590,3 +6590,26 @@ Hours ladder at 10.7 M on the long schedule, DIP-IMU test after the standard fin
   the 312 h run sits on the worse of them. Not established as a data effect at this size.
 - Before adaptation the same step from 312 h to 950 h was 0.54° on TotalCapture: the fine-tune again removes most of what the
   pretraining data added. The joint run is the reading that has shown data effects so far.
+
+### Update 14:32 ET, 13 Dec — 4.8 M + RoMo at 180,000 steps: TotalCapture 10.85, fine-tuned 12.04 (joint running)
+
+`s6_d256x6_noTC_AXdirBER_tok_mounttw10_180k`: TotalCapture 10.85 / 10.08 / 4.71 / 5.32, validation 7.13 / 4.93 / 2.62 / 3.02.
+`ft_…`: DIP-IMU test 12.04 / 6.38 / 3.99 / 4.79 (SIP ° / angular ° / positional cm / mesh cm). One seed; joint run started 19:27 UTC.
+
+The data × schedule square at 4.8 M with the 10° twist (SIP °; 90,000-step cells are two seeds, the long cells one):
+
+| | 950 h, 90,000 | 950 h, 180,000 | 1,908 h, 90,000 | 1,908 h, 180,000 |
+|---|---|---|---|---|
+| TotalCapture, not adapted | 11.14 (11.09, 11.18) | 11.07 | 10.98 (10.97, 10.99) | 10.85 |
+| DIP-IMU test, fine-tuned | 12.36 (12.36, 12.35) | 12.17 | 12.34 (12.36, 12.32) | 12.04 |
+| DIP-IMU test, joint | 12.15 (12.13, 12.17) | 12.06 | 12.10 (12.10, 12.11) | running |
+| TotalCapture after joint | 11.46 | 11.36 | 11.61 | running |
+
+- **Fine-tune:** with RoMo the longer schedule gives 0.30° (12.04 against 12.34; position 3.99 against 4.28 cm), the same 0.30° as at
+  10.7 M with RoMo (11.89 against 12.19). Without RoMo it gave 0.19° at 4.8 M and 0.13° at 10.7 M. Each long cell is one seed and
+  0.30° is at the edge of the fine-tune's seed spread, but the same gain at two sizes makes "RoMo needs the longer schedule to show
+  after the fine-tune" the working reading; second long seeds would settle it.
+- **TotalCapture before adaptation:** at 4.8 M both levers add up (11.14 → 11.07 with steps, → 10.98 with data, → 10.85 with both),
+  unlike 10.7 M, where RoMo on the long schedule was 0.13° behind. The small model is still improving with both; the 10.7 M model
+  sits at 10.7-10.8 whatever is added.
+- 12.04 is the lowest fine-tuned DIP-IMU score of any 4.8 M model so far (previous: 12.17).

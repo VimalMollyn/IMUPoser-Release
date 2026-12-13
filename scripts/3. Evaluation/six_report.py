@@ -856,7 +856,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                         t += f"DIP-IMU test {nm}: {quad(a_)}{bys(a_)} against {quad(b_)}{bys(b_)}" + (f"; TotalCapture afterwards {f2(mval(a_, 'tc'))}° against {f2(mval(b_, 'tc'))}°" if pre == "jt_" else "") + ". "
                 return t
             A("<p><b>Is 90,000 steps enough? (11 December)</b> The twist recipe trained for twice as long. "
-              + sched("4.8 M", L5, seeds(TWX())) + sched("10.7 M", TWX("d384x6").replace("_90k", "_180k"), seeds(TWX("d384x6")))
+              + sched("4.8 M", L5, seeds(TWX())) + sched("4.8 M with RoMo (1,908 h)", TWX(sets="BER").replace("_90k", "_180k"), seeds(TWX(sets="BER")))
+              + sched("10.7 M", TWX("d384x6").replace("_90k", "_180k"), seeds(TWX("d384x6")))
               + sched("10.7 M with RoMo (1,908 h)", TWX("d384x6", "BER").replace("_90k", "_180k"), seeds(TWX("d384x6", "BER")))
               + ("" if not done(L10) else
                  (lambda S5, S10, fin_, dad, lst:
