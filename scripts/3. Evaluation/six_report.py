@@ -944,7 +944,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                   + ("Going from " + "; ".join(hl_steps) + ". " if hl_steps else "")
                   + (f"DIP-IMU test after the standard fine-tune: {hl_list('ft_', 'dip')}. " if hl_n("ft_") > 1 else "")
                   + (f"Under joint training: {hl_list('jt_', 'dip')}, with TotalCapture afterwards {hl_list('jt_', 'tc')}. " if hl_n("jt_") > 1 else "")
-                  + ("The adapted numbers for 312 h follow when that chain's fine-tune and joint run finish. " if hl_n("jt_") < 3 else "")
+                  + ("" if hl_runs(HL[1][2], 180, "jt_") else "The joint-training numbers for 312 h follow when that chain's joint run finishes. " if hl_runs(HL[1][2], 180, "ft_")
+                     else "The adapted numbers for 312 h follow when that chain's fine-tune and joint run finish. ")
                   + "The largest rung is one long seed, and one-seed adapted differences under about 0.4° are not established.</p>")
                 hlx = [(50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1,000"), (2000, "2,000")]
                 def hl_chart(pre, sc, ylabel):                    # at least 0.8° of vertical span, so that seed-level differences are not magnified

@@ -6572,3 +6572,21 @@ Hours of training motion at 10.7 M on the long schedule (180,000 steps), not ada
 
 **Pace note.** The 57 M fixed-compute cell on card 5 (GTX 1080 Ti) took 6 h 14 for its first 5,000 steps against 3 h 47 - 4 h 06 on
 the RTX 2080 Ti cards; the trainer was checked twice and is computing (50-70 % of the card).
+
+### Update 13:02 ET, 13 Dec — 312 h at 180,000 steps, fine-tuned: 12.16 on DIP-IMU test
+
+`ft_d384x6_noTC_AXdir_tok_mounttw10_180k`: 12.16 / 6.40 / 4.08 / 4.87 (SIP ° / angular ° / positional cm / mesh cm). One seed; the
+joint run started at 18:01 UTC.
+
+Hours ladder at 10.7 M on the long schedule, DIP-IMU test after the standard fine-tune:
+
+| Hours | SIP ° | Position / mesh cm |
+|---|---|---|
+| 312 | 12.16 | 4.08 / 4.87 |
+| 950 | 12.03 (12.15, 11.92) | 4.10 / 4.91 |
+| 1,908 | 11.89 | 3.94 / 4.74 |
+
+- In order, 0.27° from 312 h to 1,908 h, but each step (0.13°, 0.14°) is smaller than the 0.23° between the two long 950 h seeds, and
+  the 312 h run sits on the worse of them. Not established as a data effect at this size.
+- Before adaptation the same step from 312 h to 950 h was 0.54° on TotalCapture: the fine-tune again removes most of what the
+  pretraining data added. The joint run is the reading that has shown data effects so far.
