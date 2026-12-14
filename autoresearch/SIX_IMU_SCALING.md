@@ -6722,3 +6722,32 @@ nothing. On TotalCapture the return per doubling holds up to 950 h and stops the
 
 **Page.** New table and chart "The whole simulation in training, six sensors" in the sensor section (fills in as the arms finish);
 the 48 h rung is now a finished point on the hours charts.
+
+### Update 00:32 ET, 14 Dec — fine-tunes: simulation arm 12.56 (behind clean synthetic 12.39); AMASS alone at 10.7 M long 12.18
+
+**1. Simulation arm, published values, fine-tuned** (`ft_d256x6_noTC_AXdsyn_tok_sim_90k`): DIP-IMU test 12.56 / 6.69 / 4.39 / 5.21
+(SIP ° / angular ° / positional cm / mesh cm). One seed; joint run started 05:13 UTC.
+
+| 4.8 M, 90,000 steps, same clips and labels | TotalCapture, not adapted | DIP-IMU test, fine-tuned |
+|---|---|---|
+| Clean synthetic sensors | 11.95 (11.84, 12.07) | 12.39 / 6.35 / 4.27 / 5.11 (12.38, 12.39) |
+| Whole simulation, published values | 11.89 | 12.56 / 6.69 / 4.39 / 5.21 |
+| Measured Xsens trackers | 11.76 (11.72, 11.81) | 12.41 / 6.33 / 4.26 / 5.09 (12.40, 12.42) |
+
+After the fine-tune the simulation arm is behind the clean-synthetic rows on all four measures (0.17° SIP, 0.34° angular, 0.12 cm),
+where the two baselines' seeds differ by 0.01-0.02°. One seed, and 0.17° is inside the fine-tune's widest seed spread, so: leans
+worse, not established. Same direction as the earlier one-to-three-device tests of the dynamic parts.
+
+**2. AMASS alone at 10.7 M, 180,000 steps, fine-tuned** (`ft_d384x6_noTC_tok_mounttw10_180k`): 12.18 / 6.41 / 4.20 / 5.04. One seed;
+joint run started 05:27 UTC. Hours ladder at 10.7 M on the long schedule after the standard fine-tune:
+
+| Hours | 48 | 312 | 950 (two seeds) | 1,908 |
+|---|---|---|---|---|
+| DIP-IMU test SIP °, fine-tuned | 12.18 | 12.16 | 12.03 (12.15, 11.92) | 11.89 |
+| Position / mesh cm | 4.20 / 5.04 | 4.08 / 4.87 | 4.10 / 4.91 | 3.94 / 4.74 |
+| TotalCapture SIP °, not adapted | 12.22 | 11.23 | 10.68 | 10.81 |
+
+- Forty times the hours move the fine-tuned DIP-IMU score by 0.29°, in order but with every step inside the 0.23° between the two
+  950 h seeds; the same ladder is worth 1.5° on TotalCapture before adaptation.
+- AMASS alone with the twist and the long schedule fine-tunes to 12.18, against 12.62 for AMASS alone at 10.7 M with 90,000 steps
+  and no twist: recipe and schedule did more for the fine-tuned score (0.44°) than all the added data (0.29°).
