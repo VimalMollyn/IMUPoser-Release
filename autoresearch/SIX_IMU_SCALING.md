@@ -6998,3 +6998,27 @@ one seed.
   compute-optimal size at the low budgets is around 1-3 M parameters, an order of magnitude below the sizes the study has
   concentrated on; the larger budgets are where 4.8 M and 10.7 M become the right size.
 - Next on card 4: 1.2 M at 355,000 steps for the 7.9×10¹⁶ budget (started 16:35 UTC; about 20 h).
+
+### Update 13:32 ET, 14 Dec — fixed-compute grid: 2.7 M at 71,000 steps; first turn of a curve (TotalCapture, 3.5×10¹⁶ FLOPs)
+
+`s6_d192x6_noTC_AXdirBE_tok_mounttw10_71k` (2,702,490 parameters, 950 h, 71,000 steps, 3.5×10¹⁶ FLOPs): validation
+8.65 / 5.52 / 3.30 / 3.77, TotalCapture 11.33 / 10.38 / 4.96 / 5.59 (SIP ° / angular ° / positional cm / mesh cm). Pretraining only,
+one seed. The lowest budget now has five sizes:
+
+| 3.5×10¹⁶ FLOPs | steps | validation angular ° | validation SIP ° | TotalCapture SIP ° | TotalCapture position cm |
+|---|---|---|---|---|---|
+| 1.2 M | 158,000 | 5.45 | 8.83 | 11.48 | 5.04 |
+| 2.7 M | 71,000 | 5.52 | 8.65 | 11.33 | 4.96 |
+| 4.8 M | 40,000 | 5.61 | 8.93 | 11.48 | 5.09 |
+| 10.7 M | 18,000 | 5.83 | 9.45 | 11.73 | 5.18 |
+| 25 M | 8,000 | 6.18 | 10.51 | 12.21 | 5.41 |
+
+- **TotalCapture turns:** 2.7 M is 0.15° under both neighbours and best on all four TotalCapture measures; a parabola through the
+  five points has its lowest point at 2.5 M (worst residual 0.06°). One seed per cell and TotalCapture seeds differ by about 0.1°,
+  so the location is good to a factor of two or so, not better.
+- **Validation angular error does not turn** (5.45 at 1.2 M, 5.52 at 2.7 M; fitted lowest point 1.1 M, at the edge); by validation
+  SIP and position the 2.7 M model is ahead (8.65 against 8.83; 3.30 against 3.32 cm). The two small sizes are close on the
+  held-out synthetic set and the choice of measure decides between them.
+- Reading for the figure: at 3.5×10¹⁶ FLOPs the compute-optimal size is 1-3 M parameters. The same two sizes are now training
+  for the 7.9×10¹⁶ budget (2.7 M at 159,000 steps on card 5 since 18:21 UTC, 1.2 M at 355,000 on card 4); with them the second
+  budget gets its optimum and the first statement about how the optimum moves with compute becomes possible.

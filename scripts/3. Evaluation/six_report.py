@@ -1314,13 +1314,17 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                         "and the curve has not turned. ")
             if not pv and not pt:
                 return f"<b>At {blab(C0 * RB ** k)} FLOPs the curve turns</b>: the best size is {bv[0] / 1e6:.1f} M on validation and {bt[0] / 1e6:.1f} M on TotalCapture, with a smaller and a larger model both worse. "
-            return f"At {blab(C0 * RB ** k)} FLOPs the two measures put the best size in different places ({bv[0] / 1e6:.1f} M on validation, {bt[0] / 1e6:.1f} M on TotalCapture). "
+            sv, stc = sorted(v, key=lambda z: z[1]), sorted(t, key=lambda z: z[1])
+            return (f"<b>At {blab(C0 * RB ** k)} FLOPs the two measures put the best size in different places:</b> validation is lowest at {bv[0] / 1e6:.1f} M ({f2(sv[0][1])}° against {f2(sv[1][1])}° for {sv[1][0] / 1e6:.1f} M), "
+                    f"TotalCapture at {bt[0] / 1e6:.1f} M ({f2(stc[0][1])}° against {f2(stc[1][1])}° for the next best size)"
+                    + ("; on TotalCapture the curve turns inside the measured sizes, with a smaller and a larger model both worse. " if not pt else ". "))
         turned = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "val", "ang"))]
+        turned_tc = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "tc", "sip"))]
         A("<p class='muted'>Seed means of finished runs; hover a point for its steps, exact compute and all four measures. Validation is 285 held-out AMASS sequences with synthetic sensors (a fixed 2 % of AMASS, the same for every run and never trained on), the closest thing here to a held-out loss; "
           "TotalCapture is real sensors on motions never trained on and is noisier (seeds differ by about 0.1°). " + "".join(iread(k) for k in two)
           + "".join(iedge(k) for k in three)
           + ("<b>What this does not show yet:</b> a compute-optimal size needs a curve that turns, with a smaller and a larger model both worse than the best one, and an exponent (optimal size ∝ compute to some power) needs that at several budgets. "
-             f"{len(three)} of the {len(kb)} budgets {'has' if len(three) == 1 else 'have'} three finished sizes, {len(turned)} with the best size inside the measured ones. " if len(turned) < 3 else "")
+             f"{len(three)} of the {len(kb)} budgets {'has' if len(three) == 1 else 'have'} three finished sizes; the best size lies inside the measured ones at {len(turned)} of them on validation and at {len(turned_tc)} on TotalCapture. " if len(turned) < 3 else "")
           + "The remaining cells of the grid are training or queued and join these curves as they finish; runs past two thirds of their schedule appear as open markers. "
           "Two smaller sizes (2.7 M and 1.2 M: the 4.8 M model made narrower) were added on 14 December for the two lowest budgets, where the smallest model of the grid is the best one. "
           "One difference from the published figures: there every run's learning-rate schedule ends at its compute budget, which is also how the queued runs are set up; the finished long runs (180,000 steps) are 11–15 % under their budget.</p>")
