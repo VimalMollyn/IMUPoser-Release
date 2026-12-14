@@ -210,12 +210,14 @@ def chart_iso(curves, ylabel, xticks, w=540, h=372, right=92):
         if fit and fit[0] > 0:                                     # a parabola that opens upwards: draw it and mark its lowest point inside the measured range
             l0, l1 = math.log10(solid[0][0]), math.log10(solid[-1][0]); f = lambda u: fit[0] * u * u + fit[1] * u + fit[2]
             g.append(f"<polyline fill='none' stroke='{col}' stroke-width='2' stroke-dasharray='6 4' points='" + " ".join(f"{X(10 ** (l0 + (l1 - l0) * i / 40)):.1f},{Y(f(l0 + (l1 - l0) * i / 40)):.1f}" for i in range(41)) + "'/>")
-            u = min(max(-fit[1] / (2 * fit[0]), l0), l1); best = (10 ** u, f(u), f"{c['name']} FLOPs\nlowest point of the fitted curve: {10 ** u:.1f} M parameters")
+            uv = -fit[1] / (2 * fit[0]); u = min(max(uv, l0), l1)
+            best = (10 ** u, f(u), f"{c['name']} FLOPs\n" + (f"lowest point of the fitted curve: {10 ** u:.1f} M parameters" if l0 < uv < l1 else
+                                                              f"best at the {'smallest' if uv <= l0 else 'largest'} size measured ({10 ** u:.1f} M): the optimum is not bracketed yet"))
         else:
             if len(solid) > 1:
                 g.append(f"<polyline fill='none' stroke='{col}' stroke-width='2' stroke-dasharray='6 4' points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in solid) + "'/>")
             b = min(solid, key=lambda p: p[1]) if len(solid) > 1 else None
-            best = None if b is None else (b[0], b[1], f"{c['name']} FLOPs\nbest finished size so far: {b[0]:.1f} M parameters (no fit: fewer than three sizes)")
+            best = None if b is None else (b[0], b[1], f"{c['name']} FLOPs\nbest finished size so far: {b[0]:.1f} M parameters (no fitted optimum yet)")
         if len(solid) and len(solid) < len(pts):                   # runs still training: thin line to their latest evaluation
             g.append(f"<polyline fill='none' stroke='{col}' stroke-width='1' opacity='.55' points='" + " ".join(f"{X(p[0]):.1f},{Y(p[1]):.1f}" for p in pts) + "'/>")
         for q in pts:
@@ -1212,7 +1214,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           "a small model trained for long, or a large one trained briefly. The curves below do that with this study's runs on the measured mix with the 10° twist (950 h). Compute is 6 × parameters × frames seen in training; "
           "each curve joins finished runs whose compute is within a quarter of one budget, and budgets are a factor 2.24 apart, the ratio between neighbouring model sizes.</p>")
         A("<div class='grid2'><div><h4>Held-out validation error</h4>")
-        ixt = [(4.78, "4.8"), (10.7, "10.7"), (25.3, "25")] + ([(56.8, "57")] if any(n_ > 5e7 for (n_, _), rs_ in icell.items() if any(done(r) for r in rs_)) else [])
+        ixt = ([(1.21, "1.2")] if any(n_ < 2e6 for (n_, _) in icell) else []) + ([(2.70, "2.7")] if any(2e6 < n_ < 4e6 for (n_, _) in icell) else []) + [(4.78, "4.8"), (10.7, "10.7"), (25.3, "25")] + ([(56.8, "57")] if any(n_ > 5e7 for (n_, _), rs_ in icell.items() if any(done(r) for r in rs_)) else [])
         A(chart_iso(icurves("val", "ang"), "validation angular error, °", ixt))
         A("</div><div><h4>Held-out TotalCapture (real sensors, not adapted)</h4>")
         A(chart_iso(icurves("tc", "sip"), "TotalCapture SIP, °", ixt))
@@ -1225,11 +1227,24 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             v, t = g2c(k, "val", "ang"), g2c(k, "tc", "sip"); bv, bt = min(v, key=lambda z: z[1]), min(t, key=lambda z: z[1])
             return (f"At about {blab(C0 * RB ** k)} FLOPs: " + "; ".join(f"{n_ / 1e6:.1f} M for {st_:,} steps reads {f2(a_)}° on validation and {f2(next(z[1] for z in t if z[0] == n_))}° on TotalCapture" for n_, a_, st_ in v)
                     + f". Lowest: {bv[0] / 1e6:.1f} M on validation, {bt[0] / 1e6:.1f} M on TotalCapture. ")
+        def iedge(k):
+            v, t = g2c(k, "val", "ang"), g2c(k, "tc", "sip"); bv, bt = min(v, key=lambda z: z[1]), min(t, key=lambda z: z[1])
+            pos = lambda b, z: "smallest" if b[0] == z[0][0] else "largest" if b[0] == z[-1][0] else None
+            pv, pt = pos(bv, v), pos(bt, t)
+            if pv and pv == pt:
+                return (f"<b>At {blab(C0 * RB ** k)} FLOPs the {pv} of the {len(v)} sizes is the best on both measures</b>, so the best size at this compute is at or {'below' if pv == 'smallest' else 'above'} {bv[0] / 1e6:.1f} M "
+                        "and the curve has not turned. ")
+            if not pv and not pt:
+                return f"<b>At {blab(C0 * RB ** k)} FLOPs the curve turns</b>: the best size is {bv[0] / 1e6:.1f} M on validation and {bt[0] / 1e6:.1f} M on TotalCapture, with a smaller and a larger model both worse. "
+            return f"At {blab(C0 * RB ** k)} FLOPs the two measures put the best size in different places ({bv[0] / 1e6:.1f} M on validation, {bt[0] / 1e6:.1f} M on TotalCapture). "
+        turned = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "val", "ang"))]
         A("<p class='muted'>Seed means of finished runs; hover a point for its steps, exact compute and all four measures. Validation is 285 held-out AMASS sequences with synthetic sensors (a fixed 2 % of AMASS, the same for every run and never trained on), the closest thing here to a held-out loss; "
           "TotalCapture is real sensors on motions never trained on and is noisier (seeds differ by about 0.1°). " + "".join(iread(k) for k in two)
-          + ("<b>What this does not show yet:</b> a compute-optimal size needs at least three sizes on a curve to fit, and an exponent (optimal size ∝ compute to some power) needs that at several budgets. "
-             f"{len(three)} of the {len(kb)} budgets have three finished sizes. " if len(three) < 3 else "")
-          + "Ten runs that fill the grid are queued (25 M and 57 M on schedules of 8,000 to 40,000 steps; 4.8 M and 10.7 M at 18,000 to 400,000 steps) and join these curves as they finish; runs past two thirds of their schedule appear as open markers. "
+          + "".join(iedge(k) for k in three)
+          + ("<b>What this does not show yet:</b> a compute-optimal size needs a curve that turns, with a smaller and a larger model both worse than the best one, and an exponent (optimal size ∝ compute to some power) needs that at several budgets. "
+             f"{len(three)} of the {len(kb)} budgets {'has' if len(three) == 1 else 'have'} three finished sizes, {len(turned)} with the best size inside the measured ones. " if len(turned) < 3 else "")
+          + "The remaining cells of the grid are training or queued and join these curves as they finish; runs past two thirds of their schedule appear as open markers. "
+          "Two smaller sizes (2.7 M and 1.2 M: the 4.8 M model made narrower) were added on 14 December for the two lowest budgets, where the smallest model of the grid is the best one. "
           "One difference from the published figures: there every run's learning-rate schedule ends at its compute budget, which is also how the queued runs are set up; the finished long runs (180,000 steps) are 11–15 % under their budget.</p>")
         irows = []
         for k in kb:

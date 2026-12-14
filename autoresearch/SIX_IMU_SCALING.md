@@ -6751,3 +6751,40 @@ joint run started 05:27 UTC. Hours ladder at 10.7 M on the long schedule after t
   950 h seeds; the same ladder is worth 1.5° on TotalCapture before adaptation.
 - AMASS alone with the twist and the long schedule fine-tunes to 12.18, against 12.62 for AMASS alone at 10.7 M with 90,000 steps
   and no twist: recipe and schedule did more for the fine-tuned score (0.44°) than all the added data (0.29°).
+
+### Update 01:02 ET, 14 Dec — first complete compute budget (smallest model best); 10.7 M at 360,000 steps; smaller sizes queued
+
+**1. Fixed-compute grid: 4.8 M at 40,000 steps** (`s6_d256x6_noTC_AXdirBE_tok_mounttw10_40k`, 3.5×10¹⁶ FLOPs): validation
+8.93 / 5.61 / 3.41 / 3.89, TotalCapture 11.48 / 10.45 / 5.09 / 5.74 (SIP ° / angular ° / positional cm / mesh cm). Pretraining only,
+one seed. The 3.5×10¹⁶ budget is the first with three sizes:
+
+| 3.5×10¹⁶ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 4.8 M | 40,000 | 5.61 | 11.48 |
+| 10.7 M | 18,000 | 5.83 | 11.73 |
+| 25 M | 8,000 | 6.18 | 12.21 |
+
+- **In order, smallest best, on both measures.** The curve has not turned: the best size at this compute is at or below 4.8 M, and a
+  parabola through the three points has its lowest point near 1 M, far outside what was measured. No optimum can be read from it.
+- The same holds at 7.9×10¹⁶ so far (4.8 M 5.21 / 11.14 against 57 M 6.01 / 11.99) and on validation at 1.8×10¹⁷ (4.8 M 4.88
+  against 10.7 M 4.94; TotalCapture prefers 10.7 M there, 10.90 against 11.07). Only at 4×10¹⁷ is 10.7 M ahead of its neighbour on
+  both (4.68 / 10.68 against 25 M 4.86 / 11.02), with the 4.8 M cell for that budget still queued.
+- **Consequence for the figure:** the grid's smallest model is too large for the low budgets. Two narrower sizes of the same depth
+  were queued (pretraining only): 2.7 M (`d192x6`) at 71,000 and 159,000 steps on card 5 after the AMASS-alone joint run, and 1.2 M
+  (`d128x6`) at 158,000 and 355,000 steps on card 4 after the 360,000-step run's joint run. They give the two lowest budgets five
+  sizes each (1.2, 2.7, 4.8, 10.7, 25 or 57 M).
+
+**2. 10.7 M at 360,000 steps** (`s6_d384x6_noTC_AXdirBE_tok_mounttw10_360k`, 950 h): validation 6.24 / 4.49 / 2.27 / 2.58,
+TotalCapture 10.81 / 10.32 / 4.66 / 5.28. One seed; fine-tune running, joint follows.
+
+| 10.7 M, 950 h | 90,000 (three seeds) | 180,000 (two seeds) | 360,000 |
+|---|---|---|---|
+| Validation angular ° | 4.94 | 4.68 | 4.49 |
+| TotalCapture SIP °, not adapted | 10.90 | 10.68 (10.66, 10.71) | 10.81 |
+
+Validation keeps improving with every doubling of the schedule (0.26°, then 0.19°); TotalCapture does not follow past 180,000 steps
+(0.13° behind the two long seeds, outside their 0.05° spread, one seed). The extra steps fit synthetic AMASS-like motion better and
+no longer carry over to the real-sensor set at this size: another reading of 10.7-10.8° as this model's level on TotalCapture.
+
+**Page.** The fixed-compute text now says which budgets are complete and that their best size is at the edge of the measured sizes
+(also in the hover text of the cross); the 360,000-step point is a finished point on the training-length charts.
