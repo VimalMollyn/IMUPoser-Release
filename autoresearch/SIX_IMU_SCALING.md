@@ -6886,3 +6886,39 @@ TotalCapture afterwards 12.01 / 11.13 / 5.19 / 5.89. One seed. Hours ladder at 1
 
 **Page.** The opening summary has the 360,000-step result; the hours paragraph states the first step under each adaptation and
 which rungs are one seed.
+
+### Update 09:34 ET, 14 Dec — quarter-scale simulation arm (TotalCapture 11.76, fine-tuned 12.28); fixed-compute grid: 10.7 M at 40,000 steps
+
+**1. Simulation arm at a quarter of the published values** (`…AXdsyn_tok_sim025_90k`, 4.8 M, `--sim amass,nymeria --sim_k 0.25`):
+TotalCapture 11.76 / 11.08 / 5.06 / 5.67; fine-tuned DIP-IMU test 12.28 / 6.32 / 4.29 / 5.09 (SIP ° / angular ° / positional cm /
+mesh cm). One seed; joint run started 14:34 UTC.
+
+| 4.8 M, 90,000 steps, same clips and labels | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| Clean synthetic sensors | 11.95 (11.84, 12.07) | 12.39 (12.38, 12.39) | 12.25 (12.16, 12.33) | 11.98 (11.92, 12.03) |
+| Whole simulation, published values | 11.89 | 12.56 | 11.99 | 11.68 |
+| Whole simulation, quarter scale | 11.76 | 12.28 | running | |
+| Measured Xsens trackers | 11.76 (11.72, 11.81) | 12.41 (12.40, 12.42) | 12.22 (12.28, 12.16) | 11.87 (11.88, 11.86) |
+
+- The quarter-scale arm is ahead of clean synthetic sensors in both finished readings: 0.19° on TotalCapture before adaptation
+  (0.08° under the better clean seed, level with the measured trackers) and 0.11° after the fine-tune, where the published-scale
+  arm was 0.17° behind. Position error is level (5.06 against 5.11 cm; 4.29 against 4.27 cm).
+- One seed. The gains are small against seed spread, but they agree with what the signal statistics suggested: the published
+  noise is an order of magnitude above what these trackers show, and a quarter of it sits near the measured level.
+- Open: its joint run, the second published-scale seed (queued behind it on card 1), and the held-out public Xsens evaluation of
+  both arms.
+
+**2. Fixed-compute grid: 10.7 M at 40,000 steps** (`s6_d384x6_noTC_AXdirBE_tok_mounttw10_40k`, 7.9×10¹⁶ FLOPs): validation
+8.35 / 5.34 / 3.14 / 3.59, TotalCapture 11.25 / 10.36 / 4.91 / 5.53. Pretraining only, one seed. The budget now has four sizes:
+
+| 7.9×10¹⁶ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 4.8 M (two seeds) | 90,000 | 5.21 | 11.14 |
+| 10.7 M | 40,000 | 5.34 | 11.25 |
+| 25 M | 17,000 | 5.68 | 11.51 |
+| 57 M | 8,000 | 6.01 | 11.99 |
+
+Strictly in order, smallest best, on both measures. The step from 4.8 M to 10.7 M (0.13° / 0.11°) is much smaller than the later
+ones (0.34° / 0.26°, 0.33° / 0.48°), so the curve is flattening towards the small end: the turn, if there is one, is not far
+below 4.8 M. The 2.7 M and 1.2 M cells for this budget follow the ones now running for 3.5×10¹⁶.
+Next on card 2: 4.8 M at 400,000 steps (started 14:31 UTC; the 4×10¹⁷ budget's small end, about two days).
