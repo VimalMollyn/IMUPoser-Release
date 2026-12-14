@@ -6788,3 +6788,42 @@ no longer carry over to the real-sensor set at this size: another reading of 10.
 
 **Page.** The fixed-compute text now says which budgets are complete and that their best size is at the edge of the measured sizes
 (also in the hover text of the cross); the 360,000-step point is a finished point on the training-length charts.
+
+### Update 01:35 ET, 14 Dec — 10.7 M at 360,000 steps fine-tunes to 11.71; simulation arm under joint training 11.99 (better than clean synthetic, opposite to its fine-tune)
+
+**1. 10.7 M at 360,000 steps, fine-tuned** (`ft_d384x6_noTC_AXdirBE_tok_mounttw10_360k`): DIP-IMU test 11.71 / 6.18 / 3.95 / 4.78
+(SIP ° / angular ° / positional cm / mesh cm). One seed; joint run started 06:21 UTC.
+
+| 10.7 M, 950 h | 90,000 (three seeds) | 180,000 (two seeds) | 360,000 |
+|---|---|---|---|
+| Validation angular ° | 4.94 | 4.68 | 4.49 |
+| TotalCapture SIP °, not adapted | 10.90 | 10.68 | 10.81 |
+| DIP-IMU test SIP °, fine-tuned | 12.16 (12.20, 12.23, 12.07) | 12.03 (12.15, 11.92) | 11.71 |
+
+- The fine-tuned score keeps falling with the schedule (12.16 → 12.03 → 11.71) although TotalCapture before adaptation stopped at
+  180,000 steps. 11.71 is 0.21° under the better 180,000-step seed and the lowest fine-tuned score at 10.7 M (previous: 11.89, the
+  1,908 h long run); it is level with the 57 M + RoMo model at 90,000 steps (11.61, one seed).
+- One seed, and the gap to the better long seed is inside the fine-tune's seed spread: in order across three schedules, not yet
+  established as a size of effect.
+
+**2. Simulation arm, published values, joint** (`jt_d256x6_noTC_AXdsyn_tok_sim_90k`): DIP-IMU test 11.99 / 6.33 / 4.15 / 4.97,
+TotalCapture afterwards 11.68 / 11.06 / 4.98 / 5.60. One seed. The simulation is in pretraining only; the fine-tune and the joint run
+are the standard ones.
+
+| 4.8 M, 90,000 steps, same clips and labels | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| Clean synthetic sensors | 11.95 (11.84, 12.07) | 12.39 (12.38, 12.39) | 12.25 (12.16, 12.33) | 11.98 (11.92, 12.03) |
+| Whole simulation, published values | 11.89 | 12.56 | 11.99 | 11.68 |
+| Measured Xsens trackers | 11.76 (11.72, 11.81) | 12.41 (12.40, 12.42) | 12.22 (12.28, 12.16) | 11.87 (11.88, 11.86) |
+
+- **The two adaptations disagree.** Fine-tune: 0.17° worse than clean synthetic. Joint: 0.25° better on DIP-IMU (0.17° under the
+  better clean seed) and 0.30° better on TotalCapture afterwards (0.18° under the best of the four baseline runs, measured ones
+  included).
+- One seed of the simulation arm against two of each baseline. Nothing is established; the joint result is large enough against the
+  baselines' own spread (0.17° and 0.11°) to be worth a second seed, queued on card 1 after the quarter-scale chain
+  (`…AXdsyn_tok_sim_90k_s2`, with fine-tune and joint run). The quarter-scale arm is at step 50,000 of 90,000.
+- My earlier note that the simulation "is not expected to reproduce the measured-data gain" stands for the readings before
+  adaptation and after the fine-tune; the joint reading is open.
+
+**3. Queue.** The second seed of the 10.7 M + RoMo long run started on card 3 at 06:33 UTC by itself (confirmed: 10.7 M, 1,908 h,
+180,000 steps, seed 2).

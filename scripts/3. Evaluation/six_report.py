@@ -882,6 +882,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                   lambda L, pre, S=None: [r for r in sub2([q for q in (S if S is not None else seeds(L)) if done(q)], pre) if done(r)],
                   lambda L, S, pre, sc="dip": mval([r for r in sub2([q for q in S if done(q)], pre) if done(r)], sc) - mval([r for r in sub2([q for q in seeds(L) if done(q)], pre) if done(r)], sc),
                   lambda z: jn([f2(val(r)) for r in z])))
+              + (lambda L3, l10: "" if not done(L3) else
+                   f"<b>At 360,000 steps</b> (one seed) the 10.7 M model reads {f2(val(L3, 'val', 'ang'))}° on validation against {f2(mval(l10, 'val', 'ang'))}° at 180,000 steps, and {f2(val(L3, 'tc'))}° against {f2(mval(l10, 'tc'))}° on TotalCapture before adaptation"
+                   + (f"; fine-tuned it reads {quad(L3.replace('s6_', 'ft_', 1))} on DIP-IMU test against {f2(mval([r for r in sub2(l10, 'ft_') if done(r)]))}°" if done(L3.replace("s6_", "ft_", 1)) else "")
+                   + (f"; under joint training {quad(L3.replace('s6_', 'jt_', 1))} against {f2(mval([r for r in sub2(l10, 'jt_') if done(r)]))}°, with TotalCapture afterwards {f2(val(L3.replace('s6_', 'jt_', 1), 'tc'))}°" if done(L3.replace("s6_", "jt_", 1)) else "")
+                   + ". ")(TWX("d384x6").replace("_90k", "_360k"), [r for r in seeds(TWX("d384x6").replace("_90k", "_180k")) if done(r)])
               + (lambda a5, b5, a10, b10, g:
                    "" if not (a5 and a10 and all(done(r) for r in sub2(a5 + a10, "jt_")) and all(done(r) for r in sub2(a5 + a10, "ft_"))) else
                    f"<b>With RoMo the longer schedule shows after adaptation at both sizes:</b> {f2(g(a5, b5, 'ft_'))}° at 4.8 M and {f2(g(a10, b10, 'ft_'))}° at 10.7 M after the fine-tune, "
@@ -1077,10 +1082,21 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             return (f"{SIMR[i][0]}: {f2(v)}° on TotalCapture before adaptation, " + (f"inside the range of the two clean-synthetic seeds ({f2(lo_)}–{f2(hi_)}°)" if lo_ <= v <= hi_ else
                     f"{f2(lo_ - v)}° below the better clean-synthetic seed" if v < lo_ else f"{f2(v - hi_)}° above the worse clean-synthetic seed")
                     + f", with position error {f2(mval(rs, 'tc', 'pos_cm'))} cm against {f2(mval(cs_, 'tc', 'pos_cm'))} cm. ")
-        A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The simulation is applied to AMASS and Nymeria windows alike; labels and clips are the same in all four rows. "
-          + sread(1) + sread(2)
-          + (f"Measured trackers: {f2(mval(ms_, 'tc'))}°. " if ms_ else "")
-          + ("The adapted columns fill in as the fine-tune and joint runs of each arm finish; no conclusion on DIP-IMU before then. " if not (sgot(SIMR[1][1], "jt_") and sgot(SIMR[2][1], "jt_")) else "")
+        def sadapt(i):
+            b = SIMR[i][1]; f_, j_ = sgot(b, "ft_"), sgot(b, "jt_"); cf, cj = sgot(SIMR[0][1], "ft_"), sgot(SIMR[0][1], "jt_")
+            if not (f_ and j_ and cf and cj):
+                return ""
+            df, dj, dt = mval(f_) - mval(cf), mval(j_) - mval(cj), mval(j_, "tc") - mval(cj, "tc"); n = len(sgot(b, "s6_"))
+            word = lambda d: f"{f2(abs(d))}° {'worse' if d > 0 else 'better'}"
+            return (f"{SIMR[i][0]}, after adaptation: the standard fine-tune reads {f2(mval(f_))}° against {f2(mval(cf))}° for clean synthetic sensors ({word(df)}); joint training reads {f2(mval(j_))}° against {f2(mval(cj))}° ({word(dj)}), "
+                    f"with TotalCapture afterwards {f2(mval(j_, 'tc'))}° against {f2(mval(cj, 'tc'))}° ({word(dt)}). "
+                    + ("<b>The two adaptations point in opposite directions</b>" if df * dj < 0 else "<b>Both adaptations point the same way</b>")
+                    + (", each from one seed of the simulation arm: nothing is established until its second seed (queued) is in. " if n == 1 else f", from {n} seeds of the simulation arm. "))
+        A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The simulation is applied to AMASS and Nymeria windows alike, in pretraining only (the fine-tune and the joint run are the standard ones); "
+          "labels and clips are the same in all four rows. "
+          + sread(1) + sadapt(1) + sread(2) + sadapt(2)
+          + (f"Measured trackers: {f2(mval(ms_, 'tc'))}° on TotalCapture before adaptation. " if ms_ else "")
+          + ("The remaining adapted columns fill in as the fine-tune and joint runs finish. " if not (sgot(SIMR[1][1], "jt_") and sgot(SIMR[2][1], "jt_")) else "")
           + "</p>")
 
     pe = D.get("xsens_public_eval")
