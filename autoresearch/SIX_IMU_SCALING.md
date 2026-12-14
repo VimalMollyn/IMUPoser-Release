@@ -6922,3 +6922,56 @@ Strictly in order, smallest best, on both measures. The step from 4.8 M to 10.7 
 ones (0.34° / 0.26°, 0.33° / 0.48°), so the curve is flattening towards the small end: the turn, if there is one, is not far
 below 4.8 M. The 2.7 M and 1.2 M cells for this budget follow the ones now running for 3.5×10¹⁶.
 Next on card 2: 4.8 M at 400,000 steps (started 14:31 UTC; the 4×10¹⁷ budget's small end, about two days).
+
+### Update 11:40 ET, 14 Dec — sensor simulation on other laboratories' Xsens recordings: about half of the measured-sensor gain in SIP; quarter scale is the setting to carry forward
+
+**1. Quarter-scale arm, joint** (`jt_d256x6_noTC_AXdsyn_tok_sim025_90k`): DIP-IMU test 12.23 / 6.22 / 4.18 / 4.99, TotalCapture
+afterwards 11.73 / 11.13 / 5.04 / 5.65 (SIP ° / angular ° / positional cm / mesh cm). One seed. Both arms, all four protocols
+(difference to clean synthetic sensors in brackets, negative = better):
+
+| 4.8 M, 90,000 steps | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| Clean synthetic sensors (two seeds) | 11.95 | 12.39 | 12.25 | 11.98 |
+| Simulation, published values | 11.89 (−0.06) | 12.56 (+0.17) | 11.99 (−0.25) | 11.68 (−0.30) |
+| Simulation, quarter scale | 11.76 (−0.19) | 12.28 (−0.11) | 12.23 (−0.02) | 11.73 (−0.25) |
+| Measured Xsens trackers (two seeds) | 11.76 | 12.41 | 12.22 | 11.87 |
+
+The quarter-scale arm is level or better in every reading; TotalCapture after joint training is 0.25-0.30° better in both arms,
+below both clean seeds and below the measured rows.
+
+**2. Held-out public Xsens recordings** (`tools/xsens_heldout_eval.sh`, card 4, result `xsens_eval/heldout_eval_v4.json`, merged
+into `heldout_eval.json`, 174 keys; the previous file is kept as `heldout_eval.before_v4.json`). Not adapted, asked with Nymeria's
+vector; SIP ° / angular ° / position cm:
+
+| 4.8 M, AMASS + Nymeria | AnDy, 3 held-out participants | Virginia Tech, 4 workers | Emokine |
+|---|---|---|---|
+| Clean synthetic sensors, seed 1 | 11.34 / 5.75 / 4.67 | 17.95 / 7.78 / 7.40 | 12.48 / 5.25 / 4.10 |
+| Clean synthetic sensors, seed 2 (new) | 10.99 / 5.69 / 4.49 | 18.03 / 7.73 / 7.26 | 12.62 / 5.29 / 4.11 |
+| Simulation, published values (new) | 10.28 / 6.83 / 4.40 | 17.36 / 10.44 / 7.05 | 12.68 / 6.54 / 4.28 |
+| Simulation, quarter scale (new) | 10.54 / 5.60 / 4.39 | 17.41 / 7.79 / 7.07 | 12.71 / 5.29 / 4.14 |
+| Measured Xsens trackers, seed 1 | 9.81 / 5.00 / 3.84 | 17.11 / 7.26 / 6.08 | 11.76 / 5.03 / 3.82 |
+| Measured Xsens trackers, seed 2 | 9.71 / 4.91 / 3.59 | 17.14 / 7.27 / 6.03 | 11.86 / 4.97 / 3.74 |
+
+- **SIP:** the simulation covers 45-73 % of the way from clean synthetic to measured sensors on AnDy and Virginia Tech (quarter
+  scale 0.63° and 0.58° better than the clean mean; published values 0.89° and 0.63°), against 0.34° and 0.08° between the two
+  clean seeds. Nothing on Emokine (12.7 against 12.55).
+- **Angular error:** the published values cost 1.1-2.7° on all three sets (6.83 against 5.72 on AnDy, 10.44 against 7.76 on
+  Virginia Tech); the quarter scale costs nothing (5.60 / 7.79 / 5.29 against 5.72 / 7.76 / 5.27).
+- **Position:** little in either arm (AnDy 4.39 against 4.58 clean and 3.72 measured).
+- One seed per simulation arm. The direction is the same on every real-sensor reading of the quarter-scale arm (TotalCapture before
+  and after joint, AnDy, Virginia Tech, DIP-IMU after the fine-tune), so the working reading is: **the simulation at about the
+  noise level of real trackers gives a modest, consistent gain on real sensors; at the published level it trades hip / shoulder
+  accuracy against everything else.** This revises the earlier expectation of no gain; the user's recollection that the GlobalPose
+  synthesis helps holds for the six-sensor setting too, at the right scale.
+
+**3. Queue changes (16:10 UTC).**
+- Stopped the second published-scale seed 15 minutes after it started (that scale is not a setting to adopt, given its angular
+  cost); its folder is moved aside to `ckpt_six_scratch/…sim_90k_s2.stopped_20261214`, the log renamed likewise.
+- Card 1 now runs `…AXdirBE_tok_mounttw10_sim025_90k` with fine-tune and joint run: the best 4.8 M recipe (measured mix + twist,
+  950 h) with the AMASS, BONES-SEED and Embody windows simulated at quarter scale and measured Nymeria untouched (confirmed in
+  meta.json). Baseline: the same recipe without simulation, two seeds (TotalCapture 11.14, fine-tuned 12.36, joint 12.15).
+- After it in the same chain: `…AXdsyn_tok_sim025_90k_s2`, a second seed of the 312 h quarter-scale arm.
+
+**Page.** Sensor section: the simulation table / chart now shows TotalCapture after joint training too (hue = adaptation); new
+table and two charts (SIP, angular error) for the arms on the held-out recordings; the two arms are also rows of the main held-out
+table. 30 charts.

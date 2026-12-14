@@ -1074,14 +1074,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         def sdot(b, pre, sc, lab, what):
             rs = sgot(b, pre)
             return (mval(rs, sc), f"{lab}\n{what}: {quad(rs, sc)}" + ("\nmean of " + str(len(rs)) + " seeds" if len(rs) > 1 else "\none seed")) if rs else None
-        A("<h4>The whole simulation in training, six sensors</h4>")
-        A(table(["4.8 M, 90,000 steps, AMASS + Nymeria (312 h), suit-skeleton labels", "TotalCapture, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint"],
-                [[lab, scell(b, "s6_", "tc"), scell(b, "ft_", "dip"), scell(b, "jt_", "dip"), scell(b, "jt_", "tc")] for lab, b in SIMR]))
-        srows = [(lab, [[sdot(b, "s6_", "tc", lab, "TotalCapture, not adapted")], [sdot(b, "ft_", "dip", lab, "DIP-IMU test, fine-tuned"), sdot(b, "jt_", "dip", lab, "DIP-IMU test, joint training")]]) for lab, b in SIMR]
-        stv = [c[0] for r in srows for c in r[1][0] if c]; sdv = [c[0] for r in srows for c in r[1][1] if c]
-        A(chart_rows(srows, [{"title": "TotalCapture, not adapted", "xlabel": "SIP error, °", "series": [("TotalCapture, not adapted", 3)], "lo": math.floor((min(stv) - 0.15) * 5) / 5, "hi": math.ceil((max(stv) + 0.1) * 5) / 5},
-                             {"title": "DIP-IMU test after adaptation", "xlabel": "SIP error, °", "series": [("DIP-IMU test, standard fine-tune", 2), ("DIP-IMU test, joint training", 1)],
-                              "lo": math.floor((min(sdv) - 0.1) * 5) / 5, "hi": math.ceil((max(sdv) + 0.05) * 5) / 5}]))
+        def sim_block(title, head, rows):
+            A(f"<h4>{title}</h4>")
+            A(table([head, "TotalCapture, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint"],
+                    [[lab, scell(b, "s6_", "tc"), scell(b, "ft_", "dip"), scell(b, "jt_", "dip"), scell(b, "jt_", "tc")] for lab, b in rows]))
+            rr = [(lab, [[sdot(b, "s6_", "tc", lab, "TotalCapture, not adapted"), sdot(b, "jt_", "tc", lab, "TotalCapture after joint training")],
+                         [sdot(b, "ft_", "dip", lab, "DIP-IMU test, fine-tuned"), sdot(b, "jt_", "dip", lab, "DIP-IMU test, joint training")]]) for lab, b in rows]
+            tv_ = [c[0] for r in rr for c in r[1][0] if c]; dv_ = [c[0] for r in rr for c in r[1][1] if c]
+            A(chart_rows(rr, [{"title": "TotalCapture", "xlabel": "SIP error, °", "series": [("TotalCapture, not adapted", 3), ("TotalCapture after joint training", 1)],
+                               "lo": math.floor((min(tv_) - 0.15) * 5) / 5, "hi": math.ceil((max(tv_) + 0.1) * 5) / 5},
+                              {"title": "DIP-IMU test after adaptation", "xlabel": "SIP error, °", "series": [("DIP-IMU test, standard fine-tune", 2), ("DIP-IMU test, joint training", 1)],
+                               "lo": math.floor((min(dv_) - 0.1) * 5) / 5, "hi": math.ceil((max(dv_) + 0.05) * 5) / 5}]))
+        sim_block("The whole simulation in training, six sensors", "4.8 M, 90,000 steps, AMASS + Nymeria (312 h), suit-skeleton labels", SIMR)
         cs_, ms_ = sgot(SIMR[0][1], "s6_"), sgot(SIMR[3][1], "s6_")
         def sread(i):
             rs = sgot(SIMR[i][1], "s6_")
@@ -1100,13 +1104,57 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             return (f"{SIMR[i][0]}, after adaptation: the standard fine-tune reads {f2(mval(f_))}° against {f2(mval(cf))}° for clean synthetic sensors ({word(df)}); joint training reads {f2(mval(j_))}° against {f2(mval(cj))}° ({word(dj)}), "
                     f"with TotalCapture afterwards {f2(mval(j_, 'tc'))}° against {f2(mval(cj, 'tc'))}° ({word(dt)}). "
                     + ("<b>The two adaptations point in opposite directions</b>" if df * dj < 0 else "<b>Both adaptations point the same way</b>")
-                    + (", each from one seed of the simulation arm: nothing is established until its second seed (queued) is in. " if n == 1 else f", from {n} seeds of the simulation arm. "))
+                    + (", each from one seed of the simulation arm. " if n == 1 else f", from {n} seeds of the simulation arm. "))
         A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The simulation is applied to AMASS and Nymeria windows alike, in pretraining only (the fine-tune and the joint run are the standard ones); "
           "labels and clips are the same in all four rows. "
           + sread(1) + sadapt(1) + sread(2) + sadapt(2)
           + (f"Measured trackers: {f2(mval(ms_, 'tc'))}° on TotalCapture before adaptation. " if ms_ else "")
           + ("The remaining adapted columns fill in as the fine-tune and joint runs finish. " if not (sgot(SIMR[1][1], "jt_") and sgot(SIMR[2][1], "jt_")) else "")
-          + "</p>")
+          + "Hue is the adaptation: aqua not adapted, orange fine-tuned, blue joint training.</p>")
+        ph_ = D.get("xsens_heldout_eval") or {}
+        SH = [z for z in [("Clean synthetic sensors, seed 1", "A+Nym_syn_skel"), ("Clean synthetic sensors, seed 2", "A+Nym_syn_skel_s2"), ("Whole simulation, published values", "A+Nym_sim_skel"),
+                          ("Whole simulation, quarter scale", "A+Nym_sim025_skel"), ("Measured Xsens trackers, seed 1", "A+Nym_meas_skel"), ("Measured Xsens trackers, seed 2", "A+Nym_meas_skel_s2")]
+              if f"{z[1]}|nymeria|xsens_andy" in ph_]
+        if any(n in ("A+Nym_sim_skel", "A+Nym_sim025_skel") for _, n in SH):
+            hs_ = [("xsens_andy", "AnDy, 3 held-out participants"), ("xsens_virginia", "Virginia Tech, 4 held-out workers"), ("xsens_emokine", "Emokine, all clips")]
+            pv = lambda n, g, k="sip": ph_[f"{n}|nymeria|{g}"][k]
+            cm = lambda g, k="sip": mean([pv(n, g, k) for _, n in SH if n.startswith("A+Nym_syn_skel")]); mm = lambda g, k="sip": mean([pv(n, g, k) for _, n in SH if n.startswith("A+Nym_meas_skel")])
+            A("<h4>The same arms on other people's Xsens recordings, not adapted</h4>")
+            A(table(["4.8 M, 90,000 steps, AMASS + Nymeria"] + [lab for _, lab in hs_], [[lab] + [" / ".join(f2(pv(n, g, k)) for k in ("sip", "ang", "pos_cm")) for g, _ in hs_] for lab, n in SH]))
+            def sh_chart(k, unit):
+                def rng(vals):                                    # a span of 1, 2, 4 or 8 degrees around the data: four or five ticks in a narrow panel
+                    a_, b_ = min(vals), max(vals)
+                    for S_ in (1, 2, 4, 8, 16):
+                        lo_ = math.floor(((a_ + b_) / 2 - S_ / 2) * 2) / 2
+                        if lo_ <= a_ - 0.1 and lo_ + S_ >= b_ + 0.1:
+                            return {"lo": lo_, "hi": lo_ + S_}
+                    return {"lo": a_ - 1, "hi": b_ + 1}
+                return chart_rows([(lab, [[(pv(n, g, k), f"{lab}\n{glab}\nSIP {f2(pv(n, g))}°, angular {f2(pv(n, g, 'ang'))}°, position {f2(pv(n, g, 'pos_cm'))} cm")] for g, glab in hs_]) for lab, n in SH],
+                                  [dict({"title": glab.split(",")[0], "xlabel": unit, "series": [(glab.split(",")[0], i_ + 1)]}, **rng([pv(n, g, k) for _, n in SH])) for i_, (g, glab) in enumerate(hs_)])
+            A("<h4>SIP error on the three sets</h4>"); A(sh_chart("sip", "SIP error, °"))
+            A("<h4>Angular error over all joints on the three sets</h4>"); A(sh_chart("ang", "angular error, °"))
+            def sh_read(n, lab):
+                if f"{n}|nymeria|xsens_andy" not in ph_:
+                    return ""
+                part = lambda g: (cm(g) - pv(n, g)) / (cm(g) - mm(g)) * 100
+                return (f"{lab}: SIP {f2(pv(n, 'xsens_andy'))}° on AnDy and {f2(pv(n, 'xsens_virginia'))}° on the Virginia Tech workers, {part('xsens_andy'):.0f} % and {part('xsens_virginia'):.0f} % of the way from clean synthetic to measured sensors; "
+                        f"Emokine {f2(pv(n, 'xsens_emokine'))}° against {f2(cm('xsens_emokine'))}° clean; angular error {f2(pv(n, 'xsens_andy', 'ang'))}° and {f2(pv(n, 'xsens_virginia', 'ang'))}° against {f2(cm('xsens_andy', 'ang'))}° and {f2(cm('xsens_virginia', 'ang'))}° clean. ")
+            syn_ = [n for _, n in SH if n.startswith("A+Nym_syn_skel")]
+            A("<p class='muted'>SIP ° / angular ° / position cm; recordings from other laboratories with measured Xsens sensors, held out by subject, asked with Nymeria's vector. "
+              f"Clean synthetic sensors read {f2(cm('xsens_andy'))}° on AnDy and {f2(cm('xsens_virginia'))}° on the Virginia Tech workers, measured ones {f2(mm('xsens_andy'))}° and {f2(mm('xsens_virginia'))}°. "
+              + sh_read("A+Nym_sim025_skel", "Quarter scale") + sh_read("A+Nym_sim_skel", "Published values")
+              + (lambda parts, angs: f"<b>On real sensors the model has never seen, the simulation recovers {min(parts):.0f}–{max(parts):.0f} % of what measured sensors give in SIP on the two larger sets, and nothing on Emokine. "
+                                     + (f"At the published values it pays for that with {f2(min(angs), 1)}–{f2(max(angs), 1)}° of angular error; at a quarter of them it does not.</b> " if angs else "</b> "))(
+                  [(cm(g) - pv(n, g)) / (cm(g) - mm(g)) * 100 for n in ("A+Nym_sim025_skel", "A+Nym_sim_skel") if f"{n}|nymeria|xsens_andy" in ph_ for g in ("xsens_andy", "xsens_virginia")],
+                  [pv("A+Nym_sim_skel", g, "ang") - cm(g, "ang") for g, _ in hs_] if "A+Nym_sim_skel|nymeria|xsens_andy" in ph_ else [])
+              + "Position error moves little in either arm. "
+              + (f"One seed per simulation arm; the two clean-synthetic seeds differ by {f2(abs(pv(syn_[0], 'xsens_andy') - pv(syn_[1], 'xsens_andy')))}° on AnDy and {f2(abs(pv(syn_[0], 'xsens_virginia') - pv(syn_[1], 'xsens_virginia')))}° on Virginia Tech. " if len(syn_) > 1 else "")
+              + "A second quarter-scale seed and the quarter-scale simulation on the synthetic sets of the four-set recipe (measured Nymeria untouched) are training since 14 December.</p>")
+        MS = "s6_d256x6_noTC_AXdirBE_tok_mounttw10_sim025_90k"
+        if sgot(MS, "s6_"):
+            sim_block("Quarter-scale simulation on the best 4.8 M recipe", "4.8 M, 90,000 steps, measured mix + 10° twist (950 h)",
+                      [("Synthetic sets as they are", "s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k"), ("AMASS, BONES-SEED and Embody windows simulated at quarter scale", MS)])
+            A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The measured Nymeria windows are not simulated.</p>")
 
     pe = D.get("xsens_public_eval")
     if pe:
@@ -1132,6 +1180,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         hs = [("xsens_andy", "AnDy, 3 held-out participants"), ("xsens_virginia", "Virginia Tech, 4 held-out workers"), ("xsens_emokine", "Emokine, all clips")]
         hc = lambda n, t, g: " / ".join(f2(ph[f"{n}|{t}|{g}"][k]) for k in ("sip", "ang", "pos_cm")); hv = lambda n, t, g, k="sip": ph[f"{n}|{t}|{g}"][k]
         hrow = [("AMASS alone", "AMASS", "-"), ("AMASS + Nymeria, synthetic sensors, suit-skeleton labels", "A+Nym_syn_skel", "nymeria"), ("AMASS + Nymeria, measured sensors, suit-skeleton labels", "A+Nym_meas_skel", "nymeria"),
+                ("AMASS + Nymeria, synthetic sensors with the whole GlobalPose simulation, published values", "A+Nym_sim_skel", "nymeria"), ("the same at a quarter of the published values", "A+Nym_sim025_skel", "nymeria"),
                 ("+ the other subjects of the public sets, asked with Nymeria's vector", "A+Nym+public_train", "nymeria"), ("the same model asked with the public sets' own vector", "A+Nym+public_train", "spare1"),
                 ("Four-set mix, Nymeria measured", "mix_meas_skel", "nymeria"), ("the same with twist-only mounting rotations", "mix_meas_skel_twist", "nymeria"),
                 ("the twist model, seed 2", "tw4_s2", "nymeria"), ("the twist model trained for 180,000 steps", "tw4_180k", "nymeria"),
