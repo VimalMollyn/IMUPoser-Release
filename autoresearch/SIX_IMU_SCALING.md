@@ -6680,3 +6680,12 @@ Cells finished so far (validation angular ° / TotalCapture SIP °; 950 h recipe
 - At equal steps (8,000) the larger model is ahead (57 M 6.01 / 11.99 against 25 M 6.18 / 12.21): size helps per step, and loses per
   unit of compute at these budgets.
 - Next on card 5: 25 M at 17,000 steps (started 21:01 UTC), then 57 M at 17,000, 25 M at 38,000, 57 M at 40,000.
+
+### Update 20:02 ET, 13 Dec — fixed-compute grid: 10.7 M at 18,000 steps
+
+`s6_d384x6_noTC_AXdirBE_tok_mounttw10_18k` (10.7 M, 950 h, 18,000 steps, 3.55×10¹⁶ FLOPs): validation 9.45 / 5.83 / 3.62 / 4.17,
+TotalCapture 11.73 / 10.53 / 5.18 / 5.82 (SIP ° / angular ° / positional cm / mesh cm). Pretraining only, one seed.
+
+At 3.5×10¹⁶ FLOPs (validation angular ° / TotalCapture SIP °): 10.7 M for 18,000 steps 5.83 / 11.73; 25 M for 8,000 steps
+6.18 / 12.21. The smaller model is ahead by 0.35° of validation error and 0.48° on TotalCapture. The third size for this budget,
+4.8 M for 40,000 steps, started on card 2 at 00:36 UTC (about five hours); with it the budget gets its fitted optimum.
