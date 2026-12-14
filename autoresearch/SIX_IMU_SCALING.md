@@ -6827,3 +6827,19 @@ are the standard ones.
 
 **3. Queue.** The second seed of the 10.7 M + RoMo long run started on card 3 at 06:33 UTC by itself (confirmed: 10.7 M, 1,908 h,
 180,000 steps, seed 2).
+
+### Update 02:32 ET, 14 Dec — fixed-compute grid: 25 M at 17,000 steps; second complete budget, again smallest best
+
+`s6_d512x8_noTC_AXdirBE_tok_mounttw10_17k` (25 M, 950 h, 17,000 steps, 7.9×10¹⁶ FLOPs): validation 9.18 / 5.68 / 3.54 / 4.07,
+TotalCapture 11.51 / 10.45 / 5.10 / 5.72 (SIP ° / angular ° / positional cm / mesh cm). Pretraining only, one seed.
+
+| 7.9×10¹⁶ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 4.8 M (two seeds) | 90,000 | 5.21 | 11.14 |
+| 10.7 M | 40,000 | running (step 5,000) | |
+| 25 M | 17,000 | 5.68 | 11.51 |
+| 57 M | 8,000 | 6.01 | 11.99 |
+
+Second budget with three sizes, and the same shape as the first: in order, smallest best on both measures, so the best size at
+this compute is again at or below 4.8 M. The 2.7 M and 1.2 M cells queued for these two budgets are what can show a turn.
+Next on card 5: 57 M at 17,000 steps (started 07:23 UTC; about 21 h on that card).
