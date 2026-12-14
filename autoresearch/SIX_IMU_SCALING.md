@@ -6975,3 +6975,26 @@ vector; SIP ° / angular ° / position cm:
 **Page.** Sensor section: the simulation table / chart now shows TotalCapture after joint training too (hue = adaptation); new
 table and two charts (SIP, angular error) for the arms on the held-out recordings; the two arms are also rows of the main held-out
 table. 30 charts.
+
+### Update 12:02 ET, 14 Dec — fixed-compute grid: 1.2 M at 158,000 steps; the lowest budget flattens but has not turned
+
+`s6_d128x6_noTC_AXdirBE_tok_mounttw10_158k` (1,211,866 parameters, 950 h, 158,000 steps, 3.5×10¹⁶ FLOPs): validation
+8.83 / 5.45 / 3.32 / 3.77, TotalCapture 11.48 / 10.53 / 5.04 / 5.71 (SIP ° / angular ° / positional cm / mesh cm). Pretraining only,
+one seed.
+
+| 3.5×10¹⁶ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 1.2 M | 158,000 | 5.45 | 11.48 |
+| 2.7 M | 71,000 | running (step 60,000) | |
+| 4.8 M | 40,000 | 5.61 | 11.48 |
+| 10.7 M | 18,000 | 5.83 | 11.73 |
+| 25 M | 8,000 | 6.18 | 12.21 |
+
+- **Validation:** still in order, smallest best, down to 1.2 M; the steps shrink (0.35°, 0.22°, 0.15° per size step, the last one
+  covering a factor 4 in size), so the curve is flattening but has not turned inside 1.2-25 M.
+- **TotalCapture:** 1.2 M and 4.8 M are level (11.48 each); a parabola through the four points has its lowest point at 2.4 M, inside
+  the measured sizes. The 2.7 M cell, due within the hour, says whether that is a minimum.
+- So at this compute a 1.2 M model trained four times longer matches or beats a 4.8 M one. For the scaling-law figure this means the
+  compute-optimal size at the low budgets is around 1-3 M parameters, an order of magnitude below the sizes the study has
+  concentrated on; the larger budgets are where 4.8 M and 10.7 M become the right size.
+- Next on card 4: 1.2 M at 355,000 steps for the 7.9×10¹⁶ budget (started 16:35 UTC; about 20 h).

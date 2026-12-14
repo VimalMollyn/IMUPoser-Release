@@ -1306,6 +1306,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             pos = lambda b, z: "smallest" if b[0] == z[0][0] else "largest" if b[0] == z[-1][0] else None
             pv, pt = pos(bv, v), pos(bt, t)
             if pv and pv == pt:
+                sv, stc = sorted(v, key=lambda z: z[1]), sorted(t, key=lambda z: z[1])
+                if stc[1][1] - stc[0][1] < 0.03:                  # a tie on TotalCapture is not "best on both"
+                    return (f"<b>At {blab(C0 * RB ** k)} FLOPs the {pv} of the {len(v)} sizes is still the best on validation</b> ({f2(sv[0][1])}° against {f2(sv[1][1])}° for {sv[1][0] / 1e6:.1f} M), "
+                            f"and TotalCapture is level between {min(stc[0][0], stc[1][0]) / 1e6:.1f} M and {max(stc[0][0], stc[1][0]) / 1e6:.1f} M ({f2(stc[0][1])}° and {f2(stc[1][1])}°): the curve flattens towards that end and has not turned. ")
                 return (f"<b>At {blab(C0 * RB ** k)} FLOPs the {pv} of the {len(v)} sizes is the best on both measures</b>, so the best size at this compute is at or {'below' if pv == 'smallest' else 'above'} {bv[0] / 1e6:.1f} M "
                         "and the curve has not turned. ")
             if not pv and not pt:
