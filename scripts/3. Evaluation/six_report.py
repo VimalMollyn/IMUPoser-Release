@@ -401,6 +401,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                                                                     f"after the standard fine-tune {f2(mval(lf))}° against {f2(mval(sf))}°. ")(
                                                  seeds("jt_d384x6_noTC_AXdirBE_tok_mounttw10_180k"), seeds("jt_d384x6_noTC_AXdirBE_tok_mounttw10_90k"), seeds("ft_d384x6_noTC_AXdirBE_tok_mounttw10_180k"), seeds("ft_d384x6_noTC_AXdirBE_tok_mounttw10_90k"))))(
                               seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k"), ("one seed", "two seeds", "three seeds")))
+                       + ("" if not (done("jt_d384x6_noTC_AXdirBE_tok_mounttw10_360k") and done("ft_d384x6_noTC_AXdirBE_tok_mounttw10_360k")) else
+                          (lambda r3, big_: f"<b>At 360,000 steps it reaches {f2(val('jt_' + r3))}° under joint training and {f2(val('ft_' + r3))}° after the fine-tune on DIP-IMU test</b> (one seed), the lowest at this size, "
+                                            f"with TotalCapture at {f2(val('s6_' + r3, 'tc'))}° before and {f2(val('jt_' + r3, 'tc'))}° after joint training"
+                                            + (f"; the 25 M and 57 M models with RoMo at 90,000 steps read {' and '.join(f2(mval(seeds('jt_' + b_))) for b_ in big_ if done('jt_' + b_))}° under joint training. " if any(done('jt_' + b_) for b_ in big_) else ". "))(
+                              "d384x6_noTC_AXdirBE_tok_mounttw10_360k", ("d512x8_noTC_AXdirBER_tok_mounttw10_90k", "d768x8_noTC_AXdirBER_tok_mounttw10_90k")))
                        + ("" if len(seeds("jt_d384x6_noTC_AXdirBE_tok_90k")) < 2 else
                           f"On DIP-IMU test under joint training the measured mix shows no established gain at 10.7 M: two seeds read {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_AXdirBE_tok_90k'))}°, against {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_ANBE_tok_90k'))}° for the mix before."))
                     + "</li>"))
@@ -971,7 +976,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                       [mval(hl_runs(b, 180, "jt_")) for n, h, b in HL[1:]], [mval(hl_runs(b, 180, "jt_"), "tc") for n, h, b in HL[1:]]) if all(hl_runs(b, 180, "jt_") for n, h, b in HL[1:]) else "")
                   + ("" if hl_runs(HL[1][2], 180, "jt_") else "The joint-training numbers for 312 h follow when that chain's joint run finishes. " if hl_runs(HL[1][2], 180, "ft_")
                      else "The adapted numbers for 312 h follow when that chain's fine-tune and joint run finish. ")
-                  + "The largest rung is one long seed, and one-seed adapted differences under about 0.4° are not established.</p>")
+                  + ((lambda j0, j1, f0, f1: f"The first step, from AMASS alone to AMASS with the measured Nymeria set, is worth {f2(mval(j0) - mval(j1))}° under joint training and {f2(mval(f0) - mval(f1))}° after the fine-tune. ")(
+                      hl_runs(HL[0][2], 180, "jt_"), hl_runs(HL[1][2], 180, "jt_"), hl_runs(HL[0][2], 180, "ft_"), hl_runs(HL[1][2], 180, "ft_")) if all(hl_runs(HL[i_][2], 180, p_) for i_ in (0, 1) for p_ in ("jt_", "ft_")) else "")
+                  + (lambda one: "" if not one else f"The {jn(one)} rung{'s are one seed each' if len(one) > 1 else ' is one seed'}, and one-seed adapted differences under about 0.4° are not established.")(
+                      [f"{h:,} h" for n, h, b in HL if len(hl_runs(b, 180, "s6_")) == 1])
+                  + "</p>")
                 hlx = [(50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1,000"), (2000, "2,000")]
                 def hl_chart(pre, sc, ylabel):                    # at least 0.8° of vertical span, so that seed-level differences are not magnified
                     ser = hl_mk(pre, sc); ys = [q[1] for z in ser for q in z["pts"]]

@@ -6843,3 +6843,46 @@ TotalCapture 11.51 / 10.45 / 5.10 / 5.72 (SIP ° / angular ° / positional cm / 
 Second budget with three sizes, and the same shape as the first: in order, smallest best on both measures, so the best size at
 this compute is again at or below 4.8 M. The 2.7 M and 1.2 M cells queued for these two budgets are what can show a turn.
 Next on card 5: 57 M at 17,000 steps (started 07:23 UTC; about 21 h on that card).
+
+### Update 03:02 ET, 14 Dec — joint results: 10.7 M at 360,000 steps 11.56 (level with 25 M / 57 M + RoMo at 90,000); AMASS alone long 12.35; small-model grid cells started
+
+**1. 10.7 M at 360,000 steps, joint** (`jt_d384x6_noTC_AXdirBE_tok_mounttw10_360k`): DIP-IMU test 11.56 / 5.95 / 3.89 / 4.70,
+TotalCapture afterwards 10.88 / 10.80 / 4.69 / 5.30 (SIP ° / angular ° / positional cm / mesh cm). One seed. The schedule ladder at
+10.7 M on 950 h is complete:
+
+| SIP ° | 90,000 (three seeds) | 180,000 (two seeds) | 360,000 (one seed) |
+|---|---|---|---|
+| Validation angular ° | 4.94 | 4.68 | 4.49 |
+| TotalCapture, not adapted | 10.90 | 10.68 (10.66, 10.71) | 10.81 |
+| DIP-IMU test, fine-tuned | 12.16 (12.20, 12.23, 12.07) | 12.03 (12.15, 11.92) | 11.71 |
+| DIP-IMU test, joint | 11.92 (11.77, 11.89, 12.11) | 11.74 (11.74, 11.73) | 11.56 |
+| TotalCapture after joint | 11.22 | 10.88 (10.92, 10.85) | 10.88 |
+
+- **On DIP-IMU test each doubling of the schedule gives about 0.18° under joint training** (11.92 → 11.74 → 11.56), with the
+  360,000-step run 0.17° under both 180,000-step seeds, which are 0.01° apart. After the fine-tune 0.13° then 0.32°.
+- **TotalCapture stops at 180,000 steps**, before and after joint training (10.68 → 10.81; 10.88 → 10.88).
+- 11.56 joint is the lowest at 10.7 M and level with the 25 M (11.58, two seeds) and 57 M (11.57) models trained on 1,908 h for
+  90,000 steps. Compute: 7.1×10¹⁷ FLOPs here, 4.2×10¹⁷ and 9.4×10¹⁷ there. On DIP-IMU test a smaller model trained longer on less
+  data reaches what size and RoMo reached; whether the long 25 M runs go below it is what the two running 180,000-step 25 M runs show.
+
+**2. AMASS alone at 10.7 M, 180,000 steps, joint** (`jt_d384x6_noTC_tok_mounttw10_180k`): DIP-IMU test 12.35 / 6.14 / 4.21 / 5.05,
+TotalCapture afterwards 12.01 / 11.13 / 5.19 / 5.89. One seed. Hours ladder at 10.7 M on the long schedule, all four protocols:
+
+| SIP ° | 48 h | 312 h | 950 h (two seeds) | 1,908 h |
+|---|---|---|---|---|
+| TotalCapture, not adapted | 12.22 | 11.23 | 10.68 | 10.81 |
+| DIP-IMU test, fine-tuned | 12.18 | 12.16 | 12.03 | 11.89 |
+| DIP-IMU test, joint | 12.35 | 11.68 | 11.74 | 11.73 |
+| TotalCapture after joint | 12.01 | 11.25 | 10.88 | 11.06 |
+
+- Under joint training the whole data effect on DIP-IMU test is the first step: AMASS alone → + measured Nymeria is worth 0.67°,
+  and the next 1,600 h nothing (11.68 / 11.74 / 11.73). The fine-tune hides even that step (0.02°) and shows a slow drift instead.
+- AMASS alone is worse under joint training than after the fine-tune (12.35 against 12.18): with nothing but AMASS and 1.1 h of
+  DIP-IMU in the mix, joint training has no advantage; it needs a second source of real motion to pay.
+- On TotalCapture the ladder keeps paying to 950 h in every reading.
+
+**3. Small-model cells of the fixed-compute grid started by themselves** (07:51-07:53 UTC): `s6_d192x6_…_71k` on card 5
+(2,702,490 parameters, 3.54×10¹⁶ FLOPs) and `s6_d128x6_…_158k` on card 4 (1,211,866 parameters, 3.53×10¹⁶ FLOPs), both on 950 h.
+
+**Page.** The opening summary has the 360,000-step result; the hours paragraph states the first step under each adaptation and
+which rungs are one seed.
