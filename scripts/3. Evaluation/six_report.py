@@ -1042,7 +1042,44 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
       "<b>Acceleration is:</b> measured and synthetic are correlated at 0.80 and differ by 1.9 m/s² RMS over all sensors, most at the lower legs, where the measured signal carries half as much energy again (3.7 against 2.4 m/s²). "
       "The measured acceleration has 1.10 m/s² above the ±3-frame smoothing, the synthetic 0.40: fast content such as foot impacts, which motion reconstructed from the suit's kinematics does not contain and which the simulation does not add either "
       "(its acceleration error is orientation noise leaking gravity). This agrees with the earlier result that the dynamic parts of the simulation do not help: the orientation gap is a constant mounting offset, which the mounting rotation already covers, and the acceleration gap is content the simulation does not model. "
-      "For completeness with six sensors, two runs are queued on AMASS + Nymeria with synthetic sensors, the whole simulation applied to every training window: the published values, and a quarter of them. They are compared with the rows “synthetic sensors, suit-skeleton labels” and “measured sensors, suit-skeleton labels” above.</p>")
+      "For completeness with six sensors, the whole simulation was applied to every training window of AMASS + Nymeria with synthetic sensors, at the published values and at a quarter of them; the result is below.</p>")
+    # the simulation as a training option: two arms against the clean-synthetic and the measured rows of the four-way comparison
+    SIMR = [("Clean synthetic sensors, no simulation", "s6_d256x6_noTC_AXdsyn_tok_90k"), ("Whole simulation, published values", "s6_d256x6_noTC_AXdsyn_tok_sim_90k"),
+            ("Whole simulation, quarter scale", "s6_d256x6_noTC_AXdsyn_tok_sim025_90k"), ("Measured Xsens trackers", "s6_d256x6_noTC_AXdir_tok_90k")]
+    sgot = lambda b, pre: [r for r in [q if pre == "s6_" else q.replace("s6_", pre, 1) for q in seeds(b) if done(q)] if done(r)]
+    if sgot(SIMR[1][1], "s6_") or sgot(SIMR[2][1], "s6_"):
+        bys_ = lambda rs, sc: f" ({', '.join(f2(val(r, sc)) for r in rs)})" if len(rs) > 1 else ""
+        def scell(b, pre, sc):
+            rs = sgot(b, pre)
+            if rs:
+                return quad(rs, sc) + bys_(rs, sc)
+            l = last(b.replace("s6_", pre, 1))
+            return f"step {l[0]:,} of {l[1]:,}" if l else "–"
+        def sdot(b, pre, sc, lab, what):
+            rs = sgot(b, pre)
+            return (mval(rs, sc), f"{lab}\n{what}: {quad(rs, sc)}" + ("\nmean of " + str(len(rs)) + " seeds" if len(rs) > 1 else "\none seed")) if rs else None
+        A("<h4>The whole simulation in training, six sensors</h4>")
+        A(table(["4.8 M, 90,000 steps, AMASS + Nymeria (312 h), suit-skeleton labels", "TotalCapture, not adapted", "DIP-IMU test, fine-tuned", "DIP-IMU test, joint", "TotalCapture after joint"],
+                [[lab, scell(b, "s6_", "tc"), scell(b, "ft_", "dip"), scell(b, "jt_", "dip"), scell(b, "jt_", "tc")] for lab, b in SIMR]))
+        srows = [(lab, [[sdot(b, "s6_", "tc", lab, "TotalCapture, not adapted")], [sdot(b, "ft_", "dip", lab, "DIP-IMU test, fine-tuned"), sdot(b, "jt_", "dip", lab, "DIP-IMU test, joint training")]]) for lab, b in SIMR]
+        stv = [c[0] for r in srows for c in r[1][0] if c]; sdv = [c[0] for r in srows for c in r[1][1] if c]
+        A(chart_rows(srows, [{"title": "TotalCapture, not adapted", "xlabel": "SIP error, °", "series": [("TotalCapture, not adapted", 3)], "lo": math.floor((min(stv) - 0.15) * 5) / 5, "hi": math.ceil((max(stv) + 0.1) * 5) / 5},
+                             {"title": "DIP-IMU test after adaptation", "xlabel": "SIP error, °", "series": [("DIP-IMU test, standard fine-tune", 2), ("DIP-IMU test, joint training", 1)],
+                              "lo": math.floor((min(sdv) - 0.1) * 5) / 5, "hi": math.ceil((max(sdv) + 0.05) * 5) / 5}]))
+        cs_, ms_ = sgot(SIMR[0][1], "s6_"), sgot(SIMR[3][1], "s6_")
+        def sread(i):
+            rs = sgot(SIMR[i][1], "s6_")
+            if not rs or not cs_:
+                return ""
+            v = mval(rs, "tc"); lo_, hi_ = min(val(r, "tc") for r in cs_), max(val(r, "tc") for r in cs_)
+            return (f"{SIMR[i][0]}: {f2(v)}° on TotalCapture before adaptation, " + (f"inside the range of the two clean-synthetic seeds ({f2(lo_)}–{f2(hi_)}°)" if lo_ <= v <= hi_ else
+                    f"{f2(lo_ - v)}° below the better clean-synthetic seed" if v < lo_ else f"{f2(v - hi_)}° above the worse clean-synthetic seed")
+                    + f", with position error {f2(mval(rs, 'tc', 'pos_cm'))} cm against {f2(mval(cs_, 'tc', 'pos_cm'))} cm. ")
+        A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The simulation is applied to AMASS and Nymeria windows alike; labels and clips are the same in all four rows. "
+          + sread(1) + sread(2)
+          + (f"Measured trackers: {f2(mval(ms_, 'tc'))}°. " if ms_ else "")
+          + ("The adapted columns fill in as the fine-tune and joint runs of each arm finish; no conclusion on DIP-IMU before then. " if not (sgot(SIMR[1][1], "jt_") and sgot(SIMR[2][1], "jt_")) else "")
+          + "</p>")
 
     pe = D.get("xsens_public_eval")
     if pe:

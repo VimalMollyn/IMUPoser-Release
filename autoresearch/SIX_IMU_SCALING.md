@@ -6689,3 +6689,36 @@ TotalCapture 11.73 / 10.53 / 5.18 / 5.82 (SIP ° / angular ° / positional cm / 
 At 3.5×10¹⁶ FLOPs (validation angular ° / TotalCapture SIP °): 10.7 M for 18,000 steps 5.83 / 11.73; 25 M for 8,000 steps
 6.18 / 12.21. The smaller model is ahead by 0.35° of validation error and 0.48° on TotalCapture. The third size for this budget,
 4.8 M for 40,000 steps, started on card 2 at 00:36 UTC (about five hours); with it the budget gets its fitted optimum.
+
+### Update 00:02 ET, 14 Dec — whole GlobalPose simulation in training (published values): TotalCapture 11.89; AMASS alone at 10.7 M, 180,000 steps: 12.22
+
+**1. Simulation arm, published values** (`s6_d256x6_noTC_AXdsyn_tok_sim_90k`: 4.8 M, AMASS + Nymeria with synthetic sensors, 312 h,
+`--sim amass,nymeria --sim_k 1`): TotalCapture 11.89 / 11.08 / 5.22 / 5.83 (SIP ° / angular ° / positional cm / mesh cm); validation
+on clean synthetic AMASS 8.30 / 5.62 (it trains on simulated input, so this is not comparable with the other rows). Pretraining only,
+one seed; its fine-tune is running and the joint run follows.
+
+| 4.8 M, 90,000 steps, same clips and labels | TotalCapture, not adapted |
+|---|---|
+| Clean synthetic sensors, no simulation | 11.95 / 11.19 / 5.11 / 5.73 (11.84, 12.07) |
+| Whole simulation, published values | 11.89 / 11.08 / 5.22 / 5.83 |
+| Whole simulation, quarter scale | training (step 40,000) |
+| Measured Xsens trackers | 11.76 / 11.16 / 5.06 / 5.71 (11.72, 11.81) |
+
+- Before adaptation the published-scale simulation is inside the range of the two clean-synthetic seeds in SIP (0.06° under their
+  mean) and 0.11 cm worse in position. No gain on TotalCapture; it does not close the 0.19° to the measured trackers either.
+- No statement on DIP-IMU until its fine-tune and joint run are in. The held-out public Xsens recordings (where measured signals
+  mattered by 1.5-2°) are the test most likely to show an effect; that evaluation runs when both arms have finished.
+
+**2. AMASS alone at 10.7 M, 180,000 steps, 10° twist** (`s6_d384x6_noTC_tok_mounttw10_180k`): TotalCapture 12.22 / 11.48 / 5.26 /
+5.98, validation 6.90 / 5.16. One seed; fine-tune running. The hours ladder at 10.7 M on the long schedule now has all four rungs
+before adaptation:
+
+| Hours | 48 | 312 | 950 (two seeds) | 1,908 |
+|---|---|---|---|---|
+| TotalCapture SIP °, not adapted | 12.22 | 11.23 | 10.68 | 10.81 |
+
+48 h → 312 h is worth 0.99°, 312 h → 950 h 0.54°, 950 h → 1,908 h −0.13°: per doubling of the hours about 0.37°, 0.34° and then
+nothing. On TotalCapture the return per doubling holds up to 950 h and stops there at this size.
+
+**Page.** New table and chart "The whole simulation in training, six sensors" in the sensor section (fills in as the arms finish);
+the 48 h rung is now a finished point on the hours charts.
