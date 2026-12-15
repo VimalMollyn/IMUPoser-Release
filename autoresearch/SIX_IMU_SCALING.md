@@ -7160,3 +7160,45 @@ DIP-IMU test after the standard fine-tune, 90,000 steps, twist recipe (SIP °):
 - **RoMo shows after the fine-tune only at 57 M** (0.28°, one seed a side; the second 57 M + RoMo seed is at step 75,000 of
   90,000). Below that the gain is 0.06° or less. Same shape as under joint training, where it first showed at 25 M: the larger
   the model, the more of the added data survives adaptation.
+
+### Update 12:40 ET, 15 Dec — fixed-compute grid: 2.7 M at 159,000 steps; three budgets with a fitted best size on TotalCapture, and where the climb stops
+
+`s6_d192x6_noTC_AXdirBE_tok_mounttw10_159k` (2.7 M, 950 h, 159,000 steps, 7.9×10¹⁶ FLOPs): validation 7.94 / 5.16 / 2.96 (SIP ° /
+angular ° / positional cm), TotalCapture 11.06 / 10.30 / 4.81 / 5.43 (SIP ° / angular ° / positional cm / mesh cm). Pretraining
+only, one seed.
+
+| 7.9×10¹⁶ FLOPs | steps | validation angular ° | validation SIP ° | TotalCapture SIP ° |
+|---|---|---|---|---|
+| 1.2 M | 355,000 | 5.14 | 8.24 | 11.40 |
+| 2.7 M | 159,000 | 5.16 | 7.94 | 11.06 |
+| 4.8 M (two seeds) | 90,000 | 5.21 | 7.98 | 11.14 |
+| 10.7 M | 40,000 | 5.34 | 8.35 | 11.25 |
+| 25 M | 17,000 | 5.68 | 9.18 | 11.51 |
+| 57 M | 8,000 | 6.01 | 10.14 | 11.99 |
+
+**Fitted best size on TotalCapture** (parabola in log parameters through the finished sizes of a budget, seed means):
+
+| Compute, FLOPs | sizes | fitted best size | steps at that size | lowest measured cell |
+|---|---|---|---|---|
+| 3.5×10¹⁶ | 5 | 2.5 M | about 78,000 | 2.7 M (11.33) |
+| 7.9×10¹⁶ | 6 | 4.6 M | about 94,000 | 2.7 M (11.06), 4.8 M 11.14 |
+| 1.8×10¹⁷ | 3 | 11.6 M | about 83,000 | 10.7 M (10.90) |
+| 4.0×10¹⁷ | 2 | no fit yet | | 10.7 M at 180,000 steps (10.68), ahead of 25 M (11.02) |
+| 8.9×10¹⁷ | 2 | no fit yet | | 10.7 M at 360,000 steps (10.81), ahead of 57 M (11.12) |
+
+- Over the first three budgets the best size grows as compute to the power **0.96** (0.92 to 0.97 with any one cell left out):
+  the model grows about as fast as the budget and the schedule at the optimum stays near 80,000-95,000 steps (about a dozen
+  passes over the 950 h). Hoffmann et al. and the Cartwheel study report about 0.5.
+- **The climb stops:** at the two higher budgets the best finished size is still 10.7 M, ahead of 25 M and 57 M. On 950 h the
+  best size saturates near 10 M, so one exponent would misstate the curve; the honest summary is "proportional to compute up to
+  about 10 M, flat beyond on this much data". (On 1,908 h the best size at 90,000 steps was 25 M, so the plateau should sit higher
+  with more data; that grid has not been run.)
+- **Validation:** angular error is lowest at 1.2 M on the two low budgets by 0.07° and 0.02°; validation SIP and position are
+  lowest at 2.7 M, as on TotalCapture. Fitted best sizes on validation angular: edge, 1.8 M, 5.0 M.
+- Caveats: one seed at most cells (second seeds of the three small 3.5×10¹⁶ cells are running); the 1.8×10¹⁷ fit goes through
+  exactly three sizes (25 M at 38,000 steps is at step 20,000; 2.7 M at 357,000 is queued); the 4.0×10¹⁷ and 8.9×10¹⁷ budgets
+  still wait for 4.8 M at 400,000, 57 M at 40,000 and 25 M at 180,000 steps.
+
+**Card 5 slot refilled (17:35 UTC):** `…d256x6_noTC_AXdirBER_tok_mounttw10_180k_s2` (4.8 M + RoMo, 180,000 steps, seed 2, with
+fine-tune and joint run; confirmed in meta.json), then the same for the 950 h recipe. These are the second seeds for the 4.8 M
+long-schedule results (11.84 joint with RoMo, 12.06 without), each of which rests on one seed.

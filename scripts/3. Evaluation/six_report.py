@@ -1327,11 +1327,44 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             return (f"<b>At {blab(C0 * RB ** k)} FLOPs the two measures put the best size in different places:</b> validation is lowest at {bv[0] / 1e6:.1f} M ({f2(sv[0][1])}° against {f2(sv[1][1])}° for {sv[1][0] / 1e6:.1f} M), "
                     f"TotalCapture at {bt[0] / 1e6:.1f} M ({f2(stc[0][1])}° against {f2(stc[1][1])}° for the next best size)"
                     + ("; on TotalCapture the curve turns inside the measured sizes, with a smaller and a larger model both worse. " if not pt else ". "))
+        def ivert(k, sc, key, drop=None):                      # lowest point of the fitted parabola, in parameters, if it lies inside the measured sizes
+            pts = [z for z in g2c(k, sc, key) if z[0] != drop]
+            if len(pts) < 3:
+                return None
+            f_ = quadfit([math.log10(z[0] / 1e6) for z in pts], [z[1] for z in pts])
+            if not f_ or f_[0] <= 0:
+                return None
+            u = -f_[1] / (2 * f_[0])
+            return 10 ** u * 1e6 if math.log10(pts[0][0] / 1e6) < u < math.log10(pts[-1][0] / 1e6) else None
+        def islope(v):
+            xs = [math.log10(C0 * RB ** k) for k, _ in v]; ys = [math.log10(n) for _, n in v]; mx, my = mean(xs), mean(ys)
+            return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+        def iexp():
+            vt = [(k, n) for k, n in ((k, ivert(k, "tc", "sip")) for k in three) if n]
+            if len(vt) < 3:
+                return ""
+            jack = []                                               # the exponent with any one cell left out (budgets with four or more sizes)
+            for k, _ in vt:
+                for n_, _, _ in g2c(k, "tc", "sip"):
+                    alt = [(kk, ivert(kk, "tc", "sip", drop=n_ if kk == k else None)) for kk, _ in vt]
+                    if all(n for _, n in alt) and len(g2c(k, "tc", "sip")) > 3:
+                        jack.append(islope(alt))
+            later = [(k, min(g2c(k, "tc", "sip"), key=lambda z: z[1])) for k in kb if k > max(k_ for k_, _ in vt) and nfin(k) > 1]
+            stall = [z for z in later if z[1][0] <= 1.3 * vt[-1][1]]
+            vv = [(k, n) for k, n in ((k, ivert(k, "val", "ang")) for k in three) if n]
+            return ("<b>Fitted best size on TotalCapture:</b> " + "; ".join(f"{n / 1e6:.1f} M at {blab(C0 * RB ** k)} FLOPs (about {round(C0 * RB ** k / FLOPS(n, 1), -3):,.0f} steps)" for k, n in vt)
+                    + f". Over these {len(vt)} budgets the best size grows as compute to the power {islope(vt):.2f}"
+                    + (f" ({min(jack):.2f} to {max(jack):.2f} with any one cell left out)" if len(jack) > 1 else "")
+                    + (f"; the validation curves give {islope(vv):.2f} from their {len(vv)} fitted budgets" if len(vv) > 2 else "")
+                    + ". That is steeper than the 0.5 reported for language models and motion generation: here the best schedule stays near the same length while the model grows. "
+                    + (f"<b>The climb does not continue:</b> at {' and '.join(blab(C0 * RB ** k) for k, _ in stall)} FLOPs the best finished size is {(f'{stall[0][1][0] / 1e6:.1f} M at each' if len({z[0] for _, z in stall}) == 1 and len(stall) > 1 else ' and '.join(f'{z[0] / 1e6:.1f} M' for _, z in stall))}, ahead of the larger models trained there, "
+                       "so on 950 h the best size stops near 10 M and a single exponent would misstate the curve. " if stall and len(stall) == len(later) else "")
+                    + "Most cells are one seed, and a fit through exactly three sizes has no residual to judge it by. ")
         turned = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "val", "ang"))]
         turned_tc = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "tc", "sip"))]
         A("<p class='muted'>Seed means of finished runs; hover a point for its steps, exact compute and all four measures. Validation is 285 held-out AMASS sequences with synthetic sensors (a fixed 2 % of AMASS, the same for every run and never trained on), the closest thing here to a held-out loss; "
           "TotalCapture is real sensors on motions never trained on and is noisier (seeds differ by about 0.1°). " + "".join(iread(k) for k in two)
-          + "".join(iedge(k) for k in three)
+          + "".join(iedge(k) for k in three) + iexp()
           + ("<b>What this does not show yet:</b> a compute-optimal size needs a curve that turns, with a smaller and a larger model both worse than the best one, and an exponent (optimal size ∝ compute to some power) needs that at several budgets. "
              f"{len(three)} of the {len(kb)} budgets {'has' if len(three) == 1 else 'have'} three finished sizes; the best size lies inside the measured ones at {len(turned)} of them on validation and at {len(turned_tc)} on TotalCapture. " if len(turned) < 3 else "")
           + "The remaining cells of the grid are training or queued and join these curves as they finish; runs past two thirds of their schedule appear as open markers. "
