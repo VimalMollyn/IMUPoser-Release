@@ -7068,3 +7068,9 @@ positional cm / mesh cm). Pretraining only, one seed; fine-tune started 10:33 UT
   Nymeria) it recovers about half of what measured sensors give; with 264 h of measured Nymeria in the mix there is little left.
   It stays useful as the way to get part of that gain for a mix that has no measured set, and harmless otherwise.
 - Open: fine-tune and joint run of this model; the second quarter-scale seed of the 312 h arm (next in the chain on card 1).
+
+### Update 06:02 ET, 15 Dec — quarter-scale simulation on the best recipe, fine-tuned: 12.39 (recipe 12.36)
+
+`ft_d256x6_noTC_AXdirBE_tok_mounttw10_sim025_90k`: DIP-IMU test 12.39 / 6.57 / 4.26 / 5.07 (SIP ° / angular ° / positional cm / mesh
+cm), against 12.36 / 6.53 / 4.24 / 5.06 (12.36, 12.35) for the recipe without simulation. One seed. No difference after the
+fine-tune (0.03° and 0.02 cm behind), as before adaptation on TotalCapture (11.11 against 11.14). The joint run started at 10:52 UTC.
