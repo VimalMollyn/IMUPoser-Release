@@ -7213,3 +7213,28 @@ TotalCapture 11.33 / 10.38 / 4.96 / 5.59.
   now 11.35 on two seeds, still 0.13° under both one-seed neighbours (1.2 M and 4.8 M, 11.48 each); their second seeds follow in
   the same chain (4.8 M at 40,000 steps started 17:58 UTC).
 - The fitted best sizes and the exponent are unchanged (2.5 / 4.6 / 11.6 M; 0.96, now 0.93 to 0.97 with one cell left out).
+
+### Update 14:33 ET, 15 Dec — 57 M on 950 h, joint: 11.91; the size × data table at 90,000 steps is complete in every protocol
+
+`jt_d768x8_noTC_AXdirBE_tok_mounttw10_90k`: DIP-IMU test 11.91 / 6.24 / 3.96 / 4.72, TotalCapture afterwards
+11.10 / 11.05 / 4.76 / 5.37 (SIP ° / angular ° / positional cm / mesh cm). One seed.
+
+DIP-IMU test under joint training, 90,000 steps, twist recipe (SIP °):
+
+| | 4.8 M | 10.7 M | 25 M | 57 M |
+|---|---|---|---|---|
+| 950 h | 12.15 (12.13, 12.17) | 11.92 (11.77, 11.89, 12.11) | 11.83 (11.77, 11.89) | 11.91 |
+| 1,908 h (+ RoMo) | 12.10 (12.10, 12.11) | 12.00 (11.96, 12.03) | 11.58 (11.65, 11.51) | 11.57 |
+| gain from RoMo | 0.05 | −0.08 | 0.25 | 0.34 |
+
+- **On 950 h size stops paying at 25 M under joint training** (11.83; 57 M 11.91). **With RoMo it stops there too, but 0.25-0.34°
+  lower** (11.58 / 11.57). So under joint training the data sets the level and the model has to be at least 25 M to reach it:
+  the RoMo gain is nothing at 4.8 M and 10.7 M and a third of a degree at 25 M and 57 M (57 M cells one seed).
+- TotalCapture after joint training: 11.10 against 11.12 at 57 M, no data effect; all four large-model cells sit at 11.07-11.14.
+- The 57 M row in all four protocols, 950 h against 1,908 h: TotalCapture before adaptation 11.12 / 10.96, fine-tuned
+  11.89 / 11.61, joint 11.91 / 11.57, TotalCapture after joint 11.10 / 11.12.
+
+**Queue changes (19:35 UTC).** Card 4 freed a slot when the 57 M chain ended. The 57 M cell of the 4×10¹⁷ budget (40,000 steps)
+was last in the card 5 chain, where 57 M runs at 6 h 14 per 5,000 steps (about 50 h); it now runs on card 4 (about 28 h;
+confirmed 56.8 M, 950 h, 40,000 steps). To avoid a duplicate, the card 5 chain's shell was stopped (PID only); its running cell,
+25 M at 38,000 steps (step 25,000), continues untouched and nothing follows it there.
