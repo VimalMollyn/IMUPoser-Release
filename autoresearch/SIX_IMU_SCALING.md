@@ -7202,3 +7202,14 @@ only, one seed.
 **Card 5 slot refilled (17:35 UTC):** `…d256x6_noTC_AXdirBER_tok_mounttw10_180k_s2` (4.8 M + RoMo, 180,000 steps, seed 2, with
 fine-tune and joint run; confirmed in meta.json), then the same for the 950 h recipe. These are the second seeds for the 4.8 M
 long-schedule results (11.84 joint with RoMo, 12.06 without), each of which rests on one seed.
+
+### Update 13:02 ET, 15 Dec — fixed-compute grid: second seed of 2.7 M at 71,000 steps repeats the first
+
+`s6_d192x6_noTC_AXdirBE_tok_mounttw10_71k_s2` (2.7 M, 950 h, 71,000 steps, seed 2): validation 8.69 / 5.52 / 3.29 / 3.76,
+TotalCapture 11.37 / 10.39 / 5.03 / 5.66 (SIP ° / angular ° / positional cm / mesh cm). Seed 1: validation 8.65 / 5.52 / 3.29 / 3.77,
+TotalCapture 11.33 / 10.38 / 4.96 / 5.59.
+
+- The two seeds agree to 0.04° on TotalCapture and to 0.00° on validation angular error. The 2.7 M cell of the 3.5×10¹⁶ budget is
+  now 11.35 on two seeds, still 0.13° under both one-seed neighbours (1.2 M and 4.8 M, 11.48 each); their second seeds follow in
+  the same chain (4.8 M at 40,000 steps started 17:58 UTC).
+- The fitted best sizes and the exponent are unchanged (2.5 / 4.6 / 11.6 M; 0.96, now 0.93 to 0.97 with one cell left out).
