@@ -7102,3 +7102,21 @@ only, one seed.
 **Card 4 slot refilled (12:05 UTC):** second seeds of the three small cells of the 3.5×10¹⁶ budget (2.7 M at 71,000, 4.8 M at
 40,000, 1.2 M at 158,000 steps; about 21 h together), to put the first TotalCapture optimum on two seeds a cell, then 2.7 M at
 357,000 steps for the 1.8×10¹⁷ budget. First run confirmed (2,702,490 parameters, 950 h, seed 2).
+
+### Update 07:32 ET, 15 Dec — quarter-scale simulation on the best recipe, joint: 12.13 (recipe 12.15); the comparison is complete
+
+`jt_d256x6_noTC_AXdirBE_tok_mounttw10_sim025_90k`: DIP-IMU test 12.13 / 6.25 / 4.06 / 4.83, TotalCapture afterwards
+11.40 / 10.92 / 4.96 / 5.60 (SIP ° / angular ° / positional cm / mesh cm). One seed.
+
+| 4.8 M, measured mix + twist (950 h) | TotalCapture, not adapted | DIP-IMU, fine-tuned | DIP-IMU, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| Recipe (two seeds) | 11.14 (11.09, 11.18) | 12.36 (12.36, 12.35) | 12.15 (12.13, 12.17) | 11.46 (11.42, 11.51) |
+| + quarter-scale simulation of AMASS, BONES-SEED, Embody | 11.11 | 12.39 | 12.13 | 11.40 |
+
+Level in all four readings (differences 0.02-0.06°, every one inside or at the edge of the recipe's two seeds); on the held-out
+Xsens recordings 0.1-0.2° ahead (previous entry). **Verdict for the best recipe: the simulation neither helps nor hurts DIP-IMU or
+TotalCapture; it is worth keeping only for the small edge on other laboratories' Xsens data.** Its value is for mixes without a
+measured-sensor set, where it recovered about half of the measured-sensor gain.
+
+The second seed of the 312 h quarter-scale arm (`…AXdsyn_tok_sim025_90k_s2`) started on card 1 at 12:13 UTC (confirmed: 4.8 M,
+312 h, seed 2).
