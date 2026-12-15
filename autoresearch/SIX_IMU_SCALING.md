@@ -7074,3 +7074,31 @@ positional cm / mesh cm). Pretraining only, one seed; fine-tune started 10:33 UT
 `ft_d256x6_noTC_AXdirBE_tok_mounttw10_sim025_90k`: DIP-IMU test 12.39 / 6.57 / 4.26 / 5.07 (SIP ° / angular ° / positional cm / mesh
 cm), against 12.36 / 6.53 / 4.24 / 5.06 (12.36, 12.35) for the recipe without simulation. One seed. No difference after the
 fine-tune (0.03° and 0.02 cm behind), as before adaptation on TotalCapture (11.11 against 11.14). The joint run started at 10:52 UTC.
+
+### Update 07:02 ET, 15 Dec — fixed-compute grid: 1.2 M at 355,000 steps; on TotalCapture the best size steps up with compute at three budgets
+
+`s6_d128x6_noTC_AXdirBE_tok_mounttw10_355k` (1.2 M, 950 h, 355,000 steps, 7.9×10¹⁶ FLOPs): validation 8.24 / 5.14 / 3.03 (SIP ° /
+angular ° / positional cm), TotalCapture 11.40 / 10.41 / 4.96 / 5.61 (SIP ° / angular ° / positional cm / mesh cm). Pretraining
+only, one seed.
+
+| 7.9×10¹⁶ FLOPs | steps | validation angular ° | validation SIP ° | TotalCapture SIP ° |
+|---|---|---|---|---|
+| 1.2 M | 355,000 | 5.14 | 8.24 | 11.40 |
+| 2.7 M | 159,000 | running (step 120,000) | | |
+| 4.8 M (two seeds) | 90,000 | 5.21 | 7.98 | 11.14 |
+| 10.7 M | 40,000 | 5.34 | 8.35 | 11.25 |
+| 25 M | 17,000 | 5.68 | 9.18 | 11.51 |
+| 57 M | 8,000 | 6.01 | 10.14 | 11.99 |
+
+- **TotalCapture turns at this budget too:** 4.8 M is under both 1.2 M (by 0.26°) and 10.7 M (by 0.11°); the 2.7 M cell decides
+  whether the minimum sits at 4.8 M or between.
+- **Best size on TotalCapture by budget so far:** 3.5×10¹⁶: 2.7 M; 7.9×10¹⁶: 4.8 M (2.7 M pending); 1.8×10¹⁷: 10.7 M (25 M
+  pending); 4.0×10¹⁷: 10.7 M ahead of 25 M (4.8 M and 57 M pending). An orderly climb, roughly a factor two in size per factor 2.24
+  in compute over the first three; every cell but two is one seed, so this is a direction, not yet a fitted exponent.
+- **Validation depends on the measure:** angular error is lowest at the smallest model at both low budgets (5.45 and 5.14 at
+  1.2 M), while validation SIP and position prefer 2.7 M and 4.8 M (8.65 at 3.5×10¹⁶; 7.98 at 7.9×10¹⁶), as TotalCapture does.
+  The page charts the angular error; the text names the measure whenever it quotes a best size.
+
+**Card 4 slot refilled (12:05 UTC):** second seeds of the three small cells of the 3.5×10¹⁶ budget (2.7 M at 71,000, 4.8 M at
+40,000, 1.2 M at 158,000 steps; about 21 h together), to put the first TotalCapture optimum on two seeds a cell, then 2.7 M at
+357,000 steps for the 1.8×10¹⁷ budget. First run confirmed (2,702,490 parameters, 950 h, seed 2).
