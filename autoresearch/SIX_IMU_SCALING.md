@@ -7046,3 +7046,25 @@ TotalCapture 11.43 / 10.43 / 5.07 / 5.70 (SIP ° / angular ° / positional cm / 
   1.8×10¹⁷: 4.8 M 4.88 / 11.07, 10.7 M 4.94 / 10.90, 57 M 5.54 / 11.43;
   4.0×10¹⁷: 10.7 M 4.68 / 10.68, 25 M 4.86 / 11.02;
   8.9×10¹⁷: 10.7 M 4.49 / 10.81.
+
+### Update 05:36 ET, 15 Dec — quarter-scale simulation on the best 4.8 M recipe: no gain on TotalCapture, a small edge on held-out Xsens recordings
+
+`s6_d256x6_noTC_AXdirBE_tok_mounttw10_sim025_90k` (measured mix + 10° twist, 950 h; `--sim amass,bones,embody --sim_k 0.25`, measured
+Nymeria untouched): TotalCapture 11.11 / 10.36 / 4.91 / 5.54, validation on clean synthetic AMASS 8.07 / 5.32 (SIP ° / angular ° /
+positional cm / mesh cm). Pretraining only, one seed; fine-tune started 10:33 UTC, joint follows.
+
+| 4.8 M, measured mix + twist | TotalCapture, not adapted | AnDy, held out | Virginia Tech, held out | Emokine |
+|---|---|---|---|---|
+| Recipe, seed 1 | 11.09 | 9.16 / 6.20 / 3.58 | 17.24 / 9.61 / 6.04 | 11.35 / 6.02 / 3.45 |
+| Recipe, seed 2 | 11.18 | 9.27 / 6.25 / 3.48 | 17.38 / 9.64 / 6.11 | 11.63 / 6.12 / 3.51 |
+| + quarter-scale simulation of the synthetic sets | 11.11 | 8.99 / 6.16 / 3.46 | 17.17 / 9.60 / 6.03 | 11.37 / 5.93 / 3.43 |
+
+(Held-out columns: SIP ° / angular ° / position cm, `heldout_eval_v5.json`, merged; previous file kept as `heldout_eval.before_v5.json`.)
+
+- **TotalCapture before adaptation: nothing** (inside the recipe's two seeds; angular and position 0.04-0.06 behind their mean).
+- **Held-out Xsens recordings: level with or slightly ahead of both seeds on every set and measure**, by 0.17° under the better seed
+  on AnDy and 0.07° on Virginia Tech. In the arm without measured sensors the same simulation was worth about 0.6° there.
+- Reading: the simulation substitutes for measured sensor data rather than adding to it. Where the mix has none (AMASS + synthetic
+  Nymeria) it recovers about half of what measured sensors give; with 264 h of measured Nymeria in the mix there is little left.
+  It stays useful as the way to get part of that gain for a mix that has no measured set, and harmless otherwise.
+- Open: fine-tune and joint run of this model; the second quarter-scale seed of the 312 h arm (next in the chain on card 1).

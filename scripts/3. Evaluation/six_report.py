@@ -1154,7 +1154,16 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         if sgot(MS, "s6_"):
             sim_block("Quarter-scale simulation on the best 4.8 M recipe", "4.8 M, 90,000 steps, measured mix + 10° twist (950 h)",
                       [("Synthetic sets as they are", "s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k"), ("AMASS, BONES-SEED and Embody windows simulated at quarter scale", MS)])
-            A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The measured Nymeria windows are not simulated.</p>")
+            hq = lambda n, g, k="sip": ph_[f"{n}|nymeria|{g}"][k]
+            A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The measured Nymeria windows are not simulated. "
+              + (lambda c_, m_: f"TotalCapture before adaptation: {f2(mval(m_, 'tc'))}° against {f2(mval(c_, 'tc'))}° ({', '.join(f2(val(r, 'tc')) for r in c_)}° by seed): "
+                                + ("inside the seeds of the recipe. " if min(val(r, "tc") for r in c_) <= mval(m_, "tc") <= max(val(r, "tc") for r in c_) else f"{f2(abs(mval(c_, 'tc') - mval(m_, 'tc')))}° {'better' if mval(m_, 'tc') < mval(c_, 'tc') else 'worse'}. "))(
+                  sgot("s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k", "s6_"), sgot(MS, "s6_"))
+              + ("" if "tw4_sim025|nymeria|xsens_andy" not in ph_ else
+                 f"On the held-out Xsens recordings of other laboratories it reads {f2(hq('tw4_sim025', 'xsens_andy'))}° on AnDy and {f2(hq('tw4_sim025', 'xsens_virginia'))}° on the Virginia Tech workers, "
+                 f"against {f2(hq('mix_meas_skel_twist', 'xsens_andy'))}° and {f2(hq('tw4_s2', 'xsens_andy'))}°, and {f2(hq('mix_meas_skel_twist', 'xsens_virginia'))}° and {f2(hq('tw4_s2', 'xsens_virginia'))}°, for the two seeds of the recipe: "
+                 "level with or slightly ahead of both, a much smaller step than in the arm without measured sensors above. With measured Nymeria already in the mix there is little left for the simulation to add. ")
+              + "</p>")
 
     pe = D.get("xsens_public_eval")
     if pe:
@@ -1183,7 +1192,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 ("AMASS + Nymeria, synthetic sensors with the whole GlobalPose simulation, published values", "A+Nym_sim_skel", "nymeria"), ("the same at a quarter of the published values", "A+Nym_sim025_skel", "nymeria"),
                 ("+ the other subjects of the public sets, asked with Nymeria's vector", "A+Nym+public_train", "nymeria"), ("the same model asked with the public sets' own vector", "A+Nym+public_train", "spare1"),
                 ("Four-set mix, Nymeria measured", "mix_meas_skel", "nymeria"), ("the same with twist-only mounting rotations", "mix_meas_skel_twist", "nymeria"),
-                ("the twist model, seed 2", "tw4_s2", "nymeria"), ("the twist model trained for 180,000 steps", "tw4_180k", "nymeria"),
+                ("the twist model, seed 2", "tw4_s2", "nymeria"), ("the twist model trained for 180,000 steps", "tw4_180k", "nymeria"), ("the twist model with its synthetic sets simulated at quarter scale", "tw4_sim025", "nymeria"),
                 ("the same + RoMo + twist", "romo_tw5", "nymeria"),
                 ("10.7 M: four-set mix as before (synthetic Nymeria)", "old10", "nymeria"), ("10.7 M: four-set mix, Nymeria measured", "mix10", "nymeria"),
                 ("10.7 M: the same with the twist, seed 1", "tw10", "nymeria"), ("10.7 M: the same with the twist, seed 2", "tw10_s2", "nymeria"), ("10.7 M: the same with the twist, seed 3", "tw10_s3", "nymeria"),
@@ -1193,7 +1202,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         hrow = [r for r in hrow if f"{r[1]}|{r[2]}|xsens_andy" in ph]
         A("<h4>The same test on subjects no model saw, with one model trained on the other subjects</h4>")
         A(table(["4.8 M unless noted, not adapted"] + [lab for _, lab in hs], [[lab] + [hc(n, t, g) for g, _ in hs] for lab, n, t in hrow]))
-        hgrp = [("4.8 M", [("Four-set mix, Nymeria measured", "mix_meas_skel"), ("+ 10° twist, seed 1", "mix_meas_skel_twist"), ("+ 10° twist, seed 2", "tw4_s2"), ("+ 10° twist, 180,000 steps", "tw4_180k"), ("+ RoMo + 10° twist", "romo_tw5")]),
+        hgrp = [("4.8 M", [("Four-set mix, Nymeria measured", "mix_meas_skel"), ("+ 10° twist, seed 1", "mix_meas_skel_twist"), ("+ 10° twist, seed 2", "tw4_s2"), ("+ 10° twist, 180,000 steps", "tw4_180k"), ("+ 10° twist + quarter-scale simulation", "tw4_sim025"), ("+ RoMo + 10° twist", "romo_tw5")]),
                 ("10.7 M", [("Mix as before (synthetic Nymeria)", "old10"), ("Four-set mix, Nymeria measured", "mix10"), ("+ 10° twist, seed 1", "tw10"), ("+ 10° twist, seed 2", "tw10_s2"), ("+ 10° twist, seed 3", "tw10_s3"),
                             ("+ 10° twist, 180,000 steps", "tw10_180k"), ("+ RoMo + 10° twist", "romo_tw10")]),
                 ("25 M", [("Mix, Nymeria measured, + RoMo", "romo25"), ("+ RoMo + 10° twist, seed 1", "romo_tw25"), ("+ RoMo + 10° twist, seed 2", "romo_tw25_s2"), ("+ 10° twist, no RoMo", "tw25")])]
