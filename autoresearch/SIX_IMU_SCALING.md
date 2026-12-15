@@ -7140,3 +7140,23 @@ TotalCapture before adaptation at 90,000 steps, twist recipe, size against data 
 - RoMo is worth 0.13-0.33° at every size on TotalCapture before adaptation, most at 25 M.
 - Fixed compute, 8.9×10¹⁷ FLOPs: 10.7 M for 360,000 steps (validation 4.49, TotalCapture 10.81) is ahead of 57 M for 90,000
   (4.88 / 11.12); the 25 M cell (180,000 steps) is at step 110,000.
+
+### Update 09:32 ET, 15 Dec — 57 M on 950 h, fine-tuned: 11.89; after the fine-tune size keeps paying on both data sets
+
+`ft_d768x8_noTC_AXdirBE_tok_mounttw10_90k`: DIP-IMU test 11.89 / 6.43 / 4.02 / 4.77 (SIP ° / angular ° / positional cm / mesh cm).
+One seed; joint run started 14:09 UTC.
+
+DIP-IMU test after the standard fine-tune, 90,000 steps, twist recipe (SIP °):
+
+| | 4.8 M | 10.7 M | 25 M | 57 M |
+|---|---|---|---|---|
+| 950 h | 12.36 (12.36, 12.35) | 12.16 (12.20, 12.23, 12.07) | 12.01 (11.86, 12.15) | 11.89 |
+| 1,908 h (+ RoMo) | 12.34 (12.36, 12.32) | 12.19 (12.22, 12.16) | 11.95 (11.94, 11.95) | 11.61 |
+| gain from RoMo | 0.02 | −0.03 | 0.06 | 0.28 |
+
+- **After the fine-tune every size step helps on both data sets** (950 h: 12.36 → 12.16 → 12.01 → 11.89; 1,908 h: 12.34 → 12.19 →
+  11.95 → 11.61), although on TotalCapture before adaptation the 57 M model on 950 h was behind 10.7 M. The two readings rank the
+  sizes differently; the fine-tuned DIP-IMU score follows size, TotalCapture follows the best size for the data.
+- **RoMo shows after the fine-tune only at 57 M** (0.28°, one seed a side; the second 57 M + RoMo seed is at step 75,000 of
+  90,000). Below that the gain is 0.06° or less. Same shape as under joint training, where it first showed at 25 M: the larger
+  the model, the more of the added data survives adaptation.
