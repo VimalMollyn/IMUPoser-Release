@@ -7256,3 +7256,31 @@ TotalCapture 11.48 / 10.45 / 5.09 / 5.74.
   right-hand side of the minimum at this budget is established; the left-hand side waits for the second 1.2 M seed (started
   22:30 UTC, about nine hours).
 - Fitted best sizes unchanged: 2.5 / 4.6 / 11.6 M, exponent 0.95 (0.93 to 0.96 with any one cell left out).
+
+### Update 18:32 ET, 15 Dec — 25 M + RoMo at 180,000 steps: TotalCapture 10.90 (90,000 steps: 10.69); second 57 M + RoMo seed 11.00
+
+**1. 25 M + RoMo, 180,000 steps** (`s6_d512x8_noTC_AXdirBER_tok_mounttw10_180k`, 1,908 h): TotalCapture 10.90 / 10.30 / 4.59 / 5.21,
+validation 6.02 / 4.58 / 2.20 / 2.54 (SIP ° / angular ° / positional cm / mesh cm). One seed; fine-tune running, joint follows.
+
+| With RoMo (1,908 h) | 90,000 steps | 180,000 steps |
+|---|---|---|
+| 4.8 M: TotalCapture SIP ° / validation angular ° | 10.98 (10.97, 10.99) / 5.29 | 10.85 / 4.93 |
+| 10.7 M | 10.77 (10.81, 10.72) / 4.98 | 10.81 / 4.69 |
+| 25 M | 10.69 (10.68, 10.70) / 4.86 | 10.90 / 4.58 |
+
+- **The longer schedule does not help the 25 M model on TotalCapture**: 0.21° worse in SIP than both 90,000-step seeds (which are
+  0.02° apart), position 0.03 cm better; validation error falls by 0.28°. The gain from doubling the steps on TotalCapture with
+  RoMo goes +0.13°, −0.04°, −0.21° from 4.8 M to 25 M, and all three long runs end at 10.81-10.90°.
+- Inside this run TotalCapture SIP moved between 10.63 and 11.11 from step 70,000 on (evaluations every 10,000 steps), so a
+  0.2° difference between two single runs at this level is also what one run shows from checkpoint to checkpoint. The safe
+  statement: no gain from the longer schedule on TotalCapture at 25 M; not "a loss".
+- The earlier expectation on the page, that the large models' 90,000-step TotalCapture scores understate them, was wrong for
+  this model and has been replaced by this comparison. Whether the long schedule pays after adaptation (as it did at 4.8 M and
+  10.7 M) is what the fine-tune and the joint run show.
+
+**2. 57 M + RoMo, second seed** (`s6_d768x8_noTC_AXdirBER_tok_mounttw10_90k_s2`): TotalCapture 11.00 / 10.36 / 4.67 / 5.30,
+validation 6.65 / 4.93 / 2.49 / 2.88. Seed 1: TotalCapture 10.96 / 10.38 / 4.64 / 5.26, validation 6.62 / 4.91 / 2.47 / 2.86.
+Fine-tune running, joint follows.
+
+- The two seeds agree to 0.04°: 57 M + RoMo is 10.98 on TotalCapture, against 10.69 (10.68, 10.70) for 25 M + RoMo. With two
+  seeds a side and no overlap, **57 M is past the best size at 90,000 steps even on 1,908 h** (0.29° behind 25 M).

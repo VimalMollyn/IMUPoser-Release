@@ -882,7 +882,12 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                                            f"Twice the data, twice the steps, or both all leave the 10.7 M model at {f2(min(mval(lr, 'tc'), mval(sr, 'tc'), mval(ln, 'tc')))}–{f2(max(mval(lr, 'tc'), mval(sr, 'tc'), mval(ln, 'tc')))}° there, "
                                            "which reads as the limit of this model size on that set rather than of the data or the schedule. ")(
                            [r for r in seeds(TWX("d384x6", "BER").replace("_90k", "_180k")) if done(r)], [r for r in seeds(TWX("d384x6", "BER")) if done(r)], [r for r in seeds(L10) if done(r)]))
-                    + "The 25 M and 57 M models were also trained for 90,000 steps, so their TotalCapture scores probably understate them; 180,000-step runs at 25 M are training. ")(
+                    + (lambda l25, s25, lall: "The 25 M and 57 M models were also trained for 90,000 steps; 180,000-step runs at 25 M are training. " if not (l25 and s25) else
+                       f"<b>At 25 M with RoMo the longer schedule does not help on TotalCapture either</b>: {f2(mval(l25, 'tc'))}° at 180,000 steps against {f2(mval(s25, 'tc'))}° at 90,000 "
+                       f"({', '.join(f2(val(r, 'tc')) for r in s25)}° by seed), while validation error falls from {f2(mval(s25, 'val', 'ang'))}° to {f2(mval(l25, 'val', 'ang'))}°. "
+                       + (f"With RoMo the 180,000-step runs of all three sizes end at {f2(min(lall))}–{f2(max(lall))}° there: the extra steps keep fitting the held-out synthetic motion and stop carrying over to the real-sensor set. " if len(lall) > 2 else ""))(
+                           [r for r in seeds(TWX("d512x8", "BER").replace("_90k", "_180k")) if done(r)], [r for r in seeds(TWX("d512x8", "BER")) if done(r)],
+                           [mval([r for r in seeds(TWX(n_, "BER").replace("_90k", "_180k")) if done(r)], "tc") for n_ in ("d256x6", "d384x6", "d512x8") if done(TWX(n_, "BER").replace("_90k", "_180k"))]))(
                   seeds(TWX()), seeds(TWX("d384x6")),
                   lambda L, pre, S=None: [r for r in sub2([q for q in (S if S is not None else seeds(L)) if done(q)], pre) if done(r)],
                   lambda L, S, pre, sc="dip": mval([r for r in sub2([q for q in S if done(q)], pre) if done(r)], sc) - mval([r for r in sub2([q for q in seeds(L) if done(q)], pre) if done(r)], sc),
