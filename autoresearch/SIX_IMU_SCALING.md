@@ -7238,3 +7238,21 @@ DIP-IMU test under joint training, 90,000 steps, twist recipe (SIP °):
 was last in the card 5 chain, where 57 M runs at 6 h 14 per 5,000 steps (about 50 h); it now runs on card 4 (about 28 h;
 confirmed 56.8 M, 950 h, 40,000 steps). To avoid a duplicate, the card 5 chain's shell was stopped (PID only); its running cell,
 25 M at 38,000 steps (step 25,000), continues untouched and nothing follows it there.
+
+### Update 17:32 ET, 15 Dec — fixed-compute grid: second seed of 4.8 M at 40,000 steps repeats the first
+
+`s6_d256x6_noTC_AXdirBE_tok_mounttw10_40k_s2` (4.8 M, 950 h, 40,000 steps, seed 2): validation 8.87 / 5.60 / 3.40 / 3.88,
+TotalCapture 11.45 / 10.37 / 5.07 / 5.69 (SIP ° / angular ° / positional cm / mesh cm). Seed 1: validation 8.93 / 5.61 / 3.41 / 3.89,
+TotalCapture 11.48 / 10.45 / 5.09 / 5.74.
+
+| 3.5×10¹⁶ FLOPs, TotalCapture SIP ° | seed 1 | seed 2 | mean |
+|---|---|---|---|
+| 1.2 M at 158,000 steps | 11.48 | running | |
+| 2.7 M at 71,000 steps | 11.33 | 11.37 | 11.35 |
+| 4.8 M at 40,000 steps | 11.48 | 11.45 | 11.47 |
+
+- At these short schedules two seeds differ by 0.03-0.04° on TotalCapture and 0.01° on validation angular error, far less than
+  the 0.1° seen between seeds of full-length runs. The 0.12° between 2.7 M and 4.8 M is three times the seed difference: the
+  right-hand side of the minimum at this budget is established; the left-hand side waits for the second 1.2 M seed (started
+  22:30 UTC, about nine hours).
+- Fitted best sizes unchanged: 2.5 / 4.6 / 11.6 M, exponent 0.95 (0.93 to 0.96 with any one cell left out).
