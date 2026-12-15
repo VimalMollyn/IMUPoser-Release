@@ -7022,3 +7022,27 @@ one seed. The lowest budget now has five sizes:
 - Reading for the figure: at 3.5×10¹⁶ FLOPs the compute-optimal size is 1-3 M parameters. The same two sizes are now training
   for the 7.9×10¹⁶ budget (2.7 M at 159,000 steps on card 5 since 18:21 UTC, 1.2 M at 355,000 on card 4); with them the second
   budget gets its optimum and the first statement about how the optimum moves with compute becomes possible.
+
+### Update 23:33 ET, 14 Dec — fixed-compute grid: 57 M at 17,000 steps; the 1.8×10¹⁷ budget has three sizes
+
+`s6_d768x8_noTC_AXdirBE_tok_mounttw10_17k` (57 M, 950 h, 17,000 steps, 1.8×10¹⁷ FLOPs): validation 8.88 / 5.54 (SIP ° / angular °),
+TotalCapture 11.43 / 10.43 / 5.07 / 5.70 (SIP ° / angular ° / positional cm / mesh cm). Pretraining only, one seed.
+
+| 1.8×10¹⁷ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 4.8 M | 180,000 | 4.88 | 11.07 |
+| 10.7 M (three seeds) | 90,000 | 4.94 | 10.90 |
+| 25 M | 38,000 | running (started 04:33 UTC) | |
+| 57 M | 17,000 | 5.54 | 11.43 |
+
+- On TotalCapture this is the second budget whose curve turns: 10.7 M is under both 4.8 M and 57 M. On validation 4.8 M is still
+  marginally lowest (4.88 against 4.94).
+- TotalCapture optimum so far: about 2.7 M at 3.5×10¹⁶ FLOPs and about 10.7 M at 1.8×10¹⁷, with the budget between them
+  (7.9×10¹⁶) still open at its small end. That is the expected direction (larger budget, larger best size), but two points with
+  one seed per cell and three sizes on the second are not an exponent; the rule stays: three budgets with a bracketed optimum first.
+- All grid cells finished so far, by budget (validation angular ° / TotalCapture SIP °):
+  3.5×10¹⁶: 1.2 M 5.45 / 11.48, 2.7 M 5.52 / 11.33, 4.8 M 5.61 / 11.48, 10.7 M 5.83 / 11.73, 25 M 6.18 / 12.21;
+  7.9×10¹⁶: 4.8 M 5.21 / 11.14, 10.7 M 5.34 / 11.25, 25 M 5.68 / 11.51, 57 M 6.01 / 11.99;
+  1.8×10¹⁷: 4.8 M 4.88 / 11.07, 10.7 M 4.94 / 10.90, 57 M 5.54 / 11.43;
+  4.0×10¹⁷: 10.7 M 4.68 / 10.68, 25 M 4.86 / 11.02;
+  8.9×10¹⁷: 10.7 M 4.49 / 10.81.
