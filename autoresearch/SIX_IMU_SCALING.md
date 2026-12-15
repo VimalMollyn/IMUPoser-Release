@@ -7120,3 +7120,23 @@ measured-sensor set, where it recovered about half of the measured-sensor gain.
 
 The second seed of the 312 h quarter-scale arm (`…AXdsyn_tok_sim025_90k_s2`) started on card 1 at 12:13 UTC (confirmed: 4.8 M,
 312 h, seed 2).
+
+### Update 08:02 ET, 15 Dec — 57 M on 950 h (90,000 steps): TotalCapture 11.12; without RoMo the larger models are behind 10.7 M
+
+`s6_d768x8_noTC_AXdirBE_tok_mounttw10_90k` (57 M, measured mix + twist, 950 h, 9.4×10¹⁷ FLOPs): TotalCapture
+11.12 / 10.50 / 4.71 / 5.33, validation 6.83 / 4.88 / 2.52 / 2.86 (SIP ° / angular ° / positional cm / mesh cm). Pretraining only,
+one seed; fine-tune started 12:59 UTC, joint follows.
+
+TotalCapture before adaptation at 90,000 steps, twist recipe, size against data (SIP °):
+
+| | 4.8 M | 10.7 M | 25 M | 57 M |
+|---|---|---|---|---|
+| 950 h | 11.14 (11.09, 11.18) | 10.90 (10.84, 10.96, 10.90) | 11.02 (10.92, 11.11) | 11.12 |
+| 1,908 h (+ RoMo) | 10.98 (10.97, 10.99) | 10.77 (10.81, 10.72) | 10.69 (10.68, 10.70) | 10.96 |
+| gain from RoMo | 0.16 | 0.13 | 0.33 | 0.16 |
+
+- On 950 h the best size at 90,000 steps is 10.7 M and both larger models are behind it (57 M by 0.22°, one seed); on 1,908 h the
+  best is 25 M. More data moves the best size up one step; 57 M is past the best size on both.
+- RoMo is worth 0.13-0.33° at every size on TotalCapture before adaptation, most at 25 M.
+- Fixed compute, 8.9×10¹⁷ FLOPs: 10.7 M for 360,000 steps (validation 4.49, TotalCapture 10.81) is ahead of 57 M for 90,000
+  (4.88 / 11.12); the 25 M cell (180,000 steps) is at step 110,000.
