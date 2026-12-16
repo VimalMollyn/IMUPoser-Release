@@ -7449,3 +7449,26 @@ Page: the size-curve paragraph of the current recipe no longer says "each step i
 the 57 M seed mean) or that the large models are "probably under-trained" on TotalCapture (the 180,000-step runs with RoMo at
 10.7 M and 25 M are no better than the 90,000-step ones); both sentences now follow the data. The doubled-data paragraph states
 the 57 M comparison with its seed counts.
+
+### Update 02:32 ET, 16 Dec — fixed-compute grid: 1.2 M at 158,000 steps, seed 2; the turn at the smallest budget holds on two seeds
+
+`s6_d128x6_noTC_AXdirBE_tok_mounttw10_158k_s2` (1.2 M, 950 h, 3.5×10¹⁶ FLOPs): validation 8.76 / 5.47 / 3.29 / 3.76, TotalCapture
+11.49 / 10.47 / 5.04 / 5.69 (seed 1: 8.83 / 5.45 / 3.32 / 3.77 and 11.48 / 10.53 / 5.04 / 5.71).
+
+| 3.5×10¹⁶ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 1.2 M | 158,000 | 5.46 (5.45, 5.47) | 11.48 (11.48, 11.49) |
+| 2.7 M | 71,000 | 5.52 (5.52, 5.52) | 11.35 (11.33, 11.37) |
+| 4.8 M | 40,000 | 5.60 (5.61, 5.60) | 11.46 (11.48, 11.45) |
+| 10.7 M | 18,000 | 5.83 | 11.73 |
+| 25 M | 8,000 | 6.18 | 12.21 |
+
+- The second seed lands 0.01° from the first on TotalCapture. With two seeds at each of the three smallest sizes, both 2.7 M seeds
+  are below both seeds of 1.2 M and of 4.8 M: the TotalCapture minimum at this budget sits inside the measured sizes on two seeds
+  (the margin is 0.11-0.13°, and the seeds of one cell differ by 0.01-0.04°).
+- Validation angular error still falls all the way to the smallest size (5.46 at 1.2 M), so the two measures keep disagreeing about
+  where the best size is.
+- Fit unchanged: best size 2.5 M at this budget, exponent 0.96 over the three fitted budgets (0.94 to 1.03 with one cell left out).
+
+Card 4 moved on by itself to the next cell in its chain, `s6_d192x6_noTC_AXdirBE_tok_mounttw10_357k` (2.7 M at 357,000 steps,
+1.8×10¹⁷ FLOPs).
