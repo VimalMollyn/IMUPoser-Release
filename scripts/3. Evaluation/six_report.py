@@ -1108,6 +1108,11 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             if not rs or not cs_:
                 return ""
             v = mval(rs, "tc"); lo_, hi_ = min(val(r, "tc") for r in cs_), max(val(r, "tc") for r in cs_)
+            if len(rs) > 1:                                   # two arms with seeds: show the seeds, not a mean against one seed
+                vs_ = [val(r, "tc") for r in rs]; sl = lambda rr: ", ".join(f2(val(r, "tc")) for r in rr)
+                return (f"{SIMR[i][0]}: {f2(v)}° on TotalCapture before adaptation against {f2(mval(cs_, 'tc'))}° for clean synthetic sensors, "
+                        + ("every seed below every clean-synthetic seed" if max(vs_) < lo_ - 0.05 else "every seed above every clean-synthetic seed" if min(vs_) > hi_ + 0.05 else "the seeds of the two arms touching or overlapping")
+                        + f" ({sl(rs)} against {sl(cs_)}), with position error {f2(mval(rs, 'tc', 'pos_cm'))} cm against {f2(mval(cs_, 'tc', 'pos_cm'))} cm. ")
             return (f"{SIMR[i][0]}: {f2(v)}° on TotalCapture before adaptation, " + (f"inside the range of the two clean-synthetic seeds ({f2(lo_)}–{f2(hi_)}°)" if lo_ <= v <= hi_ else
                     f"{f2(lo_ - v)}° below the better clean-synthetic seed" if v < lo_ else f"{f2(v - hi_)}° above the worse clean-synthetic seed")
                     + f", with position error {f2(mval(rs, 'tc', 'pos_cm'))} cm against {f2(mval(cs_, 'tc', 'pos_cm'))} cm. ")
@@ -1119,8 +1124,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             word = lambda d: f"{f2(abs(d))}° {'worse' if d > 0 else 'better'}"
             return (f"{SIMR[i][0]}, after adaptation: the standard fine-tune reads {f2(mval(f_))}° against {f2(mval(cf))}° for clean synthetic sensors ({word(df)}); joint training reads {f2(mval(j_))}° against {f2(mval(cj))}° ({word(dj)}), "
                     f"with TotalCapture afterwards {f2(mval(j_, 'tc'))}° against {f2(mval(cj, 'tc'))}° ({word(dt)}). "
-                    + ("<b>The two adaptations point in opposite directions</b>" if df * dj < 0 else "<b>Both adaptations point the same way</b>")
-                    + (", each from one seed of the simulation arm. " if n == 1 else f", from {n} seeds of the simulation arm. "))
+                    + ("<b>On DIP-IMU test neither adaptation moves by more than 0.1°</b>" if max(abs(df), abs(dj)) < 0.1 else "<b>The two adaptations point in opposite directions</b>" if df * dj < 0 else "<b>Both adaptations point the same way</b>")
+                    + (", each from one seed of the simulation arm. " if max(len(f_), len(j_)) == 1 else f" (simulation arm: {len(f_)} seed{'s' if len(f_) > 1 else ''} fine-tuned, {len(j_)} under joint training). "))
         A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The simulation is applied to AMASS and Nymeria windows alike, in pretraining only (the fine-tune and the joint run are the standard ones); "
           "labels and clips are the same in all four rows. "
           + sread(1) + sadapt(1) + sread(2) + sadapt(2)
@@ -1129,12 +1134,13 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
           + "Hue is the adaptation: aqua not adapted, orange fine-tuned, blue joint training.</p>")
         ph_ = D.get("xsens_heldout_eval") or {}
         SH = [z for z in [("Clean synthetic sensors, seed 1", "A+Nym_syn_skel"), ("Clean synthetic sensors, seed 2", "A+Nym_syn_skel_s2"), ("Whole simulation, published values", "A+Nym_sim_skel"),
-                          ("Whole simulation, quarter scale", "A+Nym_sim025_skel"), ("Measured Xsens trackers, seed 1", "A+Nym_meas_skel"), ("Measured Xsens trackers, seed 2", "A+Nym_meas_skel_s2")]
+                          ("Whole simulation, quarter scale" + (", seed 1" if "A+Nym_sim025_skel_s2|nymeria|xsens_andy" in ph_ else ""), "A+Nym_sim025_skel"), ("Whole simulation, quarter scale, seed 2", "A+Nym_sim025_skel_s2"), ("Measured Xsens trackers, seed 1", "A+Nym_meas_skel"), ("Measured Xsens trackers, seed 2", "A+Nym_meas_skel_s2")]
               if f"{z[1]}|nymeria|xsens_andy" in ph_]
         if any(n in ("A+Nym_sim_skel", "A+Nym_sim025_skel") for _, n in SH):
             hs_ = [("xsens_andy", "AnDy, 3 held-out participants"), ("xsens_virginia", "Virginia Tech, 4 held-out workers"), ("xsens_emokine", "Emokine, all clips")]
             pv = lambda n, g, k="sip": ph_[f"{n}|nymeria|{g}"][k]
             cm = lambda g, k="sip": mean([pv(n, g, k) for _, n in SH if n.startswith("A+Nym_syn_skel")]); mm = lambda g, k="sip": mean([pv(n, g, k) for _, n in SH if n.startswith("A+Nym_meas_skel")])
+            ns_ = lambda n: sum(1 for _, m_ in SH if m_ in (n, n + "_s2")); sv = lambda n, g, k="sip": mean([pv(m_, g, k) for _, m_ in SH if m_ in (n, n + "_s2")])   # an arm over its seeds
             A("<h4>The same arms on other people's Xsens recordings, not adapted</h4>")
             A(table(["4.8 M, 90,000 steps, AMASS + Nymeria"] + [lab for _, lab in hs_], [[lab] + [" / ".join(f2(pv(n, g, k)) for k in ("sip", "ang", "pos_cm")) for g, _ in hs_] for lab, n in SH]))
             def sh_chart(k, unit):
@@ -1152,20 +1158,22 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             def sh_read(n, lab):
                 if f"{n}|nymeria|xsens_andy" not in ph_:
                     return ""
-                part = lambda g: (cm(g) - pv(n, g)) / (cm(g) - mm(g)) * 100
-                return (f"{lab}: SIP {f2(pv(n, 'xsens_andy'))}° on AnDy and {f2(pv(n, 'xsens_virginia'))}° on the Virginia Tech workers, {part('xsens_andy'):.0f} % and {part('xsens_virginia'):.0f} % of the way from clean synthetic to measured sensors; "
-                        f"Emokine {f2(pv(n, 'xsens_emokine'))}° against {f2(cm('xsens_emokine'))}° clean; angular error {f2(pv(n, 'xsens_andy', 'ang'))}° and {f2(pv(n, 'xsens_virginia', 'ang'))}° against {f2(cm('xsens_andy', 'ang'))}° and {f2(cm('xsens_virginia', 'ang'))}° clean. ")
+                part = lambda g: (cm(g) - sv(n, g)) / (cm(g) - mm(g)) * 100
+                return (lab + (f" (mean of {ns_(n)} seeds: {f2(pv(n, 'xsens_andy'))}° and {f2(pv(n + '_s2', 'xsens_andy'))}° on AnDy, {f2(pv(n, 'xsens_virginia'))}° and {f2(pv(n + '_s2', 'xsens_virginia'))}° on Virginia Tech)" if ns_(n) > 1 else "")
+                        + f": SIP {f2(sv(n, 'xsens_andy'))}° on AnDy and {f2(sv(n, 'xsens_virginia'))}° on the Virginia Tech workers, {part('xsens_andy'):.0f} % and {part('xsens_virginia'):.0f} % of the way from clean synthetic to measured sensors; "
+                        f"Emokine {f2(sv(n, 'xsens_emokine'))}° against {f2(cm('xsens_emokine'))}° clean; angular error {f2(sv(n, 'xsens_andy', 'ang'))}° and {f2(sv(n, 'xsens_virginia', 'ang'))}° against {f2(cm('xsens_andy', 'ang'))}° and {f2(cm('xsens_virginia', 'ang'))}° clean. ")
             syn_ = [n for _, n in SH if n.startswith("A+Nym_syn_skel")]
+            emo_ = lambda: (lambda e_: f" (the simulated arms read {f2(min(e_))}–{f2(max(e_))}° above clean synthetic there)" if e_ and min(e_) > 0 else "")([sv(n, "xsens_emokine") - cm("xsens_emokine") for n in ("A+Nym_sim025_skel", "A+Nym_sim_skel") if f"{n}|nymeria|xsens_andy" in ph_])
             A("<p class='muted'>SIP ° / angular ° / position cm; recordings from other laboratories with measured Xsens sensors, held out by subject, asked with Nymeria's vector. "
               f"Clean synthetic sensors read {f2(cm('xsens_andy'))}° on AnDy and {f2(cm('xsens_virginia'))}° on the Virginia Tech workers, measured ones {f2(mm('xsens_andy'))}° and {f2(mm('xsens_virginia'))}°. "
               + sh_read("A+Nym_sim025_skel", "Quarter scale") + sh_read("A+Nym_sim_skel", "Published values")
-              + (lambda parts, angs: f"<b>On real sensors the model has never seen, the simulation recovers {min(parts):.0f}–{max(parts):.0f} % of what measured sensors give in SIP on the two larger sets, and nothing on Emokine. "
+              + (lambda parts, angs: f"<b>On real sensors the model has never seen, the simulation recovers {min(parts):.0f}–{max(parts):.0f} % of what measured sensors give in SIP on the two larger sets, and nothing on Emokine{emo_()}. "
                                      + (f"At the published values it pays for that with {f2(min(angs), 1)}–{f2(max(angs), 1)}° of angular error; at a quarter of them it does not.</b> " if angs else "</b> "))(
-                  [(cm(g) - pv(n, g)) / (cm(g) - mm(g)) * 100 for n in ("A+Nym_sim025_skel", "A+Nym_sim_skel") if f"{n}|nymeria|xsens_andy" in ph_ for g in ("xsens_andy", "xsens_virginia")],
+                  [(cm(g) - sv(n, g)) / (cm(g) - mm(g)) * 100 for n in ("A+Nym_sim025_skel", "A+Nym_sim_skel") if f"{n}|nymeria|xsens_andy" in ph_ for g in ("xsens_andy", "xsens_virginia")],
                   [pv("A+Nym_sim_skel", g, "ang") - cm(g, "ang") for g, _ in hs_] if "A+Nym_sim_skel|nymeria|xsens_andy" in ph_ else [])
               + "Position error moves little in either arm. "
-              + (f"One seed per simulation arm; the two clean-synthetic seeds differ by {f2(abs(pv(syn_[0], 'xsens_andy') - pv(syn_[1], 'xsens_andy')))}° on AnDy and {f2(abs(pv(syn_[0], 'xsens_virginia') - pv(syn_[1], 'xsens_virginia')))}° on Virginia Tech. " if len(syn_) > 1 else "")
-              + "A second quarter-scale seed and the quarter-scale simulation on the synthetic sets of the four-set recipe (measured Nymeria untouched) are training since 14 December.</p>")
+              + (("One seed per simulation arm" if ns_("A+Nym_sim025_skel") == 1 else "The quarter-scale arm is the mean of two seeds, the published-scale arm is one seed") + f"; the two clean-synthetic seeds differ by {f2(abs(pv(syn_[0], 'xsens_andy') - pv(syn_[1], 'xsens_andy')))}° on AnDy and {f2(abs(pv(syn_[0], 'xsens_virginia') - pv(syn_[1], 'xsens_virginia')))}° on Virginia Tech. " if len(syn_) > 1 else "")
+              + ("A second quarter-scale seed is training since 14 December." if ns_("A+Nym_sim025_skel") == 1 else "") + "</p>")
         MS = "s6_d256x6_noTC_AXdirBE_tok_mounttw10_sim025_90k"
         if sgot(MS, "s6_"):
             sim_block("Quarter-scale simulation on the best 4.8 M recipe", "4.8 M, 90,000 steps, measured mix + 10° twist (950 h)",

@@ -7387,3 +7387,36 @@ With RoMo (1,908 h), DIP-IMU test under joint training (SIP °; TotalCapture aft
 **Card 3 slot refilled (04:38 UTC):** `s6_d512x8_noTC_AXdirBER_tok_mounttw10_38k` (25 M, 1,908 h, 38,000 steps; confirmed), then the
 same at 17,000 steps: the 25 M cells of the 1,908 h fixed-compute grid for the 1.8×10¹⁷ and 7.9×10¹⁶ budgets. The 38,000-step
 cell is also last in the card 5 chain, which skips it once its final file exists (about 12 h of margin).
+
+### Update 01:36 ET, 16 Dec — quarter-scale simulation, second seed: the gain on other laboratories' Xsens recordings repeats; nothing after the fine-tune
+
+4.8 M, 90,000 steps, AMASS + Nymeria with synthetic sensors on suit-skeleton labels (312 h), whole GlobalPose-style simulation
+at a quarter of the published values, seed 2:
+- `s6_d256x6_noTC_AXdsyn_tok_sim025_90k_s2`: TotalCapture 11.83 / 11.12 / 5.11 / 5.74, validation 7.24 / 3.74 / 2.76 / 3.17.
+- `ft_d256x6_noTC_AXdsyn_tok_sim025_90k_s2`: DIP-IMU test 12.47 / 6.40 / 4.26 / 5.09. Its joint run is training.
+- Held-out public Xsens recordings, not adapted (`heldout_eval_v6.json`, name `A+Nym_sim025_skel_s2`, SIP / angular / position):
+  AnDy 10.53 / 5.63 / 4.36, Virginia Tech 17.46 / 7.81 / 7.05, Emokine 12.87 / 5.38 / 4.15.
+
+Two seeds per arm now (SIP °, seeds in brackets):
+
+| | TotalCapture, not adapted | DIP-IMU test, fine-tuned | AnDy | Virginia Tech | Emokine |
+|---|---|---|---|---|---|
+| Clean synthetic sensors | 11.95 (11.84, 12.07) | 12.39 (12.38, 12.39) | 11.17 (11.34, 10.99) | 17.99 (17.95, 18.03) | 12.55 (12.48, 12.62) |
+| Simulation, quarter scale | 11.79 (11.76, 11.83) | 12.38 (12.28, 12.47) | 10.53 (10.54, 10.53) | 17.44 (17.41, 17.46) | 12.79 (12.71, 12.87) |
+| Measured Xsens trackers | 11.76 (11.72, 11.81) | 12.41 (12.40, 12.42) | 9.76 (9.81, 9.71) | 17.12 (17.11, 17.14) | 11.81 (11.76, 11.86) |
+
+- **The held-out gain repeats to within 0.05°** (AnDy 10.53 against 10.54, Virginia Tech 17.46 against 17.41). Both simulation seeds
+  are below both clean seeds on both sets: 0.63° on AnDy and 0.55° on Virginia Tech, 45 % and 63 % of what measured sensors give.
+  This reading no longer rests on one seed.
+- **Emokine goes the other way:** both simulation seeds are above both clean seeds (0.24° in the mean), while measured sensors
+  gain 0.74° there. The set is small (63 clips, about 12 minutes), so the simulation does not stand in for measured data on it.
+- **TotalCapture before adaptation:** 0.16° better in the mean and level with measured sensors, but the seeds of the two arms touch
+  (11.83 against 11.84).
+- **After the standard fine-tune: nothing** (12.38 against 12.39). The 0.11° that seed 1 showed was seed noise.
+
+Verdict unchanged, now on two seeds for the held-out part: the simulation at quarter scale stands in for about half of what measured
+sensor data gives on real sensors the model has not seen, when the mix has no measured sensors; it adds nothing once the model is
+adapted to DIP-IMU, and nothing on top of the best recipe (measured Nymeria in the mix; 15 Dec).
+
+Page: second seed added to the held-out table and both held-out charts; the readings use arm means over seeds; the adapted
+sentence states the seed count per protocol; the Emokine clause reads from the data.
