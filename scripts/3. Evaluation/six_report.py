@@ -852,11 +852,12 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 if not LS:
                     l = last(L); return f"The run at {tag} is at step {l[0]:,} of {l[1]:,}. " if l else ""
                 bys = lambda z, sc="dip": f" ({jn([f2(val(r, sc)) for r in z])}° by seed)" if len(z) > 1 else " (one seed)"
-                d = mval(S, "tc") - mval(LS, "tc"); spr = max(val(r, "tc") for r in S) - min(val(r, "tc") for r in S)
+                d = mval(S, "tc") - mval(LS, "tc"); sprS = max(val(r, "tc") for r in S) - min(val(r, "tc") for r in S); sprL = max(val(r, "tc") for r in LS) - min(val(r, "tc") for r in LS)
+                spr = max(sprS, sprL); who = "180,000-step" if sprL > sprS else "90,000-step"; many = len(S) > 1 or len(LS) > 1   # the wider of the two seed pairs is the yardstick
                 t = (f"At {tag}, 180,000 steps reach {quad(LS, 'tc')}{bys(LS, 'tc')} on TotalCapture before adaptation against {quad(S, 'tc')}{bys(S, 'tc')} at 90,000 steps: "
                      + (f"no better in SIP ({f2(-d)}° behind, inside what the 90,000-step seeds span), {f2(mval(S, 'tc', 'pos_cm') - mval(LS, 'tc', 'pos_cm'))} cm better in position. " if d <= 0 else
                         f"{f2(d)}° and {f2(mval(S, 'tc', 'pos_cm') - mval(LS, 'tc', 'pos_cm'))} cm better, "
-                        + (f"which in SIP is less than the {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 and d < spr else f"against {f2(spr)}° between the 90,000-step seeds. " if len(S) > 1 else "one seed a side. ")))
+                        + (f"which in SIP is less than the {f2(spr)}° between the {who} seeds. " if many and d < spr else f"against {f2(spr)}° between the {who} seeds. " if many else "one seed a side. ")))
                 for pre, nm in (("ft_", "after the standard fine-tune"), ("jt_", "under joint training")):
                     a_, b_ = [r for r in sub2(LS, pre) if done(r)], [r for r in sub2(S, pre) if done(r)]
                     if a_ and b_:

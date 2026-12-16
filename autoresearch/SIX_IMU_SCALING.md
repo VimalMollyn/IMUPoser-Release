@@ -7500,3 +7500,29 @@ sizes and steps as the 950 h cells: `s6_d384x6_noTC_AXdirBER_tok_mounttw10_18k` 
 
 Page: the adapted sentence of a simulation arm with two seeds now compares the seeds of the arms instead of the sign of two mean
 differences (it read "point in opposite directions" for −0.01° and +0.14°).
+
+### Update 08:33 ET, 16 Dec — 10.7 M + RoMo at 180,000 steps, seed 2: 10.55 (seed 1: 10.81); first 1,908 h cell of the smallest budget
+
+`s6_d384x6_noTC_AXdirBER_tok_mounttw10_180k_s2` (10.7 M, 1,908 h, 180,000 steps, pretraining): TotalCapture 10.55 / 10.15 / 4.60 / 5.21,
+validation 6.58 / 4.71 / 2.40 / 2.74 (seed 1: 10.81 / 10.15 / 4.62 / 5.24 and 6.54 / 4.69 / 2.38 / 2.74). Its fine-tune is running,
+the joint run follows.
+
+- **Schedule with RoMo at 10.7 M, TotalCapture before adaptation:** 180,000 steps 10.68 (10.81, 10.55) against 90,000 steps 10.77
+  (10.81, 10.72): 0.08° in the mean, less than the 0.26° between the two long seeds. Not established; angular, position and mesh
+  error agree between the seeds to 0.03, so the spread is in the SIP joints only.
+- **The hint of 15 Dec that RoMo moves the best size up at 4×10¹⁷ FLOPs did not survive this seed.** It rested on 25 M at 90,000 steps
+  (10.69) against the one 10.7 M long seed (10.81). With two seeds a side the two sizes tie: 10.68 against 10.69. What remains is
+  the weaker statement that RoMo brings the 25 M model level with 10.7 M at this budget, where on 950 h it is 0.34° behind
+  (11.02 against 10.68).
+
+`s6_d384x6_noTC_AXdirBER_tok_mounttw10_18k` (10.7 M, 1,908 h, 18,000 steps, 3.5×10¹⁶ FLOPs): validation 9.81 / 6.10 / 3.78 / 4.35,
+TotalCapture 11.91 / 10.55 / 5.22 / 5.88. The same cell on 950 h reads 9.45 / 5.83 / 3.62 / 4.17 and 11.73 / 10.53 / 5.18 / 5.82: at
+this short schedule the doubled data is 0.18° behind on TotalCapture and 0.27° behind in validation angular error (one seed a side;
+the validation set is AMASS, which RoMo dilutes). Card 1 went on to 4.8 M at 40,000 steps by itself.
+
+1,908 h cells finished so far, by budget (validation angular ° / TotalCapture SIP °): 3.5×10¹⁶: 10.7 M 6.10 / 11.91. 7.9×10¹⁶: 4.8 M
+5.29 / 10.98. 1.8×10¹⁷: 4.8 M 4.93 / 10.85, 10.7 M 4.98 / 10.77. 4×10¹⁷: 10.7 M 4.70 / 10.68, 25 M 4.86 / 10.69. 8.9×10¹⁷: 25 M
+4.58 / 10.90, 57 M 4.92 / 10.98. No budget has three sizes yet, so no 1,908 h curve is drawn on the page.
+
+Page: the schedule sentences now measure a difference against the wider of the two seed pairs (it read "0.08° ... less than the
+0.08° between the 90,000-step seeds").
