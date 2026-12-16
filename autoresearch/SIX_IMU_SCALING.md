@@ -7626,3 +7626,24 @@ TotalCapture 11.08 / 10.25 / 4.71 / 5.33. One seed.
   bracketed yet" in those cases.
 
 Card 2 started `s6_d384x6_noTC_AXdirBER_tok_mounttw10_360k` by itself at 16:06 UTC (queued in the previous entry).
+
+### Update 16:02 ET, 16 Dec — 1,908 h fixed-compute grid: 4.8 M at 40,000 steps (3.5×10¹⁶ FLOPs)
+
+`s6_d256x6_noTC_AXdirBER_tok_mounttw10_40k` (4.8 M, 1,908 h, 40,000 steps, pretraining): validation 8.98 / 5.80 / 3.47 / 3.99, TotalCapture
+11.55 / 10.38 / 5.07 / 5.70. The same cell on 950 h (two seeds): 8.93 / 5.61 / 3.41 / 3.89 and 11.48 / 10.45 / 5.09 / 5.74;
+8.87 / 5.60 / 3.40 / 3.88 and 11.45 / 10.37 / 5.07 / 5.69.
+
+| 3.5×10¹⁶ FLOPs (validation angular ° / TotalCapture SIP °) | 950 h | 1,908 h |
+|---|---|---|
+| 1.2 M at 158,000 steps | 5.46 / 11.48 | queued (card 1) |
+| 2.7 M at 71,000 steps | 5.52 / 11.35 | training (card 1) |
+| 4.8 M at 40,000 steps | 5.60 / 11.46 | 5.80 / 11.55 |
+| 10.7 M at 18,000 steps | 5.83 / 11.73 | 6.10 / 11.91 |
+
+- **At the smallest budget the doubled data is behind at both sizes measured,** by 0.09° and 0.18° on TotalCapture and 0.20° and 0.27°
+  in validation angular error (one seed on the 1,908 h side). At 7.9×10¹⁶ it is ahead on TotalCapture (0.16° at 4.8 M, 0.08° at
+  10.7 M). So the larger set costs something when the run is short and starts to pay between 40,000 and 90,000 steps at 4.8 M:
+  the same direction as the adapted results, where RoMo needs the longer schedule.
+- On 1,908 h the smaller of the two sizes is again the better one (11.55 against 11.91); no curve yet.
+
+Card 1 went on to `s6_d192x6_noTC_AXdirBER_tok_mounttw10_71k` by itself.
