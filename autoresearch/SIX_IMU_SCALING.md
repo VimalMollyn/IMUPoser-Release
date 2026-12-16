@@ -7568,3 +7568,33 @@ many adapted long runs each number rests on and that the 10.7 M fine-tuned seeds
   (11.14 against 11.25). Whether the minimum sits at 2.7 M, as on 950 h, is what the cell now training on card 5 decides.
 
 Card 5 went on to `s6_d192x6_noTC_AXdirBER_tok_mounttw10_159k` by itself.
+
+### Update 11:03 ET, 16 Dec — 10.7 M + RoMo at 180,000 steps, seed 2, joint: 11.70 (seed 1: 11.73); the 10.7 M data × schedule square is on two seeds
+
+`jt_d384x6_noTC_AXdirBER_tok_mounttw10_180k_s2`: DIP-IMU test 11.70 / 5.97 / 3.83 / 4.61, TotalCapture afterwards 10.96 / 10.76 / 4.69 / 5.30
+(seed 1: 11.73 / 5.99 / 3.83 / 4.61 and 11.06 / 10.77 / 4.66 / 5.27).
+
+10.7 M, twist recipe (SIP °, seeds in brackets):
+
+| | 950 h, 90k | 950 h, 180k | 1,908 h, 90k | 1,908 h, 180k |
+|---|---|---|---|---|
+| TotalCapture, not adapted | 10.90 (10.84, 10.96, 10.90) | 10.68 (10.66, 10.71) | 10.77 (10.81, 10.72) | 10.68 (10.81, 10.55) |
+| DIP-IMU test, fine-tuned | 12.16 (12.20, 12.23, 12.07) | 12.03 (12.15, 11.92) | 12.19 (12.22, 12.16) | 11.86 (11.89, 11.83) |
+| DIP-IMU test, joint | 11.92 (11.77, 11.89, 12.11) | 11.74 (11.74, 11.73) | 12.00 (11.96, 12.03) | 11.72 (11.73, 11.70) |
+| TotalCapture after joint | 11.22 (11.22, 11.18, 11.24) | 10.88 (10.92, 10.85) | 11.20 (11.26, 11.13) | 11.01 (11.06, 10.96) |
+
+- **The schedule is what pays at 10.7 M.** With RoMo, 180,000 against 90,000 steps: 0.33° after the fine-tune and 0.28° under joint
+  training, every long seed below every short seed in both. On 950 h: 0.13° (seeds overlap) and 0.18°.
+- **Doubling the data at the long schedule does not move the joint reading** (11.72 against 11.74, four runs within 0.04°) **or
+  TotalCapture before adaptation** (10.68 against 10.68). It is 0.17° ahead after the fine-tune and 0.13° behind on TotalCapture
+  after joint training, both with the seeds of the arms separated by small margins (0.03° and 0.04°).
+- So at this size the answer to "does more data help" on a long schedule is: after the fine-tune a little, under joint training
+  no. The data effect under joint training shows from 25 M up (0.25° at 25 M, 0.33° at 57 M at 90,000 steps).
+
+**Slots filled (16:05 UTC):**
+- Card 3: `s6_d256x6_noTC_AXdirBER_tok_mounttw10_400k` (4.8 M, 1,908 h, 400,000 steps; confirmed), pretraining only: the third size of
+  the 4×10¹⁷ budget on 1,908 h, next to 10.7 M at 180,000 and 25 M at 90,000 steps, which tie there.
+- Card 2, waiting on the 950 h cell of the same length that is about to finish there: `s6_d384x6_noTC_AXdirBER_tok_mounttw10_360k`
+  with fine-tune and joint run. On 950 h the 360,000-step run is the best 10.7 M model (joint 11.56, fine-tuned 11.71, one seed);
+  with RoMo the schedule gain is the clearest in the study, so this is the run that tests whether data and steps stack below the
+  11.6° level. It is also the third size of the 8.9×10¹⁷ budget on 1,908 h. About three days on that card.

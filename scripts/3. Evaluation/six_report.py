@@ -915,7 +915,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                       f"<b>With RoMo the longer schedule shows after adaptation at both sizes:</b> {f2(g(a5, b5, 'ft_'))}° at 4.8 M and {f2(g(a10, b10, 'ft_'))}° at 10.7 M after the fine-tune, "
                       f"{f2(g(a5, b5, 'jt_'))}° and {f2(g(a10, b10, 'jt_'))}° under joint training (adapted long runs: {len(dn(a5, 'ft_'))} fine-tuned and {len(dn(a5, 'jt_'))} joint at 4.8 M, {len(dn(a10, 'ft_'))} and {len(dn(a10, 'jt_'))} at 10.7 M; "
                       f"90,000-step runs: {len(b5)} and {len(b10)} seeds). "
-                      + (f"At 10.7 M after the fine-tune every long seed ({jn([f2(val(r)) for r in dn(a10, 'ft_')])}°) is below every 90,000-step seed ({jn([f2(val(r)) for r in dn(b10, 'ft_')])}°). " if len(dn(a10, "ft_")) > 1 and sepd(dn(a10, "ft_"), dn(b10, "ft_")) else "")
+                      + "".join(f"At 10.7 M {nm} every long seed ({jn([f2(val(r)) for r in dn(a10, pre)])}°) is below every 90,000-step seed ({jn([f2(val(r)) for r in dn(b10, pre)])}°). "
+                                for pre, nm in (("ft_", "after the fine-tune"), ("jt_", "under joint training")) if len(dn(a10, pre)) > 1 and sepd(dn(a10, pre), dn(b10, pre)))
                       + ("The comparisons that still rest on one long seed are at the edge of the seed spread; their second seeds are training. " if min(len(dn(a5, "ft_")), len(dn(a5, "jt_")), len(dn(a10, "ft_")), len(dn(a10, "jt_"))) == 1 else ""))(
                      lambda rs, pre: [r for r in sub2(rs, pre) if done(r)],
                      lambda A_, B_: max(val(r) for r in A_) < min(val(r) for r in B_)))(
