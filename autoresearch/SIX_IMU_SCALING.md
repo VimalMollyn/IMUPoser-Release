@@ -7359,3 +7359,31 @@ TotalCapture 10.99 / 10.28 / 4.82 / 5.44 (SIP ° / angular ° / positional cm / 
 
 **Card 5:** the pre-queued cells on 1,908 h started by themselves at 03:01 UTC (`s6_d384x6_noTC_AXdirBER_tok_mounttw10_40k`
 confirmed: 10.7 M, 1,908 h, 40,000 steps).
+
+### Update 23:32 ET, 15 Dec — 25 M + RoMo at 180,000 steps, joint: 11.65 (90,000 steps: 11.58); several routes end at the same level
+
+`jt_d512x8_noTC_AXdirBER_tok_mounttw10_180k`: DIP-IMU test 11.65 / 6.01 / 3.80 / 4.58, TotalCapture afterwards
+11.08 / 10.87 / 4.67 / 5.29 (SIP ° / angular ° / positional cm / mesh cm). One seed.
+
+With RoMo (1,908 h), DIP-IMU test under joint training (SIP °; TotalCapture afterwards in brackets):
+
+| | 90,000 steps | 180,000 steps | gain |
+|---|---|---|---|
+| 4.8 M | 12.10 (11.61) | 11.84 (11.30) | 0.26 |
+| 10.7 M | 12.00 (11.20) | 11.73 (11.06) | 0.27 |
+| 25 M | 11.58: 11.65, 11.51 (11.07) | 11.65 (11.08) | −0.07 |
+
+- **At 25 M with RoMo the longer schedule gives nothing under joint training** (equal to the worse 90,000-step seed; position
+  3.80 against 3.88 cm, the lowest position and mesh error of any run). The 25 M row in all readings, 180,000 against 90,000
+  steps: TotalCapture 10.90 / 10.69, fine-tuned 11.84 / 11.95, joint 11.65 / 11.58, TotalCapture after joint 11.08 / 11.07.
+- **Longer training closes the gap between sizes instead of lowering the level:** the three sizes span 12.10-11.58 at 90,000
+  steps and 11.84-11.65 at 180,000.
+- **Several routes end at about 11.6° on DIP-IMU test under joint training and none goes below:** 25 M + RoMo at 90,000 steps
+  (11.58, two seeds) and at 180,000 (11.65); 57 M + RoMo at 90,000 (11.57, second seed running); 10.7 M on 950 h at 360,000
+  steps (11.56). More size, more data and more steps are substitutes for reaching that level; so far nothing stacks beyond it.
+  DIP-IMU test is two subjects, so a floor set by the test set itself (labels, the two subjects' sensor mounting) is one
+  reading; that the models are limited by something none of the three levers touches is the other.
+
+**Card 3 slot refilled (04:38 UTC):** `s6_d512x8_noTC_AXdirBER_tok_mounttw10_38k` (25 M, 1,908 h, 38,000 steps; confirmed), then the
+same at 17,000 steps: the 25 M cells of the 1,908 h fixed-compute grid for the 1.8×10¹⁷ and 7.9×10¹⁶ budgets. The 38,000-step
+cell is also last in the card 5 chain, which skips it once its final file exists (about 12 h of margin).

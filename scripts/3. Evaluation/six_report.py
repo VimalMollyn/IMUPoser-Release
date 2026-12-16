@@ -862,6 +862,17 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     if a_ and b_:
                         t += f"DIP-IMU test {nm}: {quad(a_)}{bys(a_)} against {quad(b_)}{bys(b_)}" + (f"; TotalCapture afterwards {f2(mval(a_, 'tc'))}° against {f2(mval(b_, 'tc'))}°" if pre == "jt_" else "") + ". "
                 return t
+            def l25ad(l25, s25):                              # the 25 M + RoMo long run after adaptation, and the three sizes together
+                fl, fs = [r for r in sub2(l25, "ft_") if done(r)], [r for r in sub2(s25, "ft_") if done(r)]
+                jl, js = [r for r in sub2(l25, "jt_") if done(r)], [r for r in sub2(s25, "jt_") if done(r)]
+                if not (fl and fs and jl and js):
+                    return ""
+                jm = lambda sfx: [v for v in (mval([r for r in sub2([q for q in seeds(TWX(n_, "BER").replace("_90k", sfx)) if done(q)], "jt_") if done(r)]) for n_ in ("d256x6", "d384x6", "d512x8")) if v is not None]
+                jlong, jshort = jm("_180k"), jm("_90k")
+                return (f"After adaptation the 25 M long run reads {f2(mval(fl))}° against {f2(mval(fs))}° after the fine-tune and {f2(mval(jl))}° against {f2(mval(js))}° under joint training: "
+                        "the schedule gain of the smaller models is mostly gone at 25 M. "
+                        + (f"Under joint training the three sizes with RoMo end at {f2(min(jlong))}–{f2(max(jlong))}° on the long schedule, against {f2(min(jshort))}–{f2(max(jshort))}° at 90,000 steps: "
+                           "longer training brings the smaller models towards the level the 25 M model already had, and does not lower that level. " if len(jlong) > 2 and len(jshort) > 2 else ""))
             A("<p><b>Is 90,000 steps enough? (11 December)</b> The twist recipe trained for twice as long. "
               + sched("4.8 M", L5, seeds(TWX())) + sched("4.8 M with RoMo (1,908 h)", TWX(sets="BER").replace("_90k", "_180k"), seeds(TWX(sets="BER")))
               + sched("10.7 M", TWX("d384x6").replace("_90k", "_180k"), seeds(TWX("d384x6")))
@@ -885,7 +896,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     + (lambda l25, s25, lall: "The 25 M and 57 M models were also trained for 90,000 steps; 180,000-step runs at 25 M are training. " if not (l25 and s25) else
                        f"<b>At 25 M with RoMo the longer schedule does not help on TotalCapture either</b>: {f2(mval(l25, 'tc'))}° at 180,000 steps against {f2(mval(s25, 'tc'))}° at 90,000 "
                        f"({', '.join(f2(val(r, 'tc')) for r in s25)}° by seed), while validation error falls from {f2(mval(s25, 'val', 'ang'))}° to {f2(mval(l25, 'val', 'ang'))}°. "
-                       + (f"With RoMo the 180,000-step runs of all three sizes end at {f2(min(lall))}–{f2(max(lall))}° there: the extra steps keep fitting the held-out synthetic motion and stop carrying over to the real-sensor set. " if len(lall) > 2 else ""))(
+                       + (f"With RoMo the 180,000-step runs of all three sizes end at {f2(min(lall))}–{f2(max(lall))}° there: the extra steps keep fitting the held-out synthetic motion and stop carrying over to the real-sensor set. " if len(lall) > 2 else "") + l25ad(l25, s25))(
                            [r for r in seeds(TWX("d512x8", "BER").replace("_90k", "_180k")) if done(r)], [r for r in seeds(TWX("d512x8", "BER")) if done(r)],
                            [mval([r for r in seeds(TWX(n_, "BER").replace("_90k", "_180k")) if done(r)], "tc") for n_ in ("d256x6", "d384x6", "d512x8") if done(TWX(n_, "BER").replace("_90k", "_180k"))]))(
                   seeds(TWX()), seeds(TWX("d384x6")),
