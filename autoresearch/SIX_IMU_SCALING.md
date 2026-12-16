@@ -7549,3 +7549,22 @@ DIP-IMU test after the standard fine-tune, 10.7 M (SIP °, seeds in brackets):
 
 Page: the summary sentence on RoMo and the longer schedule no longer disappears while an adapted seed is training; it states how
 many adapted long runs each number rests on and that the 10.7 M fine-tuned seeds separate.
+
+### Update 10:32 ET, 16 Dec — 1,908 h fixed-compute grid: 10.7 M at 40,000 steps (7.9×10¹⁶ FLOPs)
+
+`s6_d384x6_noTC_AXdirBER_tok_mounttw10_40k` (10.7 M, 1,908 h, 40,000 steps, pretraining): validation 8.44 / 5.48 / 3.22 / 3.69, TotalCapture
+11.17 / 10.24 / 4.83 / 5.45. The same cell on 950 h: 8.35 / 5.34 / 3.14 / 3.59 and 11.25 / 10.36 / 4.91 / 5.53.
+
+| 7.9×10¹⁶ FLOPs (validation angular ° / TotalCapture SIP °) | 950 h | 1,908 h |
+|---|---|---|
+| 2.7 M at 159,000 steps | 5.16 / 11.06 | training (card 5) |
+| 4.8 M at 90,000 steps | 5.21 / 11.14 | 5.29 / 10.98 |
+| 10.7 M at 40,000 steps | 5.34 / 11.25 | 5.48 / 11.17 |
+| 25 M at 17,000 steps | 5.68 / 11.51 | queued (card 3) |
+
+- At this budget the doubled data is ahead on TotalCapture at both sizes measured so far (0.16° at 4.8 M on two seeds a side, 0.08° at
+  10.7 M on one), and behind in validation angular error at both (0.08° and 0.14°), as expected from a validation set made of AMASS.
+- Two sizes are not a curve: on 1,908 h the smaller of the two is the better one (10.98 against 11.17), the same order as on 950 h
+  (11.14 against 11.25). Whether the minimum sits at 2.7 M, as on 950 h, is what the cell now training on card 5 decides.
+
+Card 5 went on to `s6_d192x6_noTC_AXdirBER_tok_mounttw10_159k` by itself.
