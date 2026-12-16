@@ -7526,3 +7526,26 @@ the validation set is AMASS, which RoMo dilutes). Card 1 went on to 4.8 M at 40,
 
 Page: the schedule sentences now measure a difference against the wider of the two seed pairs (it read "0.08° ... less than the
 0.08° between the 90,000-step seeds").
+
+### Update 09:02 ET, 16 Dec — 10.7 M + RoMo at 180,000 steps, seed 2, fine-tuned: 11.83 (seed 1: 11.89)
+
+`ft_d384x6_noTC_AXdirBER_tok_mounttw10_180k_s2`: DIP-IMU test 11.83 / 6.32 / 3.93 / 4.73 (seed 1: 11.89 / 6.31 / 3.94 / 4.74). Its joint
+run is training.
+
+DIP-IMU test after the standard fine-tune, 10.7 M (SIP °, seeds in brackets):
+
+| | 90,000 steps | 180,000 steps | schedule gain |
+|---|---|---|---|
+| 950 h | 12.17 (12.20, 12.23, 12.07) | 12.03 (12.15, 11.92) | 0.13, seeds overlap |
+| 1,908 h (RoMo) | 12.19 (12.22, 12.16) | 11.86 (11.89, 11.83) | 0.33, every long seed below every short seed |
+
+- **With RoMo the longer schedule pays after the fine-tune at 10.7 M: 0.33° on two seeds a side,** the seeds of each arm 0.06° apart.
+  This was one long seed until now. It is the first fine-tuned difference in the study to clear the seed spread this plainly.
+- **Without RoMo the same doubling is not established** (0.13°, overlapping seeds). So the extra data needs the longer schedule to
+  show after the fine-tune: at 90,000 steps the two data rungs are level (12.19 against 12.17), at 180,000 steps the larger one is
+  0.17° ahead (11.86 against 12.03), with both of its seeds below both 950 h seeds by a small margin (11.89 against 11.92).
+- TotalCapture before adaptation does not show it (10.68 against 10.77, previous entry): the gain appears on DIP-IMU after
+  adaptation, not on the unadapted real-sensor set.
+
+Page: the summary sentence on RoMo and the longer schedule no longer disappears while an adapted seed is training; it states how
+many adapted long runs each number rests on and that the 10.7 M fine-tuned seeds separate.

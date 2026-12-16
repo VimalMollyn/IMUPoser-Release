@@ -910,10 +910,15 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                    + (f"; under joint training {quad(L3.replace('s6_', 'jt_', 1))} against {f2(mval([r for r in sub2(l10, 'jt_') if done(r)]))}°, with TotalCapture afterwards {f2(val(L3.replace('s6_', 'jt_', 1), 'tc'))}°" if done(L3.replace("s6_", "jt_", 1)) else "")
                    + ". ")(TWX("d384x6").replace("_90k", "_360k"), [r for r in seeds(TWX("d384x6").replace("_90k", "_180k")) if done(r)])
               + (lambda a5, b5, a10, b10, g:
-                   "" if not (a5 and a10 and all(done(r) for r in sub2(a5 + a10, "jt_")) and all(done(r) for r in sub2(a5 + a10, "ft_"))) else
-                   f"<b>With RoMo the longer schedule shows after adaptation at both sizes:</b> {f2(g(a5, b5, 'ft_'))}° at 4.8 M and {f2(g(a10, b10, 'ft_'))}° at 10.7 M after the fine-tune, "
-                   f"{f2(g(a5, b5, 'jt_'))}° and {f2(g(a10, b10, 'jt_'))}° under joint training (long runs: {len(a5)} seed at 4.8 M, {len(a10)} at 10.7 M; 90,000-step runs: {len(b5)} and {len(b10)} seeds). "
-                   "Each number alone is at the edge of the fine-tune and joint seed spread; the four agree, and further long seeds decide it. ")(
+                   (lambda dn, sepd:
+                      "" if not (dn(a5, "ft_") and dn(a10, "ft_") and dn(a5, "jt_") and dn(a10, "jt_")) else
+                      f"<b>With RoMo the longer schedule shows after adaptation at both sizes:</b> {f2(g(a5, b5, 'ft_'))}° at 4.8 M and {f2(g(a10, b10, 'ft_'))}° at 10.7 M after the fine-tune, "
+                      f"{f2(g(a5, b5, 'jt_'))}° and {f2(g(a10, b10, 'jt_'))}° under joint training (adapted long runs: {len(dn(a5, 'ft_'))} fine-tuned and {len(dn(a5, 'jt_'))} joint at 4.8 M, {len(dn(a10, 'ft_'))} and {len(dn(a10, 'jt_'))} at 10.7 M; "
+                      f"90,000-step runs: {len(b5)} and {len(b10)} seeds). "
+                      + (f"At 10.7 M after the fine-tune every long seed ({jn([f2(val(r)) for r in dn(a10, 'ft_')])}°) is below every 90,000-step seed ({jn([f2(val(r)) for r in dn(b10, 'ft_')])}°). " if len(dn(a10, "ft_")) > 1 and sepd(dn(a10, "ft_"), dn(b10, "ft_")) else "")
+                      + ("The comparisons that still rest on one long seed are at the edge of the seed spread; their second seeds are training. " if min(len(dn(a5, "ft_")), len(dn(a5, "jt_")), len(dn(a10, "ft_")), len(dn(a10, "jt_"))) == 1 else ""))(
+                     lambda rs, pre: [r for r in sub2(rs, pre) if done(r)],
+                     lambda A_, B_: max(val(r) for r in A_) < min(val(r) for r in B_)))(
                   [r for r in seeds(TWX(sets="BER").replace("_90k", "_180k")) if done(r)], [r for r in seeds(TWX(sets="BER")) if done(r)],
                   [r for r in seeds(TWX("d384x6", "BER").replace("_90k", "_180k")) if done(r)], [r for r in seeds(TWX("d384x6", "BER")) if done(r)],
                   lambda a_, b_, pre: mval([r for r in sub2(b_, pre) if done(r)]) - mval([r for r in sub2(a_, pre) if done(r)]))
