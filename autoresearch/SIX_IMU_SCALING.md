@@ -7439,7 +7439,7 @@ The 1,908 h recipe now has two seeds at every size, 90,000 steps (SIP °, seeds 
   pays (0.42°); going on to 57 M adds nothing there, and loses 0.29° on TotalCapture before adaptation.
 - After the fine-tune 57 M is 0.20° ahead of 25 M in the mean, with its own two seeds 0.26° apart: not established.
 - The "level near 11.6° under joint training" of the previous entry now has two seeds on two of its routes (25 M and 57 M with RoMo).
-- Data effect at 57 M under joint training: 11.91 on 950 h (one seed) against 11.59 on 1,908 h (two seeds), 0.32°; at 25 M it is
+- Data effect at 57 M under joint training: 11.91 on 950 h (one seed) against 11.59 on 1,908 h (two seeds), 0.33° from the unrounded means; at 25 M it is
   0.25° on two seeds a side.
 
 **Card 2 slot refilled (07:06 UTC):** `s6_d768x8_noTC_AXdirBE_tok_mounttw10_90k_s2` (57 M, 950 h, seed 2; confirmed), then its fine-tune
