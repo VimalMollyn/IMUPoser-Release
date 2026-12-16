@@ -7284,3 +7284,25 @@ Fine-tune running, joint follows.
 
 - The two seeds agree to 0.04°: 57 M + RoMo is 10.98 on TotalCapture, against 10.69 (10.68, 10.70) for 25 M + RoMo. With two
   seeds a side and no overlap, **57 M is past the best size at 90,000 steps even on 1,908 h** (0.29° behind 25 M).
+
+### Update 19:32 ET, 15 Dec — 25 M + RoMo at 180,000 steps, fine-tuned: 11.84 (90,000 steps: 11.95)
+
+`ft_d512x8_noTC_AXdirBER_tok_mounttw10_180k`: DIP-IMU test 11.84 / 6.39 / 3.97 / 4.78 (SIP ° / angular ° / positional cm / mesh cm).
+One seed; joint run started 00:09 UTC.
+
+DIP-IMU test after the standard fine-tune, with RoMo (1,908 h), by size and schedule (SIP °):
+
+| | 90,000 steps | 180,000 steps | gain |
+|---|---|---|---|
+| 4.8 M | 12.34 (12.36, 12.32) | 12.04 | 0.30 |
+| 10.7 M | 12.19 (12.22, 12.16) | 11.89 | 0.30 |
+| 25 M | 11.95 (11.94, 11.95) | 11.84 | 0.11 |
+
+- The longer schedule gives 0.11° at 25 M after the fine-tune (position 4.08 → 3.97 cm), where it gave 0.30° at the two smaller
+  sizes: in the same direction, about a third of the size, one long seed. With the long schedule the three sizes come out
+  much closer together (12.04 / 11.89 / 11.84) than at 90,000 steps (12.34 / 12.19 / 11.95): **doubling the steps closes most of
+  the gap between sizes** after the fine-tune.
+- Against the other strong fine-tuned models: 10.7 M on 950 h at 360,000 steps 11.71, 57 M + RoMo at 90,000 steps 11.61 (one
+  seed; its second seed's fine-tune is at step 1,250 of 1,500).
+- On TotalCapture before adaptation this model was no better than its 90,000-step version (10.90 against 10.69); after the
+  fine-tune it is slightly better. The joint run is the remaining reading.
