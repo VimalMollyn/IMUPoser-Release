@@ -7647,3 +7647,27 @@ Card 2 started `s6_d384x6_noTC_AXdirBER_tok_mounttw10_360k` by itself at 16:06 U
 - On 1,908 h the smaller of the two sizes is again the better one (11.55 against 11.91); no curve yet.
 
 Card 1 went on to `s6_d192x6_noTC_AXdirBER_tok_mounttw10_71k` by itself.
+
+### Update 18:32 ET, 16 Dec — fixed-compute grid: 57 M at 40,000 steps; the 4×10¹⁷ budget on four sizes
+
+`s6_d768x8_noTC_AXdirBE_tok_mounttw10_40k` (57 M, 950 h, 40,000 steps, 4×10¹⁷ FLOPs, pretraining): validation 7.55 / 5.10 / 2.87 / 3.28,
+TotalCapture 11.15 / 10.42 / 4.84 / 5.46. One seed.
+
+| 4×10¹⁷ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 4.8 M | 400,000 | 4.63 | 11.08 |
+| 10.7 M (two seeds) | 180,000 | 4.68 | 10.68 |
+| 25 M (two seeds) | 90,000 | 4.86 | 11.02 |
+| 57 M | 40,000 | 5.10 | 11.15 |
+
+- The TotalCapture minimum stays at 10.7 M with a fourth size; the fitted best size moves from 11.4 M to 14.0 M (about 155,000
+  steps), which shows how far one added point moves a fit at this budget.
+- Plateau reading unchanged: fitted best size 2.5 M, 4.6 M, 12.0 M, 14.0 M; exponent 0.96 over the first three budgets (0.94 to 1.03
+  with one cell left out), then 12-14 M at 1.8×10¹⁷ and 4×10¹⁷, and 10.7 M the best finished size at 8.9×10¹⁷.
+- 57 M against its schedule on 950 h (validation angular ° / TotalCapture SIP °): 6.01 / 11.99 at 8,000 steps, 5.54 / 11.43 at
+  17,000, 5.10 / 11.15 at 40,000, 4.88 / 11.12 at 90,000. On TotalCapture the largest model is done by 40,000 steps; the last
+  doubling of its compute bought 0.03°.
+
+**Card 4 slot refilled (23:36 UTC):** `s6_d768x8_noTC_AXdirBER_tok_mounttw10_17k` (57 M, 1,908 h, 17,000 steps; confirmed), then the same at
+40,000 steps: the largest size of the 1.8×10¹⁷ and 4×10¹⁷ budgets on 1,908 h, where the measured sizes so far end with 25 M
+(still improving at 30,000 of 38,000 steps) and with a tie between 10.7 M and 25 M. Pretraining only; about 40 hours together.
