@@ -7337,3 +7337,25 @@ Why: on 950 h the best size climbs to about 10 M and stops. Existing runs alread
 4×10¹⁷ FLOPs 25 M at 90,000 steps reads 10.69 on TotalCapture against 10.81 for 10.7 M at 180,000; on 950 h the order is the
 other way round, 11.02 against 10.68). A second set of curves turns "more data raises the best size" from two cells into a fit.
 The page section only draws the 950 h recipe so far; the 1,908 h curves are added when a budget has three sizes.
+
+### Update 22:02 ET, 15 Dec — fixed-compute grid: 25 M at 38,000 steps; the 1.8×10¹⁷ budget has four sizes and its best size holds
+
+`s6_d512x8_noTC_AXdirBE_tok_mounttw10_38k` (25 M, 950 h, 38,000 steps, 1.8×10¹⁷ FLOPs): validation 7.97 / 5.21 / 3.04 / 3.47,
+TotalCapture 10.99 / 10.28 / 4.82 / 5.44 (SIP ° / angular ° / positional cm / mesh cm). Pretraining only, one seed.
+
+| 1.8×10¹⁷ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 2.7 M | 357,000 | queued (card 4) | |
+| 4.8 M | 180,000 | 4.88 | 11.07 |
+| 10.7 M (three seeds) | 90,000 | 4.94 | 10.90 |
+| 25 M | 38,000 | 5.21 | 10.99 |
+| 57 M | 17,000 | 5.54 | 11.43 |
+
+- The new cell falls where the three-point fit put it, between 10.7 M and 57 M: the TotalCapture minimum stays at 10.7 M and the
+  fitted best size moves from 11.6 M to 12.0 M (about 81,000 steps). All three fitted budgets now rest on four to six sizes.
+- Fitted best size on TotalCapture: 2.5 M, 4.6 M, 12.0 M at 3.5×10¹⁶, 7.9×10¹⁶, 1.8×10¹⁷ FLOPs; exponent 0.97 (0.95 to 1.04 with
+  any one cell left out). The climb still stops at the two higher budgets (best finished size 10.7 M at each).
+- Validation angular error is in order with the smallest size best again (4.88 at 4.8 M); 2.7 M for this budget is queued.
+
+**Card 5:** the pre-queued cells on 1,908 h started by themselves at 03:01 UTC (`s6_d384x6_noTC_AXdirBER_tok_mounttw10_40k`
+confirmed: 10.7 M, 1,908 h, 40,000 steps).

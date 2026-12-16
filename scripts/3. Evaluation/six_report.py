@@ -1364,7 +1364,7 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                     + ". That is steeper than the 0.5 reported for language models and motion generation: here the best schedule stays near the same length while the model grows. "
                     + (f"<b>The climb does not continue:</b> at {' and '.join(blab(C0 * RB ** k) for k, _ in stall)} FLOPs the best finished size is {(f'{stall[0][1][0] / 1e6:.1f} M at each' if len({z[0] for _, z in stall}) == 1 and len(stall) > 1 else ' and '.join(f'{z[0] / 1e6:.1f} M' for _, z in stall))}, ahead of the larger models trained there, "
                        "so on 950 h the best size stops near 10 M and a single exponent would misstate the curve. " if stall and len(stall) == len(later) else "")
-                    + "Most cells are one seed, and a fit through exactly three sizes has no residual to judge it by. ")
+                    + "Most cells are one seed" + (", and a fit through exactly three sizes has no residual to judge it by. " if any(len(g2c(k, "tc", "sip")) == 3 for k, _ in vt) else ". "))
         turned = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "val", "ang"))]
         turned_tc = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "tc", "sip"))]
         A("<p class='muted'>Seed means of finished runs; hover a point for its steps, exact compute and all four measures. Validation is 285 held-out AMASS sequences with synthetic sensors (a fixed 2 % of AMASS, the same for every run and never trained on), the closest thing here to a held-out loss; "
