@@ -7306,3 +7306,22 @@ DIP-IMU test after the standard fine-tune, with RoMo (1,908 h), by size and sche
   seed; its second seed's fine-tune is at step 1,250 of 1,500).
 - On TotalCapture before adaptation this model was no better than its 90,000-step version (10.90 against 10.69); after the
   fine-tune it is slightly better. The joint run is the remaining reading.
+
+### Update 20:02 ET, 15 Dec — second 57 M + RoMo seed fine-tunes to 11.87: the RoMo gain after the fine-tune at 57 M is not established
+
+`ft_d768x8_noTC_AXdirBER_tok_mounttw10_90k_s2`: DIP-IMU test 11.87 / 6.50 / 4.01 / 4.82 (SIP ° / angular ° / positional cm / mesh cm);
+seed 1 was 11.61 / 6.42 / 3.93 / 4.71. Two-seed mean 11.74 / 6.46 / 3.97 / 4.77. Joint run started 00:41 UTC.
+
+| DIP-IMU test, fine-tuned, 90,000 steps | 25 M | 57 M |
+|---|---|---|
+| 950 h | 12.01 (11.86, 12.15) | 11.89 (one seed) |
+| 1,908 h (+ RoMo) | 11.95 (11.94, 11.95) | 11.74 (11.61, 11.87) |
+
+- **Correction to the 09:32 ET entry of today:** it read a 0.28° RoMo gain after the fine-tune at 57 M from one seed a side. With
+  the second seed the gain is 0.15° and the two RoMo seeds are 0.26° apart, the second one level with the 950 h run (11.87 against
+  11.89). After the standard fine-tune RoMo is not established at any size: 0.02°, −0.03°, 0.06° and now 0.15° ± seed spread.
+  The statement that survives is the one under joint training (0.25° at 25 M with two seeds a side; 57 M pending its second seed).
+- 11.61 is therefore not a level this model reaches reliably; the best fine-tuned scores backed by more than one run are
+  25 M + RoMo (11.95, two seeds; 11.84 at 180,000 steps) and the 10.7 M long runs (12.03 on two seeds at 180,000 steps; 11.71 at
+  360,000 steps, one seed).
+- Size after the fine-tune on 1,908 h still orders the models: 12.34 / 12.19 / 11.95 / 11.74.
