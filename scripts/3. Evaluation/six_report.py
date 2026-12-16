@@ -1124,8 +1124,13 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             word = lambda d: f"{f2(abs(d))}° {'worse' if d > 0 else 'better'}"
             return (f"{SIMR[i][0]}, after adaptation: the standard fine-tune reads {f2(mval(f_))}° against {f2(mval(cf))}° for clean synthetic sensors ({word(df)}); joint training reads {f2(mval(j_))}° against {f2(mval(cj))}° ({word(dj)}), "
                     f"with TotalCapture afterwards {f2(mval(j_, 'tc'))}° against {f2(mval(cj, 'tc'))}° ({word(dt)}). "
-                    + ("<b>On DIP-IMU test neither adaptation moves by more than 0.1°</b>" if max(abs(df), abs(dj)) < 0.1 else "<b>The two adaptations point in opposite directions</b>" if df * dj < 0 else "<b>Both adaptations point the same way</b>")
-                    + (", each from one seed of the simulation arm. " if max(len(f_), len(j_)) == 1 else f" (simulation arm: {len(f_)} seed{'s' if len(f_) > 1 else ''} fine-tuned, {len(j_)} under joint training). "))
+                    + (lambda sep, sl: (("<b>On DIP-IMU test the seeds of the two arms overlap under both adaptations</b>" if not sep(f_, cf) and not sep(j_, cj) else
+                                          "<b>On DIP-IMU test the two arms separate under " + ("both adaptations" if sep(f_, cf) and sep(j_, cj) else "the fine-tune only" if sep(f_, cf) else "joint training only") + "</b>")
+                                         + f" (fine-tune {sl(f_)} against {sl(cf)}; joint {sl(j_)} against {sl(cj)}; two seeds an arm). ") if min(len(f_), len(j_), len(cf), len(cj)) > 1 else
+                       (("<b>On DIP-IMU test neither adaptation moves by more than 0.1°</b>" if max(abs(df), abs(dj)) < 0.1 else "<b>The two adaptations point in opposite directions</b>" if df * dj < 0 else "<b>Both adaptations point the same way</b>")
+                        + (", each from one seed of the simulation arm. " if max(len(f_), len(j_)) == 1 else f" (simulation arm: {len(f_)} seed{'s' if len(f_) > 1 else ''} fine-tuned, {len(j_)} under joint training). ")))(
+                           lambda a_, b_: max(val(r, "dip") for r in a_) < min(val(r, "dip") for r in b_) or min(val(r, "dip") for r in a_) > max(val(r, "dip") for r in b_),
+                           lambda rr: ", ".join(f2(val(r, "dip")) for r in rr)))
         A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; seed values in brackets; a step count is a run still training. The simulation is applied to AMASS and Nymeria windows alike, in pretraining only (the fine-tune and the joint run are the standard ones); "
           "labels and clips are the same in all four rows. "
           + sread(1) + sadapt(1) + sread(2) + sadapt(2)

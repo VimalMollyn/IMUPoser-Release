@@ -7472,3 +7472,31 @@ the 57 M comparison with its seed counts.
 
 Card 4 moved on by itself to the next cell in its chain, `s6_d192x6_noTC_AXdirBE_tok_mounttw10_357k` (2.7 M at 357,000 steps,
 1.8×10¹⁷ FLOPs).
+
+### Update 03:03 ET, 16 Dec — quarter-scale simulation, second seed, joint training: 12.55 (seed 1: 12.23); nothing on DIP-IMU
+
+`jt_d256x6_noTC_AXdsyn_tok_sim025_90k_s2`: DIP-IMU test 12.55 / 6.28 / 4.17 / 5.00, TotalCapture afterwards 11.89 / 11.14 / 5.09 / 5.72.
+This completes the second seed of the quarter-scale arm (4.8 M, 312 h, synthetic sensors on suit-skeleton labels).
+
+| SIP °, two seeds an arm | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| Clean synthetic sensors | 11.95 (11.84, 12.07) | 12.39 (12.38, 12.39) | 12.25 (12.16, 12.33) | 11.98 (11.92, 12.03) |
+| Simulation, quarter scale | 11.79 (11.76, 11.83) | 12.38 (12.28, 12.47) | 12.39 (12.23, 12.55) | 11.81 (11.73, 11.89) |
+| Measured Xsens trackers | 11.76 (11.72, 11.81) | 12.41 (12.40, 12.42) | 12.22 (12.28, 12.16) | 11.87 (11.88, 11.86) |
+
+- **On DIP-IMU test the simulation does nothing under either adaptation:** the seeds of the two arms overlap (fine-tune 12.28, 12.47
+  against 12.38, 12.39; joint 12.23, 12.55 against 12.16, 12.33). The joint seeds of the simulation arm are 0.32° apart, the widest
+  pair in this table.
+- **On TotalCapture it is 0.16-0.17° ahead of clean synthetic before and after joint training,** level with measured trackers; the
+  seeds of the two arms touch (11.83 against 11.84 before, 11.89 against 11.92 after).
+- Final reading of the arm, with the held-out result of 01:36: the quarter-scale simulation moves a model trained without measured
+  sensors about half-way to one trained with them on real Xsens recordings (TotalCapture 0.16°, AnDy 0.63°, Virginia Tech 0.55°;
+  not Emokine), and changes nothing once the model is adapted to DIP-IMU. No further simulation runs are queued.
+
+**Card 1 slot refilled (08:05 UTC):** the smallest fixed-compute budget (3.5×10¹⁶ FLOPs) on the 1,908 h data, pretraining only, same
+sizes and steps as the 950 h cells: `s6_d384x6_noTC_AXdirBER_tok_mounttw10_18k` (confirmed: 10.7 M, 1,908 h, 18,000 steps), then
+4.8 M at 40,000, 2.7 M at 71,000 and 1.2 M at 158,000 steps. With the cells already running on cards 3 and 5 this gives the
+1,908 h data three budgets (3.5×10¹⁶, 7.9×10¹⁶, 1.8×10¹⁷) for its own best-size fit.
+
+Page: the adapted sentence of a simulation arm with two seeds now compares the seeds of the arms instead of the sign of two mean
+differences (it read "point in opposite directions" for −0.01° and +0.14°).
