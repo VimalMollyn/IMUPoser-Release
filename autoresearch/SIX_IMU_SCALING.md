@@ -7325,3 +7325,15 @@ seed 1 was 11.61 / 6.42 / 3.93 / 4.71. Two-seed mean 11.74 / 6.46 / 3.97 / 4.77.
   25 M + RoMo (11.95, two seeds; 11.84 at 180,000 steps) and the 10.7 M long runs (12.03 on two seeds at 180,000 steps; 11.71 at
   360,000 steps, one seed).
 - Size after the fine-tune on 1,908 h still orders the models: 12.34 / 12.19 / 11.95 / 11.74.
+
+### Queue note 20:35 ET, 15 Dec — first fixed-compute cells on 1,908 h queued for card 5
+
+No new result. The card 5 slot that frees when 25 M at 38,000 steps finishes (step 35,000 at 01:10 UTC; its chain was cut after
+it) is pre-filled, waiting on that run's log: three pretraining cells of the same grid on the 1,908 h data (with RoMo), names
+`s6_<size>_noTC_AXdirBER_tok_mounttw10_<steps>k`: 10.7 M at 40,000 and 2.7 M at 159,000 steps (7.9×10¹⁶ FLOPs, next to the
+existing 4.8 M at 90,000) and 25 M at 38,000 steps (1.8×10¹⁷, next to 4.8 M at 180,000 and 10.7 M at 90,000).
+
+Why: on 950 h the best size climbs to about 10 M and stops. Existing runs already hint that with RoMo it sits higher (at
+4×10¹⁷ FLOPs 25 M at 90,000 steps reads 10.69 on TotalCapture against 10.81 for 10.7 M at 180,000; on 950 h the order is the
+other way round, 11.02 against 10.68). A second set of curves turns "more data raises the best size" from two cells into a fit.
+The page section only draws the 950 h recipe so far; the 1,908 h curves are added when a budget has three sizes.
