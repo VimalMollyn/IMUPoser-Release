@@ -211,7 +211,8 @@ def chart_iso(curves, ylabel, xticks, w=540, h=372, right=92):
             l0, l1 = math.log10(solid[0][0]), math.log10(solid[-1][0]); f = lambda u: fit[0] * u * u + fit[1] * u + fit[2]
             g.append(f"<polyline fill='none' stroke='{col}' stroke-width='2' stroke-dasharray='6 4' points='" + " ".join(f"{X(10 ** (l0 + (l1 - l0) * i / 40)):.1f},{Y(f(l0 + (l1 - l0) * i / 40)):.1f}" for i in range(41)) + "'/>")
             uv = -fit[1] / (2 * fit[0]); u = min(max(uv, l0), l1)
-            best = (10 ** u, f(u), f"{c['name']} FLOPs\n" + (f"lowest point of the fitted curve: {10 ** u:.1f} M parameters" if l0 < uv < l1 else
+            lowm = min(solid, key=lambda p: p[1])[0]; atedge = lowm in (solid[0][0], solid[-1][0])   # the best finished size is the smallest or largest measured: not an optimum yet
+            best = (10 ** u, f(u), f"{c['name']} FLOPs\n" + (f"lowest point of the fitted curve: {10 ** u:.1f} M parameters" + (f"\nthe best finished size is still the {'smallest' if lowm == solid[0][0] else 'largest'} measured: not bracketed yet" if atedge else "") if l0 < uv < l1 else
                                                               f"best at the {'smallest' if uv <= l0 else 'largest'} size measured ({10 ** u:.1f} M): the optimum is not bracketed yet"))
         else:
             if len(solid) > 1:
@@ -1375,27 +1376,38 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         def islope(v):
             xs = [math.log10(C0 * RB ** k) for k, _ in v]; ys = [math.log10(n) for _, n in v]; mx, my = mean(xs), mean(ys)
             return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+        inner = lambda k, sc, key: (lambda v: len(v) > 2 and min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, sc, key))   # a smaller and a larger finished size are both worse
         def iexp():
-            vt = [(k, n) for k, n in ((k, ivert(k, "tc", "sip")) for k in three) if n]
+            vt = [(k, n) for k, n in ((k, ivert(k, "tc", "sip")) for k in three if inner(k, "tc", "sip")) if n]
             if len(vt) < 3:
                 return ""
+            j = next((i for i in range(1, len(vt)) if vt[i][1] <= 1.3 * vt[i - 1][1]), len(vt))   # first budget whose fitted best size is no longer clearly above the one before
+            rise, flat = vt[:j], (vt[j - 1:] if j < len(vt) else [])
             jack = []                                               # the exponent with any one cell left out (budgets with four or more sizes)
-            for k, _ in vt:
+            for k, _ in rise:
                 for n_, _, _ in g2c(k, "tc", "sip"):
-                    alt = [(kk, ivert(kk, "tc", "sip", drop=n_ if kk == k else None)) for kk, _ in vt]
+                    alt = [(kk, ivert(kk, "tc", "sip", drop=n_ if kk == k else None)) for kk, _ in rise]
                     if all(n for _, n in alt) and len(g2c(k, "tc", "sip")) > 3:
                         jack.append(islope(alt))
             later = [(k, min(g2c(k, "tc", "sip"), key=lambda z: z[1])) for k in kb if k > max(k_ for k_, _ in vt) and nfin(k) > 1]
-            stall = [z for z in later if z[1][0] <= 1.3 * vt[-1][1]]
-            vv = [(k, n) for k, n in ((k, ivert(k, "val", "ang")) for k in three) if n]
-            return ("<b>Fitted best size on TotalCapture:</b> " + "; ".join(f"{n / 1e6:.1f} M at {blab(C0 * RB ** k)} FLOPs (about {round(C0 * RB ** k / FLOPS(n, 1), -3):,.0f} steps)" for k, n in vt)
-                    + f". Over these {len(vt)} budgets the best size grows as compute to the power {islope(vt):.2f}"
-                    + (f" ({min(jack):.2f} to {max(jack):.2f} with any one cell left out)" if len(jack) > 1 else "")
-                    + (f"; the validation curves give {islope(vv):.2f} from their {len(vv)} fitted budgets" if len(vv) > 2 else "")
-                    + ". That is steeper than the 0.5 reported for language models and motion generation: here the best schedule stays near the same length while the model grows. "
-                    + (f"<b>The climb does not continue:</b> at {' and '.join(blab(C0 * RB ** k) for k, _ in stall)} FLOPs the best finished size is {(f'{stall[0][1][0] / 1e6:.1f} M at each' if len({z[0] for _, z in stall}) == 1 and len(stall) > 1 else ' and '.join(f'{z[0] / 1e6:.1f} M' for _, z in stall))}, ahead of the larger models trained there, "
-                       "so on 950 h the best size stops near 10 M and a single exponent would misstate the curve. " if stall and len(stall) == len(later) else "")
-                    + "Most cells are one seed" + (", and a fit through exactly three sizes has no residual to judge it by. " if any(len(g2c(k, "tc", "sip")) == 3 for k, _ in vt) else ". "))
+            stall = [z for z in later if z[1][0] <= 1.3 * vt[-1][1]]; stall = stall if len(stall) == len(later) else []
+            vv = [(k, n) for k, n in ((k, ivert(k, "val", "ang")) for k in three if inner(k, "val", "ang")) if n]
+            stp = lambda k, n: round(C0 * RB ** k / FLOPS(n, 1), -3)
+            out = "<b>Fitted best size on TotalCapture:</b> " + "; ".join(f"{n / 1e6:.1f} M at {blab(C0 * RB ** k)} FLOPs (about {stp(k, n):,.0f} steps)" for k, n in vt) + ". "
+            if len(rise) > 2:
+                out += (f"Over {'these' if len(rise) == len(vt) else 'the first'} {len(rise)} budgets the best size grows as compute to the power {islope(rise):.2f}"
+                        + (f" ({min(jack):.2f} to {max(jack):.2f} with any one cell left out)" if len(jack) > 1 else "")
+                        + (f"; the validation curves give {islope(vv):.2f} from their {len(vv)} fitted budgets" if len(vv) > 2 else "")
+                        + ". That is steeper than the 0.5 reported for language models and motion generation: here the best schedule stays near the same length while the model grows. ")
+            if flat or stall:
+                parts = ([("the fitted best size is " + " and ".join(f"{n / 1e6:.1f} M at {blab(C0 * RB ** k)}" for k, n in flat) + " FLOPs")] if flat else []) \
+                    + ([f"at {' and '.join(blab(C0 * RB ** k) for k, _ in stall)} FLOPs the best finished size is "
+                        + (f"{stall[0][1][0] / 1e6:.1f} M at each" if len({z[0] for _, z in stall}) == 1 and len(stall) > 1 else " and ".join(f"{z[0] / 1e6:.1f} M" for _, z in stall))
+                        + ", ahead of the larger models trained there"] if stall else [])
+                out += ("<b>The climb " + ("then stops" if flat else "does not continue") + ":</b> " + ", and ".join(parts) + ". "
+                        + (f"So on 950 h the best size settles near {mean([n for _, n in flat]) / 1e6:.0f} M and the added compute goes into steps (about {stp(*flat[0]):,.0f} at {blab(C0 * RB ** flat[0][0])} against {stp(*flat[-1]):,.0f} at {blab(C0 * RB ** flat[-1][0])} FLOPs); "
+                           f"one exponent over all {len(vt)} fitted budgets ({islope(vt):.2f}) would misstate the curve. " if flat else "So on 950 h the best size stops near 10 M and a single exponent would misstate the curve. "))
+            return out + "Most cells are one seed" + (", and a fit through exactly three sizes has no residual to judge it by. " if any(len(g2c(k, "tc", "sip")) == 3 for k, _ in vt) else ". ")
         turned = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "val", "ang"))]
         turned_tc = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "tc", "sip"))]
         A("<p class='muted'>Seed means of finished runs; hover a point for its steps, exact compute and all four measures. Validation is 285 held-out AMASS sequences with synthetic sensors (a fixed 2 % of AMASS, the same for every run and never trained on), the closest thing here to a held-out loss; "

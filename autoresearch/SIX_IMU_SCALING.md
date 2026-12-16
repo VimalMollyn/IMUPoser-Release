@@ -7598,3 +7598,31 @@ Card 5 went on to `s6_d192x6_noTC_AXdirBER_tok_mounttw10_159k` by itself.
   with fine-tune and joint run. On 950 h the 360,000-step run is the best 10.7 M model (joint 11.56, fine-tuned 11.71, one seed);
   with RoMo the schedule gain is the clearest in the study, so this is the run that tests whether data and steps stack below the
   11.6° level. It is also the third size of the 8.9×10¹⁷ budget on 1,908 h. About three days on that card.
+
+### Update 11:32 ET, 16 Dec — fixed-compute grid: 4.8 M at 400,000 steps; the 4×10¹⁷ budget turns, and the fitted best size has stopped growing
+
+`s6_d256x6_noTC_AXdirBE_tok_mounttw10_400k` (4.8 M, 950 h, 400,000 steps, 4×10¹⁷ FLOPs, pretraining): validation 6.81 / 4.63 / 2.47 / 2.81,
+TotalCapture 11.08 / 10.25 / 4.71 / 5.33. One seed.
+
+| 4×10¹⁷ FLOPs | steps | validation angular ° | TotalCapture SIP ° |
+|---|---|---|---|
+| 4.8 M | 400,000 | 4.63 | 11.08 |
+| 10.7 M (two seeds) | 180,000 | 4.68 | 10.68 |
+| 25 M (two seeds) | 90,000 | 4.86 | 11.02 |
+| 57 M | 40,000 | training (card 4) | |
+
+- **TotalCapture turns inside the measured sizes at this budget too:** 10.7 M is 0.40° below 4.8 M and 0.34° below 25 M. Fitted best
+  size 11.4 M (about 189,000 steps). Four budgets now have a bracketed minimum on TotalCapture.
+- **The fitted best size has stopped growing:** 2.5 M, 4.6 M, 12.0 M, 11.4 M at 3.5×10¹⁶, 7.9×10¹⁶, 1.8×10¹⁷, 4×10¹⁷ FLOPs. Over the
+  first three it grows as compute to the power 0.96 (0.94 to 1.03 with one cell left out); from 1.8×10¹⁷ on it stays near 12 M and the
+  added compute goes into steps (81,000 against 189,000). At 8.9×10¹⁷ the best finished size is again 10.7 M. One exponent over all
+  four fitted budgets would read 0.68 and describe neither stretch.
+- **4.8 M does not use the long schedule on TotalCapture:** 11.14 (two seeds), 11.07 and 11.08 at 90,000, 180,000 and 400,000 steps,
+  while its validation angular error keeps falling (5.21, 4.88, 4.63). The small model keeps fitting the synthetic validation motion
+  and stops improving on real sensors, as the larger ones do later.
+- **Validation still has no bracketed minimum at any budget** (the smallest finished size is the best at all four). The page
+  counted three "fitted budgets" for validation from parabolas whose lowest point fell just inside the range; that clause is
+  removed, an optimum now counts only where a smaller and a larger finished size are both worse, and the chart tooltip says "not
+  bracketed yet" in those cases.
+
+Card 2 started `s6_d384x6_noTC_AXdirBER_tok_mounttw10_360k` by itself at 16:06 UTC (queued in the previous entry).
