@@ -1481,16 +1481,36 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
         A(chart_xy(rser, "parameters, millions (log scale)", "SIP error, °", [(4.78, "4.8"), (10.7, "10.7"), (25.3, "25"), (56.8, "57")], w=680, h=350, right=150))
         n57 = len([r for r in seeds(RT("d768x8")) if done(r)])
         g3 = lambda pre, sc, tag: mval([r for r in seeds(RT(tag, pre)) if done(r)], sc)
-        A("<p class='muted'>The one recipe with a run at every size from 4.8 M to 57 M; two pretraining seeds at 4.8 M, 10.7 M and 25 M" + (", one at 57 M" if n57 == 1 else "") + "; hover a point for all four measures. "
-          + ("" if not done(RT("d768x8", "ft_")) else
-             f"After the standard fine-tune each step in size pays more than the one before ({f2(g3('ft_', 'dip', 'd256x6'))}° → {f2(g3('ft_', 'dip', 'd384x6'))}° → {f2(g3('ft_', 'dip', 'd512x8'))}° → {f2(g3('ft_', 'dip', 'd768x8'))}°). "
-             f"On TotalCapture before adaptation the curve flattens at 25 M and the 57 M model is back at the 4.8 M level ({f2(g3('s6_', 'tc', 'd256x6'))}° → {f2(g3('s6_', 'tc', 'd384x6'))}° → {f2(g3('s6_', 'tc', 'd512x8'))}° → {f2(g3('s6_', 'tc', 'd768x8'))}°): "
-             "all four were trained for 90,000 steps, and at 10.7 M doubling the schedule was worth "
-             + f2(mval([r for r in seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k') if done(r)], 'tc') - mval([r for r in seeds('s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k') if done(r)], 'tc'))
-             + "° on this measure, so the large models are probably under-trained for it. ")
-          + ("The 57 M joint run is still training." if not done(RT("d768x8", "jt_")) else
-             f"Under joint training the curve reads {f2(g3('jt_', 'dip', 'd256x6'))}° → {f2(g3('jt_', 'dip', 'd384x6'))}° → {f2(g3('jt_', 'dip', 'd512x8'))}° → {f2(g3('jt_', 'dip', 'd768x8'))}°"
-             + (": the 57 M model is level with the 25 M one there, so its gain shows only after the fine-tune." if abs(g3('jt_', 'dip', 'd768x8') - g3('jt_', 'dip', 'd512x8')) < 0.1 else "."))
+        fsd = lambda pre, sc, tag: [val(r, sc) for r in seeds(RT(tag, pre)) if done(r)]
+        SZT = ("d256x6", "d384x6", "d512x8", "d768x8"); arrow = lambda v: " → ".join(f2(x) + "°" for x in v)
+        def rt_ft():                                          # "each step pays more" only while the seed means say so
+            v = [g3("ft_", "dip", t_) for t_ in SZT]; st = [v[i_] - v[i_ + 1] for i_ in range(3)]; s57 = fsd("ft_", "dip", "d768x8")
+            if st[0] < st[1] < st[2]:
+                return f"After the standard fine-tune each step in size pays more than the one before ({arrow(v)}). "
+            return (f"After the standard fine-tune the curve reads {arrow(v)}" + (": every step in size pays" if min(st) > 0 else "")
+                    + (f", though the two 57 M seeds ({f2(min(s57))} and {f2(max(s57))}°) are further apart than the last step. " if len(s57) > 1 and max(s57) - min(s57) > abs(st[2]) else ". "))
+        def rt_tc():                                          # TotalCapture before adaptation, and whether a longer schedule changes the picture
+            v = [g3("s6_", "tc", t_) for t_ in SZT]
+            l10 = [r for r in seeds("s6_d384x6_noTC_AXdirBER_tok_mounttw10_180k") if done(r)]; l25 = [r for r in seeds("s6_d512x8_noTC_AXdirBER_tok_mounttw10_180k") if done(r)]
+            d950 = mval([r for r in seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_90k") if done(r)], "tc") - mval([r for r in seeds("s6_d384x6_noTC_AXdirBE_tok_mounttw10_180k") if done(r)], "tc")
+            head = (f"On TotalCapture before adaptation the curve flattens at 25 M and the 57 M model is back at the 4.8 M level ({arrow(v)}). " if abs(v[3] - v[0]) < 0.1 and v[2] < v[1]
+                    else f"On TotalCapture before adaptation the curve reads {arrow(v)}. ")
+            if not (l10 and l25):
+                return head + f"All four were trained for 90,000 steps; at 10.7 M on 950 h doubling the schedule was worth {f2(d950)}° on this measure. "
+            a_, b_ = mval(l10, "tc"), mval(l25, "tc")
+            return (head + "All four were trained for 90,000 steps. "
+                    + ("<b>A longer schedule does not explain the flattening:</b> with RoMo, " if max(v[1] - a_, v[2] - b_) < 0.1 else "With RoMo, ")
+                    + f"180,000 steps read {f2(a_)}° at 10.7 M and {f2(b_)}° at 25 M against {f2(v[1])}° and {f2(v[2])}° at 90,000 (on 950 h the same doubling was worth {f2(d950)}° at 10.7 M). The 57 M model has not been trained longer. ")
+        def rt_jt():
+            v = [g3("jt_", "dip", t_) for t_ in SZT]; j57, j25, f57 = fsd("jt_", "dip", "d768x8"), fsd("jt_", "dip", "d512x8"), fsd("ft_", "dip", "d768x8")
+            if abs(v[3] - v[2]) >= 0.1:
+                return f"Under joint training the curve reads {arrow(v)}."
+            d_ = g3("ft_", "dip", "d512x8") - g3("ft_", "dip", "d768x8")
+            return (f"Under joint training the curve reads {arrow(v)}: the 57 M model is level with the 25 M one there" + (" (two seeds each)" if len(j57) > 1 and len(j25) > 1 else "")
+                    + f"; after the fine-tune it is {f2(abs(d_))}° {'ahead' if d_ > 0 else 'behind'}" + (f" in the mean, with its two seeds {f2(max(f57) - min(f57))}° apart." if len(f57) > 1 else " (one seed)."))
+        A("<p class='muted'>The one recipe with a run at every size from 4.8 M to 57 M; " + ("two pretraining seeds at every size" if n57 > 1 else "two pretraining seeds at 4.8 M, 10.7 M and 25 M, one at 57 M") + "; hover a point for all four measures. "
+          + ("" if not done(RT("d768x8", "ft_")) else rt_ft() + rt_tc())
+          + ("The 57 M joint run is still training." if not done(RT("d768x8", "jt_")) else rt_jt())
           + "</p>")
         DT = lambda tag, pre="s6_": f"{pre}{tag}_noTC_AXdirBE_tok_mounttw10_90k"
         def dpts(fn, pre, sc, what):
@@ -1519,6 +1539,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
               f"{sg(gd('jt_', 'dip', 'd256x6'))}°, {sg(gd('jt_', 'dip', 'd384x6'))}° and {sg(gd('jt_', 'dip', 'd512x8'))}° on DIP-IMU test under joint training (a minus sign means the larger set is behind). "
               + ("<b>Under joint training the added data pays at 25 M and not below it</b>: there the two seeds on 1,908 h are both under the two on 950 h. " if apart("jt_", "dip", "d512x8") and not apart("jt_", "dip", "d384x6") else "")
               + ("On TotalCapture the seed ranges are apart at 25 M as well. " if apart("s6_", "tc", "d512x8") else "")
+              + ((lambda na, nb: f"At 57 M the same comparison reads {sg(gd('s6_', 'tc', 'd768x8'))}° on TotalCapture and {sg(gd('jt_', 'dip', 'd768x8'))}° under joint training, from {na} seed{'s' if na > 1 else ''} on 950 h and {nb} on 1,908 h"
+                                  + ("; a second 950 h seed is training. " if na == 1 else ". "))(len([r for r in seeds(DT("d768x8", "jt_")) if done(r)]), len([r for r in seeds(RT("d768x8", "jt_")) if done(r)])) if gd("jt_", "dip", "d768x8") is not None else "")
               + ("The 57 M model exists on 1,908 h only; its 950 h run is training.</p>" if not done(DT("d768x8")) else "</p>"))
 
     rows = []

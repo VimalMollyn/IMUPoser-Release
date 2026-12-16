@@ -7420,3 +7420,32 @@ adapted to DIP-IMU, and nothing on top of the best recipe (measured Nymeria in t
 
 Page: second seed added to the held-out table and both held-out charts; the readings use arm means over seeds; the adapted
 sentence states the seed count per protocol; the Emokine clause reads from the data.
+
+### Update 02:04 ET, 16 Dec — 57 M + RoMo, joint training, second seed: 11.60 (seed 1: 11.57)
+
+`jt_d768x8_noTC_AXdirBER_tok_mounttw10_90k_s2`: DIP-IMU test 11.60 / 6.21 / 3.87 / 4.65, TotalCapture afterwards
+11.18 / 11.04 / 4.70 / 5.34 (seed 1: 11.57 / 6.20 / 3.86 / 4.62 and 11.12 / 11.07 / 4.69 / 5.32). The two seeds are 0.03° apart.
+
+The 1,908 h recipe now has two seeds at every size, 90,000 steps (SIP °, seeds in brackets):
+
+| | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 4.8 M | 10.98 (10.97, 10.99) | 12.34 (12.36, 12.32) | 12.10 (12.10, 12.11) | 11.61 (11.60, 11.62) |
+| 10.7 M | 10.77 (10.81, 10.72) | 12.19 (12.22, 12.16) | 12.00 (11.96, 12.03) | 11.20 (11.26, 11.13) |
+| 25 M | 10.69 (10.68, 10.70) | 11.95 (11.94, 11.95) | 11.58 (11.65, 11.51) | 11.07 (11.00, 11.14) |
+| 57 M | 10.98 (10.96, 11.00) | 11.74 (11.61, 11.87) | 11.59 (11.57, 11.60) | 11.15 (11.12, 11.18) |
+
+- **Under joint training 57 M is level with 25 M (11.59 against 11.58, two seeds each).** The step from 10.7 M to 25 M is the one that
+  pays (0.42°); going on to 57 M adds nothing there, and loses 0.29° on TotalCapture before adaptation.
+- After the fine-tune 57 M is 0.20° ahead of 25 M in the mean, with its own two seeds 0.26° apart: not established.
+- The "level near 11.6° under joint training" of the previous entry now has two seeds on two of its routes (25 M and 57 M with RoMo).
+- Data effect at 57 M under joint training: 11.91 on 950 h (one seed) against 11.59 on 1,908 h (two seeds), 0.32°; at 25 M it is
+  0.25° on two seeds a side.
+
+**Card 2 slot refilled (07:06 UTC):** `s6_d768x8_noTC_AXdirBE_tok_mounttw10_90k_s2` (57 M, 950 h, seed 2; confirmed), then its fine-tune
+and joint run: the missing second seed on the 950 h side of the data comparison at 57 M (about three days on that card).
+
+Page: the size-curve paragraph of the current recipe no longer says "each step in size pays more than the one before" (false with
+the 57 M seed mean) or that the large models are "probably under-trained" on TotalCapture (the 180,000-step runs with RoMo at
+10.7 M and 25 M are no better than the 90,000-step ones); both sentences now follow the data. The doubled-data paragraph states
+the 57 M comparison with its seed counts.
