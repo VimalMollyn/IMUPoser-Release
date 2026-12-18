@@ -1,0 +1,127 @@
+{
+ "note": "Published six-IMU results, local SIP error in degrees, as collected on 2026-12-17 by an agent from the papers' own tables (see autoresearch/agents/sota/REPORT.md). Not re-read by the lead. null = not reported. All rows are single models scored online unless 'mode' says otherwise; all train on AMASS (TotalCapture's motion capture included, by the TransPose data list) with synthetic sensors and fine-tune on DIP-IMU train unless 'train' says otherwise.",
+ "columns": {
+  "dip": "DIP-IMU test",
+  "tc_dip": "TotalCapture, DIP calibration",
+  "tc_off": "TotalCapture, official calibration"
+ },
+ "rows": [
+  {
+   "name": "DIP",
+   "year": 2018,
+   "mode": "online, 5 future frames",
+   "dip": 17.1,
+   "tc_dip": 18.62,
+   "tc_off": 18.73,
+   "source": "PIP Table 3; PNP Table 1",
+   "url": "https://arxiv.org/pdf/2203.08528"
+  },
+  {
+   "name": "TransPose",
+   "year": 2021,
+   "mode": "online, 5 future frames",
+   "dip": 16.68,
+   "tc_dip": 16.58,
+   "tc_off": 18.12,
+   "source": "PIP Table 3; PNP Table 1",
+   "url": "https://arxiv.org/pdf/2203.08528"
+  },
+  {
+   "name": "TransPose, offline",
+   "year": 2021,
+   "mode": "offline",
+   "dip": 13.97,
+   "tc_dip": 14.71,
+   "tc_off": null,
+   "source": "PIP Table 3",
+   "url": "https://arxiv.org/pdf/2203.08528"
+  },
+  {
+   "name": "TIP",
+   "year": 2022,
+   "mode": "online",
+   "dip": 16.2,
+   "tc_dip": 13.22,
+   "tc_off": 15.62,
+   "source": "DynaIP Table 2; PNP Table 1",
+   "url": "https://arxiv.org/html/2312.02196v2"
+  },
+  {
+   "name": "PIP",
+   "year": 2022,
+   "mode": "online, no future frames",
+   "dip": 15.02,
+   "tc_dip": 12.93,
+   "tc_off": 14.52,
+   "source": "PIP Tables 1 and 3; PNP Table 1",
+   "url": "https://arxiv.org/pdf/2203.08528"
+  },
+  {
+   "name": "DynaIP (AMASS + DIP-IMU)",
+   "year": 2024,
+   "mode": "real time",
+   "dip": 14.11,
+   "tc_dip": 12.42,
+   "tc_off": null,
+   "source": "DynaIP Table 8",
+   "url": "https://arxiv.org/html/2312.02196v2"
+  },
+  {
+   "name": "DynaIP (real Xsens data + DIP-IMU)",
+   "year": 2024,
+   "mode": "real time",
+   "dip": 13.67,
+   "tc_dip": null,
+   "tc_off": null,
+   "source": "DynaIP Table 1 (13.78 in its Table 2)",
+   "url": "https://arxiv.org/html/2312.02196v2"
+  },
+  {
+   "name": "PNP",
+   "year": 2024,
+   "mode": "online",
+   "dip": 13.71,
+   "tc_dip": 10.89,
+   "tc_off": 11.35,
+   "source": "PNP Table 1",
+   "url": "https://arxiv.org/html/2404.19619"
+  },
+  {
+   "name": "ProbIP (real Xsens data + DIP-IMU)",
+   "year": 2025,
+   "mode": "real time",
+   "dip": 13.65,
+   "tc_dip": null,
+   "tc_off": null,
+   "source": "ProbIP Tables 1-3",
+   "url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Kim_Probabilistic_Inertial_Poser_ProbIP_Uncertainty-aware_Human_Motion_Modeling_from_Sparse_ICCV_2025_paper.pdf"
+  },
+  {
+   "name": "GlobalPose",
+   "year": 2025,
+   "mode": "online",
+   "dip": 13.55,
+   "tc_dip": 9.81,
+   "tc_off": 10.17,
+   "source": "GlobalPose Table 1",
+   "url": "https://arxiv.org/html/2505.05010v1"
+  }
+ ],
+ "ours": {
+  "file": "autoresearch/agents/sota/results/protocol_eval.json",
+  "measure": "seqmean (mean of per-sequence means, as the official scorer)",
+  "models": {
+   "online_joint": "our online model after joint training (10.7 M, no look-ahead, 950 h, 90,000 steps)",
+   "offline_joint": "our offline model after joint training (10.7 M, 1,908 h, 180,000 steps, seed 2)",
+   "offline_pretrain": "the same offline model before adaptation",
+   "online_pretrain": "our online model before adaptation"
+  },
+  "sets": {
+   "dip19_theirs": "dip",
+   "tc_dipcalib_ours": "tc_dip",
+   "tc_officalib_theirs": "tc_off",
+   "dip18_ours": "DIP-IMU test on the 18 sequences TransPose and PIP score (the public PNP / GlobalPose files hold 19)"
+  },
+  "caveat": "Our models are trained WITHOUT TotalCapture's motion capture; the published ones with it."
+ }
+}

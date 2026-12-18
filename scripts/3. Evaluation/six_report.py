@@ -5,12 +5,38 @@ tooltips); no libraries, no build step.
                                                         autoresearch/six_imu_report.html (this script alone: rebuild only)
 
 Numbers are read from six_runs.json by run name, so the page follows the runs; the prose around them is written here."""
-import datetime, html, json, math, re
+import datetime, html, json, math, os, re
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(os.environ.get("SIX_REPORT_REPO") or Path(__file__).resolve().parents[2])        # repository root (a copy of this file elsewhere sets it)
 D = json.loads((REPO / "autoresearch/six_runs.json").read_text()); R = D["runs"]
 esc = html.escape
+
+# result files of the agent teams (autoresearch/agents, 16-18 December); any of them may be missing
+AG = REPO / "autoresearch/agents"
+def jload(rel):
+    try:
+        return json.loads((AG / rel).read_text())
+    except (OSError, ValueError):
+        return None
+OR = {k: jload(f"data/results/{k}.json") for k in ("oracle_tc_pre", "oracle_tc_jt", "oracle_dip_ft", "oracle_dip_jt")}
+orv = lambda f, key, k="sip": ((((OR.get(f) or {}).get("res") or {}).get(key) or {}).get("all") or {}).get(k)   # one input variant of one oracle file, all frames
+PUB = jload("sota/published.json"); PE = jload("sota/results/protocol_eval.json")
+pev = lambda m, st, how="seqmean", k="sip": (((PE or {}).get(f"{m}|{st}") or {}).get(how) or {}).get(k)   # our model re-scored under one protocol
+
+
+def tc_const():
+    """TotalCapture, current 4.8 M baseline before adaptation: SIP removed by one constant per subject, one per take, label orientations, label-derived inputs."""
+    r, sc, tk, ori, both = (orv("oracle_tc_pre", k) for k in ("real", "subjconst", "seqconst", "oracle_ori", "oracle_both"))
+    return None if None in (r, sc, tk, ori, both) else {"subj": r - sc, "take": r - tk, "ori": r - ori, "all": r - both}
+
+
+def tc_const_txt():
+    c = tc_const()
+    if not c:
+        return ""
+    return (f"On the current 4.8 M baseline (measured mix with the 10° twist), one constant per subject and sensor removes {c['subj']:.2f}° and one per take {c['take']:.2f}° of the {c['all']:.2f}° that label-derived inputs remove: "
+            + ("most of what is left on TotalCapture is not a constant rotation. " if c["take"] < c["all"] / 2 else "most of what is left on TotalCapture is a constant rotation. "))
 
 
 # ------------------------------------------------------------------ data access
@@ -131,7 +157,8 @@ def chart_dots(rows, xlabel, band=None, lo=None, hi=None, w=720):
 
 def chart_rows(rows, panels, w=980, Lm=300):
     """One line per model, one panel per test set, on shared rows.
-    rows: a string (group heading) or (label, [per panel: [per series: None | (value, tip, open?)]], strong?);
+    rows: a string (group heading) or (label, [per panel: [per series: None | (value, tip, open?, slot?, square?)]], strong?); slot overrides the series' colour,
+    square draws the variant marker of that hue;
     panels: [{title, xlabel, series: [(name, slot)], lo, hi, band?: (x0, x1, label)}]. A value beyond a panel's range is drawn at its edge with an arrow."""
     Tm, rowh, gap = 50, 23, 30; n = len(rows); h = Tm + rowh * n + 46; pw = (w - Lm - 8 - gap * (len(panels) - 1)) / len(panels)
     g = [f"<svg viewBox='0 0 {w} {h}' class='chart' style='min-width:820px' role='img' aria-label='" + esc(" and ".join(p["title"] for p in panels), quote=True) + " by model'>"]
@@ -160,8 +187,9 @@ def chart_rows(rows, panels, w=980, Lm=300):
             g.append(f"<line x1='{x0:.1f}' x2='{xr:.1f}' y1='{y:.1f}' y2='{y:.1f}' class='stem'/>")
             for (name, slot), c in zip(p["series"], cs):
                 if c:
-                    col = f"var(--s{slot})"; op = len(c) > 2 and c[2]
-                    g.append(f"<circle cx='{X(c[0]):.1f}' cy='{y:.1f}' r='4.5' fill='{'var(--panel)' if op else col}' stroke='{col if op else 'var(--panel)'}' stroke-width='2' class='pt' tabindex='0' data-tip='{esc(c[1], quote=True)}'/>")
+                    col = f"var(--s{c[3] if len(c) > 3 and c[3] else slot})"; op = len(c) > 2 and c[2]
+                    shape = f"rect x='{X(c[0]) - 4.2:.1f}' y='{y - 4.2:.1f}' width='8.4' height='8.4'" if len(c) > 4 and c[4] else f"circle cx='{X(c[0]):.1f}' cy='{y:.1f}' r='4.5'"
+                    g.append(f"<{shape} fill='{'var(--panel)' if op else col}' stroke='{col if op else 'var(--panel)'}' stroke-width='2' class='pt' tabindex='0' data-tip='{esc(c[1], quote=True)}'/>")
             lab = " / ".join("–" if not c else f"{c[0]:.2f}" for c in cs) + (" →" if any(c[0] > hi for c in have) else "")
             g.append(f"<text x='{xr + 12:.1f}' y='{y + 4:.1f}' class='vallab'>{lab}</text>")
     g.append("</svg>")
@@ -277,8 +305,13 @@ def build():
     P = []; A = P.append
 
     # ---------------- head
-    A("""<title>Six-IMU Scaling Study</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+    A("""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six-IMU Scaling Study</title>
+<meta name="claude:search" content="Results page of a research study on estimating full-body pose from six body-worn inertial sensors. It reports how model size, training length and training data change accuracy on the DIP-IMU and TotalCapture test sets, with a fixed-compute scaling analysis, a comparison with published systems and screens of new approaches. A long single-column report of tables and inline charts; hover a chart point for its numbers. Also called a scaling study or experiment log.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* layout: measured prose column, full-width panels for charts and tables; same tokens as the 3-IMU results page */
@@ -308,7 +341,10 @@ h4{font-family:var(--body);font-size:.92rem;font-weight:600;margin:1.3em 0 .5em}
 ul{padding-left:1.2em;max-width:76ch} li{margin:.3em 0} code{font-family:var(--mono);font-size:.86em}
 details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:500} summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #tip{position:fixed;z-index:20;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12px;line-height:1.35;padding:6px 9px;border-radius:4px;max-width:260px;white-space:pre-line}
+[hidden]{display:none!important} img{max-width:100%}
 </style>
+</head>
+<body>
 <div class="wrap">""")
     A(f"<div class='eyebrow'>Six IMUs · forearms, lower legs, head, pelvis · 60 Hz · TransPose / PIP / DIP setting · generated {now}</div>")
     A("<h1>What moves full-body pose accuracy from six IMUs: model size, training length or data?</h1>")
@@ -354,9 +390,10 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
     if mo and done("s6_d256x6_90k"):
         t = mo["sets"]["tc"]
         left_li = (f"<li><b>What is left on TotalCapture:</b> a model that had TotalCapture's own motions in training still scores {f2(val('s6_d256x6_90k', 'tc'))}°, so motion data could be worth at most {f2(a90 - val('s6_d256x6_90k', 'tc'))}° and the mixes have half of that. "
-                   f"A large part of the rest is constant: one rotation per sensor and subject, fitted with the labels on other sequences of the same subject, takes the 918 h model from {f2(t['base']['sip'])}° to {f2(t['fold']['sip'])}°. "
-                   + ("" if "across" not in t else f"Fitted on the other subjects it still reaches {f2(t['across']['sip'])}°: most of it is a twist of the forearm and lower-leg sensors that all subjects share. ")
-                   + ("The next lever is on the sensor side (mounting and calibration), not more motion.</li>" if not any(done(r) for r in ("s6_d256x6_noTC_ANBE_tok_mount_90k", "s6_d256x6_noTC_ANBE_tok_mount_90k_s2")) else
+                   f"On the 4.8 M, 918 h model, one rotation per sensor and subject, fitted with the labels on other sequences of the same subject, takes TotalCapture from {f2(t['base']['sip'])}° to {f2(t['fold']['sip'])}°. "
+                   + ("" if "across" not in t else f"Fitted on the other subjects it still reaches {f2(t['across']['sip'])}°: most of that part is a twist of the forearm and lower-leg sensors that all subjects share. ")
+                   + tc_const_txt()
+                   + (("The next lever is on the sensor side (mounting and calibration), not more motion.</li>" if not tc_const() or tc_const()["take"] >= tc_const()["all"] / 2 else "</li>") if not any(done(r) for r in ("s6_d256x6_noTC_ANBE_tok_mount_90k", "s6_d256x6_noTC_ANBE_tok_mount_90k_s2")) else
                       f"Training with a random constant rotation of each sensor on every window takes the same 4.8 M recipe to {f2(mval([r for r in ('s6_d256x6_noTC_ANBE_tok_mount_90k', 's6_d256x6_noTC_ANBE_tok_mount_90k_s2') if done(r)], 'tc'))}° on TotalCapture, "
                       "the best score here, at some cost in angular accuracy on DIP-IMU; the rotation sizes were informed by the diagnostic"
                       + (", and runs that avoid that are in progress.</li>" if not done("s6_d256x6_noTC_ANBE_tok_mount3_90k") else
@@ -410,9 +447,285 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                        + ("" if len(seeds("jt_d384x6_noTC_AXdirBE_tok_90k")) < 2 else
                           f"On DIP-IMU test under joint training the measured mix shows no established gain at 10.7 M: two seeds read {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_AXdirBE_tok_90k'))}°, against {' and '.join(f2(val(r)) for r in seeds('jt_d384x6_noTC_ANBE_tok_90k'))}° for the mix before."))
                     + "</li>"))
+    # ---------------- new approaches (16-18 December): result files written by the agent teams under autoresearch/agents, read at build time
+    ORK = [("real", "as recorded"), ("subjconst", "one constant per subject and sensor removed"), ("seqconst", "one constant per take and sensor removed"),
+           ("oracle_ori", "orientations replaced by the label bones"), ("syn_acc", "accelerations synthesised from the labels"), ("oracle_both", "both: label orientations and synthesised accelerations")]
+    TT = jload("testtime/results/final.json") or {}
+    def ens(sc):
+        """(mean single model, ensemble, number of members) from the test-time team's final file for one test set."""
+        rows = TT.get(sc) or {}; k = next((k for k in rows if re.fullmatch(r"ensemble of \d+", k)), None)
+        return (rows.get("as is"), rows[k], int(k.split()[-1])) if k and rows.get("as is") else (None, None, None)
+    sgn = lambda d, nd=2: "–" if d is None else f"{d:+.{nd}f}".replace("-", "−")
+    nwd = lambda n: ("one", "two", "three", "four")[n - 1] if 0 < n < 5 else str(n)
+    def legend1(h):                                               # one legend entry per series name when two panels share their series
+        seen = set(); return re.sub(r"<span class='leg'>.*?</span>", lambda m: "" if m.group(0) in seen or seen.add(m.group(0)) else m.group(0), h)
+    new_li = []                                                   # at most three sentences in the opening summary
+    # published six-IMU results against ours under their protocol (online, mean over sequences, one joint-trained model for both test sets)
+    PCOL = list((PUB or {}).get("columns", {})); PSET = {v: k for k, v in ((PUB or {}).get("ours", {}).get("sets") or {}).items() if v in PCOL}   # column -> our set key
+    PON = [r for r in (PUB or {}).get("rows", []) if not str(r.get("mode", "")).startswith("offline")]
+    def pbest(col):
+        """The best online published row on one column (lowest SIP) and our online joint-trained model's matched number there."""
+        rows = [r for r in PON if r.get(col) is not None]; o = pev("online_joint", PSET[col]) if col in PSET else None
+        return (min(rows, key=lambda r: r[col]), o) if rows and o is not None else (None, None)
+    pstand = lambda col, what: (lambda b, o: "" if b is None else f"{f2(o)}° on {what} against {f2(b[col])}° for {esc(b['name'])}, {f2(abs(o - b[col]))}° {'ahead' if o < b[col] else 'behind'}")(*pbest(col))
+    if pstand("dip", "") and pstand("tc_dip", ""):
+        new_li.append("Scored as published systems are (online, mean over sequences, one joint-trained model for both test sets), our model reads " + pstand("dip", "DIP-IMU test") + ", and " + pstand("tc_dip", "TotalCapture") + ".")
+    (et0, et1, etn), (ed0, ed1, edn) = ens("tc"), ens("dip")
+    if et1 and ed1:
+        new_li.append(f"Averaging the outputs of existing checkpoints reads {f2(et1['r']['sip'])}° SIP on TotalCapture ({etn} models, not adapted) and {f2(ed1['r']['sip'])}° on DIP-IMU test ({edn} models, joint training), "
+                      f"against {f2(et0['r']['sip'])}° and {f2(ed0['r']['sip'])}° for the mean single model.")
+    gtc = None if None in (orv("oracle_tc_pre", "real"), orv("oracle_tc_pre", "oracle_both")) else orv("oracle_tc_pre", "real") - orv("oracle_tc_pre", "oracle_both")
+    gdp = None if None in (orv("oracle_dip_jt", "real"), orv("oracle_dip_jt", "oracle_both")) else orv("oracle_dip_jt", "real") - orv("oracle_dip_jt", "oracle_both")
+    if gtc is not None and gdp is not None:
+        new_li.append(f"Given orientations and accelerations derived from the labels, the 4.8 M baseline improves by {f2(gtc)}° on TotalCapture but by {f2(gdp)}° on DIP-IMU test after joint training: "
+                      + ("the sensors limit TotalCapture far more than DIP-IMU test." if gdp < gtc / 2 else "the sensors limit both test sets." if gdp > 0.4 else "the sensors limit neither test set much."))
+    new_li = "" if not new_li else "<li><b>New approaches (16–18 December):</b> " + " ".join(new_li) + " <a href='#new'>Details in the next section.</a></li>"
+
+    def against_published():
+        """Published six-IMU results (collected from the papers by an agent) and our models re-scored under their protocol."""
+        A("<h3>Against published results</h3>")
+        if not (PUB and PE and PCOL):
+            A("<p class='muted'>The collected published results or our re-scoring under their protocol are not available.</p>")
+            return
+        A("<p>Published systems are scored online, as the mean of per-sequence means, with one model for both test sets, and train with TotalCapture's motion capture. "
+          "The rest of this page scores an offline model with look-ahead, pools over frames, quotes each test set from a different model and trains without TotalCapture's motion capture. "
+          "Our models below are re-scored under the published protocol; the scorer itself matches the official one.</p>")
+        OM = [("online_joint", "This study: online, joint training", None), ("offline_joint", "This study: offline, joint training", True), ("offline_pretrain", "This study: offline, before adaptation", True)]
+        OM = [z for z in OM if any(pev(z[0], PSET[c]) is not None for c in PCOL if c in PSET)]
+        mdesc = (PUB.get("ours") or {}).get("models") or {}
+        cn = PUB["columns"]
+        link = lambda r: f"<a href='{esc(r['url'], quote=True)}'>{esc(r.get('source', 'paper'))}</a>" if r.get("url") else esc(r.get("source", ""))
+        prow = [[esc(r["name"]), str(r.get("year", "")), esc(r.get("mode", "")) + ("" if not r.get("train") else f"; trained on {esc(r['train'])}")] + [f2(r.get(c)) for c in PCOL] + [link(r)] for r in PUB.get("rows", [])]
+        orow = [[f"<b>{lab}</b>", "", "online" if not off else "offline"] + [f"<b>{f2(pev(m, PSET[c]))}</b>" if c in PSET else "–" for c in PCOL] + ["re-scored here"] for m, lab, off in OM]
+        A(table(["method", "year", "mode"] + [esc(cn[c]).replace(", ", ",<br>") for c in PCOL] + ["source"], prow + orow, num=tuple(range(3, 3 + len(PCOL)))))
+        tipp = lambda r, c: f"{r['name']} ({r.get('year', '')}), {r.get('mode', '')}\n{cn[c]}: {f2(r[c])}° SIP\n{r.get('source', '')}"
+        tipo = lambda m, lab, c: f"{lab}\n{cn[c]}: {f2(pev(m, PSET[c]))}° SIP, mean over sequences\n{mdesc.get(m, '')}"
+        rr = (["published"] + [(r["name"], [[(r[c], tipp(r, c))] if r.get(c) is not None else [None] for c in PCOL]) for r in PUB.get("rows", [])]
+              + ["this study"] + [(lab, [[(pev(m, PSET[c]), tipo(m, lab, c), False, 2, off)] if c in PSET and pev(m, PSET[c]) is not None else [None] for c in PCOL], True) for m, lab, off in OM])
+        def prng(i):                                              # scale set by the published values; ours beyond it are drawn at the edge with an arrow
+            v = [r[PCOL[i]] for r in PUB.get("rows", []) if r.get(PCOL[i]) is not None] or [x[1][i][0][0] for x in rr if not isinstance(x, str) and x[1][i][0]] or [10, 20]
+            w = v + [x[1][i][0][0] for x in rr if not isinstance(x, str) and x[1][i][0]]
+            return {"lo": math.floor(min(w) - 0.5), "hi": math.ceil(max(v) + 0.5)}
+        ch = chart_rows(rr, [dict({"title": cn[c], "xlabel": "SIP error, °", "series": [(cn[c], 1)]}, **prng(i)) for i, c in enumerate(PCOL)], Lm=300)
+        A(ch.split("<div class='legend'>")[0] + "<div class='legend'><span class='leg'><i style='background:var(--s1)'></i>published</span><span class='leg'><i style='background:var(--s2)'></i>this study, online</span>"
+          "<span class='leg'><i class='dash' style='border-color:var(--s2)'></i>this study, offline (square markers)</span></div>")
+        # (d) the matched protocol: online, mean over sequences, one joint-trained model
+        b_, o_ = pbest("tc_dip"); txt = ""
+        if pstand("dip", "") and pstand("tc_dip", ""):
+            txt += "Under the matched protocol our online joint-trained model reads " + pstand("dip", "DIP-IMU test") + ", and " + pstand("tc_dip", "TotalCapture with DIP calibration") + ". "
+        if b_ is not None and b_.get("tc_off") is not None and "tc_off" in PSET and pev("online_joint", PSET["tc_off"]) is not None:
+            lo_ = pev("online_joint", PSET["tc_off"]) - o_; lp = b_["tc_off"] - b_["tc_dip"]
+            txt += (f"From DIP calibration to official calibration on TotalCapture our model loses {f2(lo_)}° and {esc(b_['name'])} {f2(lp)}°"
+                    + (": the official calibration costs ours more." if lo_ > lp else ": the official calibration costs ours no more than it costs theirs.") + " ")
+        if txt:
+            A(f"<p>{txt}</p>")
+        A("<p class='muted'>Published numbers are local SIP error in degrees, collected from the papers' own tables by an agent on 17 December and not re-read; – is not reported. "
+          "Our rows exclude TotalCapture's motion capture from training, which published systems include. Our models: " + "; ".join(esc(mdesc.get(m, m)) for m, _, _ in OM) + ".</p>")
+        # (c) the protocol differences, each measured on our models
+        D_ = []
+        if "dip" in PSET:
+            D_.append(("Offline instead of online, DIP-IMU test", pev("offline_joint", PSET["dip"]), pev("online_joint", PSET["dip"]), "joint-trained models, mean over sequences"))
+        if "tc_dip" in PSET:
+            D_.append(("Offline instead of online, TotalCapture", pev("offline_joint", PSET["tc_dip"]), pev("online_joint", PSET["tc_dip"]), "joint-trained models, mean over sequences, DIP calibration"))
+        d18 = next((k for k in (PUB.get("ours") or {}).get("sets", {}) if k.startswith("dip18")), None)
+        if d18:
+            D_.append(("Frames pooled instead of the mean over sequences, DIP-IMU test", pev("offline_joint", d18, "pooled"), pev("offline_joint", d18), "offline joint-trained model, 18 sequences"))
+        if "tc_dip" in PSET:
+            D_.append(("Frames pooled instead of the mean over sequences, TotalCapture", pev("offline_joint", PSET["tc_dip"], "pooled"), pev("offline_joint", PSET["tc_dip"]), "offline joint-trained model, DIP calibration"))
+        if d18 and "dip" in PSET:
+            for m, w in (("online_joint", "online"), ("offline_joint", "offline")):
+                D_.append((f"18 instead of 19 DIP-IMU test sequences, {w}", pev(m, d18), pev(m, PSET["dip"]), f"{w} joint-trained model, mean over sequences"))
+        if "tc_dip" in PSET:
+            D_.append(("Model before adaptation instead of the joint-trained one, TotalCapture", pev("offline_pretrain", PSET["tc_dip"]), pev("offline_joint", PSET["tc_dip"]), "offline models, mean over sequences, DIP calibration"))
+        D_ = [z for z in D_ if None not in (z[1], z[2])]
+        WT, NT = "s6_d256x6_AXdirBE_tok_mounttw10_90k", "s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k"
+        tcm = val(NT, "tc") - val(WT, "tc") if done(WT) and done(NT) else None
+        lw = last(WT)
+        trow = ["TotalCapture's motion capture left out of training, TotalCapture",
+                sgn(tcm) if tcm is not None else ("a run measuring it on the current recipe is training" + (f" (step {lw[0]:,} of {lw[1]:,})" if lw else "")),
+                "4.8 M baseline against the same recipe with it included, not adapted, frames pooled" if tcm is not None else "–"]
+        A("<h4>How each difference from the published protocol moves our number</h4>")
+        A(table(["our choice instead of the published one", "SIP, ours minus published choice, °", "measured on"], [[a, sgn(x - y), w] for a, x, y, w in D_] + [trow], num=(1,)))
+        dots = [(a, x - y, f"{a}\n{w}\n{f2(x)}° against {f2(y)}°") for a, x, y, w in D_] + ([(trow[0], tcm, f"{trow[0]}\n{trow[2]}")] if tcm is not None else [])
+        if dots:
+            A(chart_dots(dots, "SIP change from our choice, ° (below zero: our choice flatters our number)", w=900))
+        A("<p class='muted'>A negative value means the choice used elsewhere on this page makes our number look better than the published protocol would.</p>")
+
+    def new_approaches():
+        A("<h2 id='new'>New approaches (16–18 December)</h2>")
+        A("<p>Results of three of the agent teams that looked for accuracy outside model size and training length: what limits each test set, what can be done at test time with the checkpoints that exist, "
+          "and changes to the model, its inputs and its training data, each screened against the same 4.8 M model (measured mix with the 10° twist, 90,000 steps).</p>")
+
+        against_published()
+
+        # 1. inputs replaced by label-derived signals, one table and one chart per test set
+        A("<h3>What limits each test set</h3>")
+        A("<p>The 4.8 M model scored again with its inputs replaced step by step. Constants are removed on the input side: one rotation per subject (or per take) and sensor between the measured sensor and its label bone. "
+          "Every row after the first uses the labels, so the rows measure headroom; they are not methods.</p>")
+        def lim(title, cols, note):
+            """cols: [(column heading, oracle file, colour slot)]; one table (SIP / angular / position) and one chart (SIP and angular error)."""
+            cols = [c for c in cols if OR.get(c[1])]
+            keys = [(k, lab) for k, lab in ORK if any(orv(f, k) is not None for _, f, _ in cols)]
+            if not cols or not keys:
+                return None
+            A(f"<h4>{title}</h4>")
+            A(table(["input"] + [h for h, _, _ in cols], [[lab] + [" / ".join(f2(orv(f, k, m)) for m in ("sip", "ang", "pos_cm")) if orv(f, k) is not None else "–" for _, f, _ in cols] for k, lab in keys]))
+            tip = lambda h, f, k, lab: f"{lab}\n{h}\nSIP {f2(orv(f, k))}°, angular {f2(orv(f, k, 'ang'))}°, position {f2(orv(f, k, 'pos_cm'))} cm"
+            rr = [(lab, [[(orv(f, k, m), tip(h, f, k, lab)) if orv(f, k, m) is not None else None for h, f, _ in cols] for m in ("sip", "ang")], k in ("real", "oracle_both")) for k, lab in keys]
+            def rng(m):
+                v = [orv(f, k, m) for k, _ in keys for _, f, _ in cols if orv(f, k, m) is not None]
+                return {"lo": math.floor(min(v) - 0.5), "hi": math.ceil(max(v) + 0.5)}
+            A(legend1(chart_rows(rr, [dict({"title": "SIP error", "xlabel": "SIP error, °", "series": [(h, sl) for h, _, sl in cols]}, **rng("sip")),
+                                      dict({"title": "Angular error, all joints", "xlabel": "angular error, °", "series": [(h, sl) for h, _, sl in cols]}, **rng("ang"))], Lm=356)))
+            A(f"<p class='muted'>SIP ° / angular ° / position cm. {note}</p>")
+            return cols[0][1]
+        f_tc = lim("TotalCapture", [("not adapted", "oracle_tc_pre", 3), ("after joint training", "oracle_tc_jt", 1)],
+                   "Asked with the AMASS vector. Hue is the adaptation: aqua not adapted, blue joint training.")
+        if f_tc and orv(f_tc, "oracle_both") is not None:
+            r_, b_, s_, q_ = (orv(f_tc, k) for k in ("real", "oracle_both", "seqconst", "oracle_ori"))
+            vs_ = val("s6_d256x6_noTC_AXdirBE_tok_mounttw10_90k", "val")
+            A(f"<p>On TotalCapture, label-derived inputs take the model from {f2(r_)}° to {f2(b_)}° SIP"
+              + ("" if vs_ is None else f", {'within 0.4° of' if abs(b_ - vs_) < 0.4 else f'{f2(abs(b_ - vs_))}° from'} its own synthetic-validation error ({f2(vs_)}°)")
+              + ("" if s_ is None else f"; one constant per take and sensor removes {f2(r_ - s_)}° of the {f2(r_ - b_)}°, so "
+                 + ("most of what limits TotalCapture changes within a take rather than being a fixed mounting rotation" if r_ - s_ < (r_ - b_) / 2 else "most of what limits TotalCapture is a fixed rotation per take"))
+              + ("" if q_ is None else f", and orientations alone give {f2(r_ - q_)}° of it") + ".</p>")
+        f_dp = lim("DIP-IMU test", [("fine-tuned", "oracle_dip_ft", 2), ("after joint training", "oracle_dip_jt", 1)],
+                   "Fine-tuned model asked with the AMASS vector, joint-trained model with the DIP-IMU vector, as each is scored. Hue is the adaptation: orange fine-tuned, blue joint training. "
+                   "Constants fitted on the output side, between prediction and label, are not shown because they exist only in the team's logs: each subject's own constants, one constant per take fitted on the take itself, "
+                   "and constants fitted on each take's first half applied to its second half.")
+        if f_dp and orv("oracle_dip_jt", "oracle_both") is not None:
+            r_, b_ = orv("oracle_dip_jt", "real"), orv("oracle_dip_jt", "oracle_both")
+            A(f"<p>On DIP-IMU test after joint training, the same replacement moves SIP from {f2(r_)}° to {f2(b_)}°, {f2(r_ - b_)}°"
+              + ("" if gtc is None else f" against {f2(gtc)}° on TotalCapture not adapted") + ": "
+              + ("the measured sensors are a small part of what limits this test set." if gtc is not None and r_ - b_ < gtc / 2 else
+                 "the measured sensors are not what limits this test set." if r_ - b_ < 0.4 else "the measured sensors limit this test set too.") + "</p>")
+
+        # 2. averaging the outputs of existing checkpoints
+        A("<h3>Averaging existing checkpoints</h3>")
+        if not (et1 and ed1):
+            A("<p class='muted'>The test-time team's result file is not available.</p>")
+        else:
+            A("<p>The outputs of models that already exist, averaged frame by frame (a chordal mean of the rotations): the not-adapted models on TotalCapture and the joint-trained ones on DIP-IMU test. "
+              "No model was trained for this, and no member was dropped or weighted. Every other test-time lever the team measured (augmentation, smoothing, denser windows, calibration, kinematic projections) was left out by its pre-registered rule.</p>")
+            MK = [("sip", "SIP °"), ("ang", "angular °"), ("pos_cm", "position cm"), ("mesh_cm", "mesh cm")]; BK = {"sip": "sip", "ang": "ang", "pos_cm": "pos", "mesh_cm": "mesh"}
+            erows = []
+            for nm, (m0, m1, n) in (("TotalCapture", (et0, et1, etn)), ("DIP-IMU test", (ed0, ed1, edn))):
+                vs = m1.get("vs_single") or {}
+                erows += [[f"{nm}, mean of the {n} single models"] + [f2(m0["r"][k]) for k, _ in MK], [f"<b>{nm}, ensemble of {n}</b>"] + [f"<b>{f2(m1['r'][k])}</b>" for k, _ in MK],
+                          [f"{nm}, difference, paired over sequences [95 %]"] + [(lambda b: "–" if not b else f"{sgn(b[0])} [{sgn(b[1])}, {sgn(b[2])}]")(vs.get(BK[k])) for k, _ in MK]]
+            A(table(["", *[h for _, h in MK]], erows, num=(1, 2, 3, 4)))
+            cv = {sc: {int(k): v for k, v in (TT.get(f"{sc}|curve") or {}).items()} for sc in ("tc", "dip")}
+            kmax = max([k for c in cv.values() for k in c] or [0])
+            if kmax > 1:
+                ctip = lambda sc, k: (lambda v: f"{'TotalCapture' if sc == 'tc' else 'DIP-IMU test'}, {k} member{'s' if k > 1 else ''}\nmean SIP over all {v['subsets']} subsets {f2(v['sip'])}°, angular {f2(v['ang'])}°"
+                                      + (f"\nsubsets range {f2(v['sip_min'])}–{f2(v['sip_max'])}°" if v["subsets"] > 1 else ""))(cv[sc][k])
+                cr = [("1 model (the mean single model)" if k == 1 else f"{k} models", [[(cv[sc][k]["sip"], ctip(sc, k))] if k in cv[sc] else [None] for sc in ("tc", "dip")], k == 1) for k in range(1, kmax + 1)]
+                def crng(sc):
+                    v = [z["sip"] for z in cv[sc].values()] or [0, 1]
+                    return {"lo": math.floor((min(v) - 0.1) * 5) / 5, "hi": math.ceil((max(v) + 0.1) * 5) / 5}
+                A("<h4>SIP against the number of members</h4>")
+                A(chart_rows(cr, [dict({"title": "TotalCapture, not adapted", "xlabel": "SIP error, °", "series": [("TotalCapture, not adapted", 3)]}, **crng("tc")),
+                                  dict({"title": "DIP-IMU test, joint training", "xlabel": "SIP error, °", "series": [("DIP-IMU test, joint training", 1)]}, **crng("dip"))], Lm=260))
+            def eread(nm, m0, m1, n, sc):
+                vs = m1.get("vs_single") or {}; below = [k for k, _ in MK if vs.get(BK[k]) and vs[BK[k]][2] < 0]
+                c = cv.get(sc) or {}; last_ = (c[n - 1]["sip"] - c[n]["sip"]) if n in c and n - 1 in c else None
+                return (f"{nm}: {f2(m1['r']['sip'])}° against {f2(m0['r']['sip'])}° SIP, "
+                        + ("lower on all four measures with every interval below zero" if len(below) == 4 else f"with the interval below zero on {len(below)} of the four measures")
+                        + ("" if last_ is None else f"; the last member added {f2(last_)}°") + ". ")
+            A("<p>" + eread("TotalCapture", et0, et1, etn, "tc") + eread("DIP-IMU test", ed0, ed1, edn, "dip")
+              + "The intervals are a bootstrap over sequences of the frame-weighted difference to the mean single model.</p>")
+            mem = lambda sc: ", ".join(sorted((cv.get(sc) or {}).get(1, {}).get("each", {})))
+            A(f"<p class='muted'>Members, TotalCapture: {esc(mem('tc'))}. DIP-IMU test: {esc(mem('dip'))}.</p>")
+
+        # 3. screens against the 4.8 M baseline
+        A("<h3>Screens against the 4.8 M baseline</h3>")
+        BASE = "d256x6_noTC_AXdirBE_tok_mounttw10_90k"; BS = [BASE, BASE + "_s2"]
+        SCR = [("4-second windows", "d256x6_noTC_AXdirBE_tok_mounttw10_T240_90k"),
+               ("A summary of the whole recording, one mounting rotation per recording", "d256x6_noTC_AXdirBE_tok_mounttw10_ctx4_90k"),
+               ("A learned sensor-kind vector, with measured Nymeria and its synthetic twin", "d256x6_noTC_AXdirXdsynBE_tok_mounttw10_stok_90k"),
+               ("Measured PRISM residuals on half of the synthetic windows, seed 1", "d256x6_noTC_AXdirBE_tok_mounttw10_residP_90k"),
+               ("Measured PRISM residuals on half of the synthetic windows, seed 2", "d256x6_noTC_AXdirBE_tok_mounttw10_residP_90k_s2"),
+               ("A loss on the rotation angle", "d256x6_noTC_AXdirBE_tok_mounttw10_geo_90k"),
+               ("TotalCapture's motion capture included in training (the published protocol)", "d256x6_AXdirBE_tok_mounttw10_90k")]
+        RD = [("s6", "tc", "TotalCapture, not adapted"), ("ft", "dip", "DIP-IMU test, fine-tuned"), ("jt", "dip", "DIP-IMU test, joint"), ("jt", "tc", "TotalCapture after joint")]
+        def rcell(run, sc):
+            if done(run):
+                return quad(run, sc)
+            l = last(run)
+            return f"step {l[0]:,} of {l[1]:,}" if l else "not started"
+        def rdot(run, sc, lab, what):
+            """A finished run, or one past two thirds of its schedule (drawn open, at its latest evaluation); else nothing."""
+            if done(run):
+                return (val(run, sc), f"{lab}\n{what}: {quad(run, sc)}")
+            l = last(run)
+            v = None if not l else l[3] if sc == "dip" else l[4]
+            return (v, f"{lab}\n{what}: {f2(v)}° SIP\nstill training: step {l[0]:,} of {l[1]:,}", True) if v is not None and l[0] * 3 >= l[1] * 2 else None
+        def rpanels(rr, tser, dser):
+            def rg(i, pad):
+                v = [c[0] for r in rr for c in r[1][i] if c] or [10, 13]; a_, b_ = min(v), max(v)
+                for S_ in (1, 2, 4, 8, 16):                       # a span of 1, 2, 4 or 8 degrees: four or five ticks, no colliding labels
+                    lo_ = math.floor(((a_ + b_) / 2 - S_ / 2) * 2) / 2
+                    if lo_ <= a_ - pad and lo_ + S_ >= b_ + pad:
+                        return {"lo": lo_, "hi": lo_ + S_}
+                return {"lo": a_ - 1, "hi": b_ + 1}
+            return [dict({"title": "TotalCapture", "xlabel": "SIP error, °", "series": tser}, **rg(0, 0.15)), dict({"title": "DIP-IMU test after adaptation", "xlabel": "SIP error, °", "series": dser}, **rg(1, 0.1))]
+        def vs_base(run, sc, refs, what, adapted):
+            """One reading of a finished run against the baseline's finished seeds: difference from their mean and whether it lies inside their range."""
+            bs = [r for r in refs if done(r)]
+            if not done(run) or not bs:
+                return None
+            v = val(run, sc); d = v - mval(bs, sc); lo, hi = min(val(r, sc) for r in bs), max(val(r, sc) for r in bs)
+            return (f"{what} {f2(v)}° ({sgn(d)}° against the baseline's " + ("seed mean, " + ("inside" if lo <= v <= hi else "outside") + f" the range of its {nwd(len(bs))} seeds" if len(bs) > 1 else "one finished seed")
+                    + ("; under 0.4° after adaptation, not a result from one seed" if adapted and abs(d) < 0.4 else "") + ")")
+        A("<p>Each screen changes one thing in the baseline's recipe and runs the same chain: pretraining, then the standard fine-tune and joint training on DIP-IMU train. "
+          "The baseline has two seeds; a screen is one seed unless its label says otherwise.</p>")
+        rows_ = [("Baseline, seed 1", BASE), ("Baseline, seed 2", BASE + "_s2")] + SCR
+        A(table(["4.8 M, 90,000 steps", *[w for _, _, w in RD]], [[lab] + [rcell(f"{p}_{b}", sc) for p, sc, _ in RD] for lab, b in rows_]))
+        rr = [(lab, [[rdot(f"s6_{b}", "tc", lab, RD[0][2]), rdot(f"jt_{b}", "tc", lab, RD[3][2])], [rdot(f"ft_{b}", "dip", lab, RD[1][2]), rdot(f"jt_{b}", "dip", lab, RD[2][2])]], b in BS) for lab, b in rows_]
+        A(chart_rows(rr, rpanels(rr, [("TotalCapture, not adapted", 3), ("TotalCapture after joint training", 1)], [("DIP-IMU test, standard fine-tune", 2), ("DIP-IMU test, joint training", 1)]), Lm=480))
+        sread = []
+        for lab, b in SCR:
+            bits = [z for z in (vs_base(f"{p}_{b}", sc, [f"{p}_{x}" for x in BS], w, p != "s6") for p, sc, w in RD) if z]
+            if bits:
+                sread.append(f"<b>{esc(lab)}:</b> " + "; ".join(bits) + "." + ("" if all(done(f"{p}_{b}") for p, _, _ in RD) else " The other readings fill in as its chain finishes."))
+        A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm; a step count is a run still training (drawn open in the chart once past two thirds of its schedule). "
+          "Hue is the adaptation: aqua not adapted, orange fine-tuned, blue joint training.</p>")
+        if sread:
+            A("<ul>" + "".join(f"<li>{z}</li>" for z in sread) + "</ul>")
+
+        # adaptation-only tests: the joint phase changed, all from the baseline's pretrained model (seed 1)
+        A("<h4>Adaptation-only tests, from the baseline's pretrained model</h4>")
+        REF = "jt_" + BASE
+        AD = [("Joint phase with PRISM real sensors added", "jtPreal_" + BASE), ("Joint phase with PRISM's synthetic twin added (the control)", "jtPsyn_" + BASE),
+              ("DIP-IMU train with per-take label offsets replaced by their mean", "jtdn_" + BASE),
+              ("2 of the 8 DIP-IMU train subjects", "jtdips2_" + BASE), ("4 of the 8 DIP-IMU train subjects", "jtdips4_" + BASE), ("6 of the 8 DIP-IMU train subjects", "jtdips6_" + BASE)]
+        arows = [("Baseline joint training, seed 1 (same start)", REF), ("Baseline joint training, seed 2 (its own pretrained model)", REF + "_s2")] + AD
+        A(table(["joint phase", "DIP-IMU test, joint", "TotalCapture after joint"], [[lab, rcell(r, "dip"), rcell(r, "tc")] for lab, r in arows]))
+        ar = [(lab, [[rdot(r, "tc", lab, "TotalCapture after joint")], [rdot(r, "dip", lab, "DIP-IMU test, joint")]], r.startswith("jt_")) for lab, r in arows]
+        A(chart_rows(ar, rpanels(ar, [("TotalCapture after joint training", 1)], [("DIP-IMU test, joint training", 1)]), Lm=420))
+        aread = []
+        for lab, r in AD:
+            if done(r):
+                d_, t_ = val(r) - val(REF) if done(REF) else None, val(r, "tc") - val(REF, "tc") if done(REF) else None
+                bits = [z for z in (vs_base(r, "dip", [REF, REF + "_s2"], "DIP-IMU test", True), vs_base(r, "tc", [REF, REF + "_s2"], "TotalCapture", True)) if z]
+                aread.append(f"<b>{esc(lab)}:</b> " + ("" if d_ is None else f"{sgn(d_)}° on DIP-IMU test and {sgn(t_)}° on TotalCapture against the seed-1 baseline it started from; ") + "; ".join(bits) + ".")
+        if done(AD[0][1]) and done(AD[1][1]):
+            dd, dt = val(AD[0][1]) - val(AD[1][1]), val(AD[0][1], "tc") - val(AD[1][1], "tc")
+            aread.append(f"<b>Real against synthetic PRISM sensors:</b> {sgn(dd)}° on DIP-IMU test and {sgn(dt)}° on TotalCapture; "
+                         + ("both under 0.4°, not a result from one run a side." if max(abs(dd), abs(dt)) < 0.4 else "at least one reading moves by 0.4° or more.")
+                         + " The team pre-registered held-out PRISM subjects as the deciding measure; that file is not on this page.")
+        cur = [(n_, r) for n_, r in ((2, AD[3][1]), (4, AD[4][1]), (6, AD[5][1]), (8, REF)) if done(r)]
+        if len(cur) > 2:
+            aread.append("<b>DIP-IMU train subjects against DIP-IMU test, joint:</b> " + ", ".join(f"{n_} subjects {f2(val(r))}°" for n_, r in cur) + ".")
+        A("<p class='muted'>SIP ° / angular ° / position cm / mesh cm, scored at the end of each joint phase; compare with the seed-1 baseline, which starts from the same pretrained model. "
+          "A step count is a run still training. Hue: blue, joint training.</p>")
+        if aread:
+            A("<ul>" + "".join(f"<li>{z}</li>" for z in aread) + "</ul>")
+
     A(f"""<div class="headline"><div class="eyebrow">where it stands</div>
 <p class="big">{big}</p>
 <ul>
+{new_li}
 <li><b>Data against model size, on TotalCapture (never seen in training):</b> at 0.8 M parameters the 918 h mix is level with AMASS alone ({f2(val('s6_d128x4_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d128x4_noTC_90k', 'tc'))}°); at 4.8 M it is {f2(a90 - m90)}° better ({f2(m90)}° against {f2(a90)}°, two seeds a side) and at 25 M {f2(val('s6_d512x8_noTC_90k', 'tc') - val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° better ({f2(val('s6_d512x8_noTC_ANBE_tok_90k', 'tc'))}° against {f2(val('s6_d512x8_noTC_90k', 'tc'))}°){p57}. {amass_size}</li>
 {xs_li}
 {which}
@@ -423,6 +736,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
 <li><b>Model type:</b> a transformer that maps IMU to pose directly is the design to scale. TransPose's intermediate positions, PIP's velocities and contacts, cascades and LSTMs do not help.</li>
 <li><b>Two training choices matter for mixed data:</b> a learned vector per dataset removes a 2° penalty on TotalCapture, and training jointly with DIP-IMU train keeps one model usable on both test sets.</li>
 </ul></div>""")
+
+    new_approaches()
 
     # ---------------- levers table
     A("<h2>Each lever and what it is worth</h2>")
@@ -609,7 +924,8 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             A(f"<p>A diagnostic on the 4.8 M, 918 h model (TotalCapture {f2(t['base']['sip'])}°). For each TotalCapture subject, one constant rotation per sensor is fitted through the frozen model on every other sequence of that subject, using the labels, and the model is scored on the remaining sequences with those rotations applied to its input. "
               f"The error falls to {f2(t['fold']['sip'])}° SIP, {f2(t['fold']['ang'])}° angular and {f2(t['fold']['pos_cm'])} cm (from {f2(t['base']['sip'])}° / {f2(t['base']['ang'])}° / {f2(t['base']['pos_cm'])} cm); fitted on the scored sequences themselves, to {f2(t['ceil']['sip'])}°. "
               "The fitted rotations are mostly 10–20° on the forearms, 3–11° on the lower legs and under 5° on the head and pelvis. For the three subjects with twelve sequences each they repeat between the two halves and take 0.2°, 1.7° and 1.3° off the SIP error; the two subjects with four and five sequences are less consistent and gain little. "
-              f"So {f2(t['base']['sip'] - t['fold']['sip'])}° of the error, more than all the added motion data bought, is a constant rotation per sensor and subject between the real data and the bone-aligned synthetic sensors of the training data: sensor mounting, calibration, or the labels' convention; this test cannot tell which. "
+              f"So on this 918 h model {f2(t['base']['sip'] - t['fold']['sip'])}° of the error, more than all the added motion data bought, is a constant rotation per sensor and subject between the real data and the bone-aligned synthetic sensors of the training data: sensor mounting, calibration, or the labels' convention; this test cannot tell which. "
+              + tc_const_txt()
               + ("" if "across" not in t else f"Rotations fitted on the other four subjects and applied to the one left out still give {f2(t['across']['sip'])}° ({f2(t['base']['sip'] - t['across']['sip'])}° of the {f2(t['base']['sip'] - t['fold']['sip'])}°): "
                  "most of it is shared by all five subjects. The shared part is a twist about the limb's long axis, about 12° and 8° on the left and right forearm sensors and about 4° on the lower-leg sensors, mirrored left to right; head and pelvis show nothing shared. "
                  "A likely cause, not tested: a sensor worn near the wrist follows the forearm's twist, while the synthetic sensor takes its orientation from the elbow joint of the body model, which carries only part of it. ")
@@ -1081,7 +1397,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
       "the published simulation adds about 6° of offset and nearly 9° of frame-to-frame noise, an order of magnitude more than these Xsens trackers show against labels taken from the same suit. "
       "<b>Acceleration is:</b> measured and synthetic are correlated at 0.80 and differ by 1.9 m/s² RMS over all sensors, most at the lower legs, where the measured signal carries half as much energy again (3.7 against 2.4 m/s²). "
       "The measured acceleration has 1.10 m/s² above the ±3-frame smoothing, the synthetic 0.40: fast content such as foot impacts, which motion reconstructed from the suit's kinematics does not contain and which the simulation does not add either "
-      "(its acceleration error is orientation noise leaking gravity). This agrees with the earlier result that the dynamic parts of the simulation do not help: the orientation gap is a constant mounting offset, which the mounting rotation already covers, and the acceleration gap is content the simulation does not model. "
+      "(its acceleration error is orientation noise leaking gravity). This agrees with the earlier result that the dynamic parts of the simulation do not help: on Nymeria the orientation gap is a constant mounting offset, which the mounting rotation already covers, and the acceleration gap is content the simulation does not model"
+      + (lambda c: "" if not c or c["take"] >= c["ori"] / 2 else f"; on TotalCapture, by contrast, the orientation gap is mostly not constant (one constant per take removes {c['take']:.2f}° of the {c['ori']:.2f}° that label orientations remove)")(tc_const())
+      + ". "
       "For completeness with six sensors, the whole simulation was applied to every training window of AMASS + Nymeria with synthetic sensors, at the published values and at a quarter of them; the result is below.</p>")
     # the simulation as a training option: two arms against the clean-synthetic and the measured rows of the four-way comparison
     SIMR = [("Clean synthetic sensors, no simulation", "s6_d256x6_noTC_AXdsyn_tok_90k"), ("Whole simulation, published values", "s6_d256x6_noTC_AXdsyn_tok_sim_90k"),
@@ -1300,13 +1618,18 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
 
     # ---------------- scaling at fixed compute: loss against model size, one curve per compute budget (the IsoFLOP view of Hoffmann et al. 2022)
     FLOPS = lambda n, st: 6 * n * st * 256 * 120                  # training compute: 6 x parameters x frames seen (256 windows of 120 frames per step)
-    IREC = "AXdirBE_tok_mounttw10"; C0 = FLOPS(4782938, 90000); RB = 2.24            # budgets a factor 2.24 apart, the ratio between neighbouring model sizes
-    icell = {}
-    for k_, e_ in R.items():
-        m_ = re.match(rf"s6_(d\d+x\d+)_noTC_{IREC}_(\d+(?:\.\d+)?)k(_s\d)?$", k_)
-        if m_ and e_.get("log"):
-            icell.setdefault((e_["params"], int(float(m_.group(2)) * 1000)), []).append(k_)
-    if len(icell) > 3:
+    C0 = FLOPS(4782938, 90000); RB = 2.24            # budgets a factor 2.24 apart, the ratio between neighbouring model sizes
+    def iso_grid(IREC, main):
+        """One data rung of the fixed-compute grid: the two panels, their reading and the table of runs. main: the first rung, with the section's
+        heading, introduction and hours chart. Returns what the comparison between rungs needs, or None while the rung has too few cells."""
+        icell = {}
+        for k_, e_ in R.items():
+            m_ = re.match(rf"s6_(d\d+x\d+)_noTC_{IREC}_(\d+(?:\.\d+)?)k(_s\d)?$", k_)
+            if m_ and e_.get("log"):
+                icell.setdefault((e_["params"], int(float(m_.group(2)) * 1000)), []).append(k_)
+        if len(icell) <= 3:
+            return None
+        hl = (lambda e: f"{e['hours']:,.0f} h" if e else "")(R.get(f"s6_d256x6_noTC_{IREC}_90k"))   # hours of the rung, as loaded for its 4.8 M run
         sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
         def blab(c):
             ex = math.floor(math.log10(c)); return f"{c / 10 ** ex:.1f}".rstrip("0").rstrip(".") + "×10" + str(ex).translate(sup)
@@ -1329,10 +1652,15 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 if pts:
                     out.append({"name": blab(C0 * RB ** k), "q": min(qi + 1 + max(0, 4 - len(kb)), 6), "pts": pts})
             return out
-        A("<h2>Scaling at fixed compute</h2>")
-        A("<p>The usual way to state a scaling law (Hoffmann et al. 2022 for language models; Cartwheel's 2026 study for motion generation) is to fix the training compute, vary the model size, and find the size with the lowest held-out loss: "
-          "a small model trained for long, or a large one trained briefly. The curves below do that with this study's runs on the measured mix with the 10° twist (950 h). Compute is 6 × parameters × frames seen in training; "
-          "each curve joins finished runs whose compute is within a quarter of one budget, and budgets are a factor 2.24 apart, the ratio between neighbouring model sizes.</p>")
+        if main:
+            A("<h2>Scaling at fixed compute</h2>")
+            A("<p>The usual way to state a scaling law (Hoffmann et al. 2022 for language models; Cartwheel's 2026 study for motion generation) is to fix the training compute, vary the model size, and find the size with the lowest held-out loss: "
+              "a small model trained for long, or a large one trained briefly. The curves below do that with this study's runs on the measured mix with the 10° twist (950 h). Compute is 6 × parameters × frames seen in training; "
+              "each curve joins finished runs whose compute is within a quarter of one budget, and budgets are a factor 2.24 apart, the ratio between neighbouring model sizes.</p>")
+            A(f"<h3>Measured mix with the 10° twist, {hl}</h3>")
+        else:                                                     # a further data rung: same budgets, same code, its own pair of panels
+            A(f"<h3>The same mix with RoMo added, {hl}</h3>")
+            A("<p>The same grid of sizes and budgets, trained on the mix with RoMo's video-estimated motion added; everything else as above.</p>")
         A("<div class='grid2'><div><h4>Held-out validation error</h4>")
         ixt = ([(1.21, "1.2")] if any(n_ < 2e6 for (n_, _) in icell) else []) + ([(2.70, "2.7")] if any(2e6 < n_ < 4e6 for (n_, _) in icell) else []) + [(4.78, "4.8"), (10.7, "10.7"), (25.3, "25")] + ([(56.8, "57")] if any(n_ > 5e7 for (n_, _), rs_ in icell.items() if any(done(r) for r in rs_)) else [])
         A(chart_iso(icurves("val", "ang"), "validation angular error, °", ixt))
@@ -1398,26 +1726,27 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 out += (f"Over {'these' if len(rise) == len(vt) else 'the first'} {len(rise)} budgets the best size grows as compute to the power {islope(rise):.2f}"
                         + (f" ({min(jack):.2f} to {max(jack):.2f} with any one cell left out)" if len(jack) > 1 else "")
                         + (f"; the validation curves give {islope(vv):.2f} from their {len(vv)} fitted budgets" if len(vv) > 2 else "")
-                        + ". That is steeper than the 0.5 reported for language models and motion generation: here the best schedule stays near the same length while the model grows. ")
+                        + (". That is steeper than the 0.5 reported for language models and motion generation: here the best schedule stays near the same length while the model grows. " if islope(rise) > 0.5 else
+                           ". That is not steeper than the 0.5 reported for language models and motion generation. "))
             if flat or stall:
                 parts = ([("the fitted best size is " + " and ".join(f"{n / 1e6:.1f} M at {blab(C0 * RB ** k)}" for k, n in flat) + " FLOPs")] if flat else []) \
                     + ([f"at {' and '.join(blab(C0 * RB ** k) for k, _ in stall)} FLOPs the best finished size is "
                         + (f"{stall[0][1][0] / 1e6:.1f} M at each" if len({z[0] for _, z in stall}) == 1 and len(stall) > 1 else " and ".join(f"{z[0] / 1e6:.1f} M" for _, z in stall))
                         + ", ahead of the larger models trained there"] if stall else [])
                 out += ("<b>The climb " + ("then stops" if flat else "does not continue") + ":</b> " + ", and ".join(parts) + ". "
-                        + (f"So on 950 h the best size settles near {mean([n for _, n in flat]) / 1e6:.0f} M and the added compute goes into steps (about {stp(*flat[0]):,.0f} at {blab(C0 * RB ** flat[0][0])} against {stp(*flat[-1]):,.0f} at {blab(C0 * RB ** flat[-1][0])} FLOPs); "
-                           f"one exponent over all {len(vt)} fitted budgets ({islope(vt):.2f}) would misstate the curve. " if flat else "So on 950 h the best size stops near 10 M and a single exponent would misstate the curve. "))
+                        + (f"So on {hl} the best size settles near {mean([n for _, n in flat]) / 1e6:.0f} M and the added compute goes into steps (about {stp(*flat[0]):,.0f} at {blab(C0 * RB ** flat[0][0])} against {stp(*flat[-1]):,.0f} at {blab(C0 * RB ** flat[-1][0])} FLOPs); "
+                           f"one exponent over all {len(vt)} fitted budgets ({islope(vt):.2f}) would misstate the curve. " if flat else f"So on {hl} the best size stops near " + ("10" if main else f"{stall[-1][1][0] / 1e6:.0f}") + " M and a single exponent would misstate the curve. "))
             return out + "Most cells are one seed" + (", and a fit through exactly three sizes has no residual to judge it by. " if any(len(g2c(k, "tc", "sip")) == 3 for k, _ in vt) else ". ")
         turned = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "val", "ang"))]
         turned_tc = [k for k in three if (lambda v: min(v, key=lambda z: z[1])[0] not in (v[0][0], v[-1][0]))(g2c(k, "tc", "sip"))]
-        A("<p class='muted'>Seed means of finished runs; hover a point for its steps, exact compute and all four measures. Validation is 285 held-out AMASS sequences with synthetic sensors (a fixed 2 % of AMASS, the same for every run and never trained on), the closest thing here to a held-out loss; "
-          "TotalCapture is real sensors on motions never trained on and is noisier (seeds differ by about 0.1°). " + "".join(iread(k) for k in two)
+        A("<p class='muted'>" + ("Seed means of finished runs; hover a point for its steps, exact compute and all four measures. Validation is 285 held-out AMASS sequences with synthetic sensors (a fixed 2 % of AMASS, the same for every run and never trained on), the closest thing here to a held-out loss; "
+          "TotalCapture is real sensors on motions never trained on and is noisier (seeds differ by about 0.1°). " if main else f"On {hl}, seed means of finished runs, read as above. ") + "".join(iread(k) for k in two)
           + "".join(iedge(k) for k in three) + iexp()
           + ("<b>What this does not show yet:</b> a compute-optimal size needs a curve that turns, with a smaller and a larger model both worse than the best one, and an exponent (optimal size ∝ compute to some power) needs that at several budgets. "
              f"{len(three)} of the {len(kb)} budgets {'has' if len(three) == 1 else 'have'} three finished sizes; the best size lies inside the measured ones at {len(turned)} of them on validation and at {len(turned_tc)} on TotalCapture. " if len(turned) < 3 else "")
           + "The remaining cells of the grid are training or queued and join these curves as they finish; runs past two thirds of their schedule appear as open markers. "
-          "Two smaller sizes (2.7 M and 1.2 M: the 4.8 M model made narrower) were added on 14 December for the two lowest budgets, where the smallest model of the grid is the best one. "
-          "One difference from the published figures: there every run's learning-rate schedule ends at its compute budget, which is also how the queued runs are set up; the finished long runs (180,000 steps) are 11–15 % under their budget.</p>")
+          + ("" if not main else "Two smaller sizes (2.7 M and 1.2 M: the 4.8 M model made narrower) were added on 14 December for the two lowest budgets, where the smallest model of the grid is the best one. "
+          "One difference from the published figures: there every run's learning-rate schedule ends at its compute budget, which is also how the queued runs are set up; the finished long runs (180,000 steps) are 11–15 % under their budget.") + "</p>")
         irows = []
         for k in kb:
             for n_, st_, rs_ in sorted(bins[k]):
@@ -1425,6 +1754,9 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
                 irows.append([blab(C0 * RB ** k), f"{n_ / 1e6:.1f} M", f"{st_:,}", blab(FLOPS(n_, st_)), str(len(ok)) if ok else "–", cell(ok, "val") if ok else (f"step {l[0]:,}" if l else "queued"), cell(ok, "tc") if ok else "–"])
         A("<details><summary>Table: every run on these curves</summary>" + table(["compute budget, FLOPs", "parameters", "steps", "its compute", "finished seeds", "validation", "TotalCapture, not adapted"], irows, num=(5, 6))
           + "<p class='muted'>SIP ° / angular ° / position cm / mesh cm; the validation chart plots the angular error.</p></details>")
+        rung = {"hl": hl, "hours": R.get(f"s6_d256x6_noTC_{IREC}_90k", {}).get("hours"), "kb": kb, "g2c": g2c, "inner": inner, "ivert": ivert, "blab": blab}
+        if not main:
+            return rung
         hh = lambda k: R[k]["hours"] if k in R else None; h0 = hh("s6_d256x6_noTC_90k")
         hsets = [("This study: measured mix + RoMo", hh("s6_d256x6_noTC_AXdirBER_tok_mounttw10_90k"), True), ("This study: measured mix", hh("s6_d256x6_noTC_AXdirBE_tok_90k"), True),
                  ("RoMo (motion estimated from video)", (hh("s6_d256x6_noTC_ANBER_tok_90k") or 0) - (hh("s6_d256x6_noTC_ANBE_tok_90k") or 0), False),
@@ -1437,6 +1769,48 @@ details{margin:12px 0} summary{cursor:pointer;color:var(--accent);font-weight:50
             A("<h4>Hours of training motion</h4>")
             A(chart_bars([(n, v, f"{v:,.0f} h", st) for n, v, st in hsets] + [("DIP-IMU train (real sensors, used for adaptation)", 1.1, "1.1 h", False)], "hours at 60 fps"))
             A("<p class='muted'>Hours as loaded for training at 60 fps, TotalCapture's motions excluded from AMASS. The two blue bars are the mixes used on this page; the grey ones their parts. The two real-sensor test sets are 0.8 h (TotalCapture) and 0.24 h (DIP-IMU test).</p>")
+        return rung
+
+    def iso_compare(G):
+        """Best finished size per compute budget on TotalCapture for each data rung, only at budgets where a smaller and a larger finished size are
+        both worse on that rung (the minimum is bracketed); a table, a chart and one sentence on whether the larger rung moves the best size."""
+        blab = G[0]["blab"]; bud = lambda k: blab(C0 * RB ** k)
+        best = [{k: min(g["g2c"](k, "tc", "sip"), key=lambda z: z[1]) for k in g["kb"] if g["inner"](k, "tc", "sip")} for g in G]   # k -> (params, SIP, steps)
+        ks = sorted(set(best[0]) | set(best[1]))
+        A(f"<h3>Best size at each compute budget, {G[0]['hl']} against {G[1]['hl']}</h3>")
+        if not ks:
+            A("<p>No budget has its minimum bracketed on either rung yet (a smaller and a larger finished size both worse on TotalCapture); this comparison fills in as the grid finishes.</p>")
+            return
+        ent = lambda g, b, k: f"{b[k][0] / 1e6:.1f} M, {b[k][2]:,} steps: {f2(b[k][1])}°" if k in b else ("not bracketed yet" if k in g["kb"] else "no runs")
+        A(table(["compute budget, FLOPs"] + [f"best finished size on {g['hl']}, TotalCapture SIP" for g in G], [[bud(k)] + [ent(g, b, k) for g, b in zip(G, best)] for k in ks]))
+        tipf = lambda g, b, k: (f"{g['hl']}, about {bud(k)} FLOPs\nbest finished size {b[k][0] / 1e6:.1f} M ({b[k][2]:,} steps)\nTotalCapture SIP {f2(b[k][1])}°"
+                                + (lambda v: f"\nlowest point of the fitted curve: {v / 1e6:.1f} M" if v else "")(g["ivert"](k, "tc", "sip")))
+        bmax = max(b[k][0] for b in best for k in b) / 1e6
+        A(chart_rows([(bud(k) + " FLOPs", [[(b[k][0] / 1e6, tipf(g, b, k)) if k in b else None for g, b in zip(G, best)]]) for k in ks],
+                     [{"title": "Best finished size on TotalCapture", "xlabel": "millions of parameters", "series": [(g["hl"], sl) for g, sl in zip(G, (1, 2))], "lo": 0, "hi": 4 * math.ceil((bmax + 1) / 4)}], Lm=200))
+        both = [k for k in ks if k in best[0] and k in best[1]]
+        hr = (G[0]["hours"], G[1]["hours"]); ratio = hr[1] / hr[0] if all(hr) else None
+        more = "more data" if not ratio else "twice the data" if abs(ratio - 2) < 0.1 else f"{ratio:.1f} times the data"
+        if not both:
+            txt = (f"No budget is bracketed on both rungs yet (" + "; ".join(f"{g['hl']}: " + (", ".join(bud(k) for k in sorted(b)) or "none") for g, b in zip(G, best))
+                   + f" FLOPs), so whether {more} moves the best size cannot be read yet. ")
+        else:
+            mv = [(k, best[0][k][0], best[1][k][0]) for k in both]; up = [z for z in mv if z[2] > z[1]]; dn = [z for z in mv if z[2] < z[1]]
+            at = lambda zs: "; ".join(f"{'up' if z[2] > z[1] else 'down'} from {z[1] / 1e6:.1f} M to {z[2] / 1e6:.1f} M at {bud(z[0])} FLOPs" for z in zs)
+            gap = lambda zs: "".join((lambda o: f" On {G[1]['hl']} the {z[1] / 1e6:.1f} M model at {bud(z[0])} FLOPs reads {f2(o[1])}°, {f2(o[1] - best[1][z[0]][1])}° behind the best size there." if o else "")(
+                next((y for y in G[1]["g2c"](z[0], "tc", "sip") if y[0] == z[1]), None)) for z in zs)
+            where = f"At the {len(both)} budget{'s' if len(both) > 1 else ''} bracketed on both rungs ({', '.join(bud(k) for k in both)} FLOPs), "
+            same = [z for z in mv if z[2] == z[1]]; stays = " and ".join(f"{z[1] / 1e6:.1f} M at {bud(z[0])} FLOPs" for z in same)
+            txt = (where + (f"{more} does not move the best finished size: it stays at {stays}" if not (up or dn) else
+                            f"{more} moves the best finished size at every one of them: {at(up + dn)}" if not same else
+                            f"{more} moves the best finished size at {len(up + dn)} of them, {at(up + dn)}, and leaves it at {stays}")
+                   + "." + gap(up + dn)
+                   + " Neighbouring sizes are a factor 2.24 apart, so any move is a whole step of the grid, and most cells are one seed. ")
+        A(f"<p>{txt}</p>")
+
+    G0 = iso_grid("AXdirBE_tok_mounttw10", True); G1 =iso_grid("AXdirBER_tok_mounttw10", False) if G0 else None
+    if G0 and G1:
+        iso_compare([G0, G1])
 
     # ---------------- data against model size
     A("<h2>Data against model size</h2>")
@@ -1741,8 +2115,10 @@ var x=Math.min(Math.max(8,r.left+r.width/2-w/2),window.innerWidth-w-8),y=r.top-h
 document.addEventListener('pointerover',show);document.addEventListener('focusin',show);
 document.addEventListener('pointerout',function(e){if(e.target.closest&&e.target.closest('[data-tip]'))t.hidden=true});
 document.addEventListener('focusout',function(){t.hidden=true});window.addEventListener('scroll',function(){t.hidden=true},{passive:true})})();
-</script>""")
-    out = REPO / "autoresearch/six_imu_report.html"; out.write_text("\n".join(P)); print("wrote", out, len("\n".join(P)), "bytes")
+</script>
+</body>
+</html>""")
+    out = Path(os.environ.get("SIX_REPORT_OUT") or REPO / "autoresearch/six_imu_report.html"); out.write_text("\n".join(P)); print("wrote", out, len("\n".join(P)), "bytes")
 
 
 if __name__ == "__main__":
