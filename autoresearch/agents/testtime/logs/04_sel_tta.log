@@ -1,0 +1,64 @@
+=== 2026-12-17 02:16:44 job 04_sel_tta: tt.py sel_tta | GPU 4 used 3957 / 11264 MiB, cap 2600 MiB
+[02:16:46] tt.py sel_tta --mem_mib 2600 on cuda:0
+[02:17:08] predicted xs s6_d384x6_BE_180k ['u30+m'] in 19s
+[02:17:27] predicted xs s6_d384x6_BE_180k_s2 ['u30+m'] in 19s
+[02:17:46] predicted xs s6_d384x6_BER_180k ['u30+m'] in 19s
+[02:18:05] predicted xs s6_d384x6_BER_180k_s2 ['u30+m'] in 19s
+[02:18:45] predicted xs s6_d512x8_BER_90k ['u30+m'] in 40s
+[02:19:24] predicted xs s6_d512x8_BER_90k_s2 ['u30+m'] in 39s
+[02:21:17] predicted xs s6_d384x6_BER_180k_s2 ['u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 112s
+[02:21:22] xs s6_d384x6_BE_180k            none 13.100/8.133 | mirror_alone 14.487/9.015 | mirror 13.091/8.110
+[02:21:28] xs s6_d384x6_BE_180k_s2         none 13.214/8.193 | mirror_alone 14.575/9.004 | mirror 13.207/8.123
+[02:21:33] xs s6_d384x6_BER_180k           none 12.776/7.947 | mirror_alone 14.045/8.678 | mirror 12.792/7.923
+[02:21:51] xs s6_d384x6_BER_180k_s2        none 12.883/7.969 | mirror_alone 13.928/8.682 | mirror 12.794/7.958 | y90_alone 12.916/7.994 | heading4 12.785/7.937 | mirror_x_heading4 12.750/7.933
+[02:21:56] xs s6_d512x8_BER_90k            none 12.824/7.909 | mirror_alone 14.178/8.632 | mirror 12.850/7.915
+[02:22:01] xs s6_d512x8_BER_90k_s2         none 12.848/7.990 | mirror_alone 14.264/8.795 | mirror 12.921/8.013
+[02:22:01] == xs tc6 mean of 6 models, none: sip 12.941 (+0.000) ang 8.023 (+0.000)
+[02:22:01] == xs tc6 mean of 6 models, mirror_alone: sip 14.246 (+1.305) ang 8.801 (+0.778)
+[02:22:01] == xs tc6 mean of 6 models, mirror: sip 12.942 (+0.002) ang 8.007 (-0.016)
+[02:22:01] == xs tc6 mean of 1 models, y90_alone: sip 12.916 (+0.033) ang 7.994 (+0.025)
+[02:22:01] == xs tc6 mean of 1 models, heading4: sip 12.785 (-0.098) ang 7.937 (-0.032)
+[02:22:01] == xs tc6 mean of 1 models, mirror_x_heading4: sip 12.750 (-0.133) ang 7.933 (-0.036)
+[02:22:41] predicted xs jt_d512x8_BER_90k ['u30+m'] in 40s
+[02:23:21] predicted xs jt_d512x8_BER_90k_s2 ['u30+m'] in 40s
+[02:24:37] predicted xs jt_d768x8_BER_90k ['u30+m'] in 76s
+[02:25:53] predicted xs jt_d768x8_BER_90k_s2 ['u30+m'] in 76s
+[02:26:12] predicted xs jt_d384x6_BE_360k ['u30+m'] in 19s
+[02:26:31] predicted xs jt_d384x6_BER_180k ['u30+m'] in 19s
+[02:26:50] predicted xs jt_d384x6_BER_180k_s2 ['u30+m'] in 19s
+[02:28:44] predicted xs jt_d384x6_BE_360k ['u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 114s
+[02:28:49] xs jt_d512x8_BER_90k            none 12.407/5.852 | mirror_alone 13.857/6.605 | mirror 12.455/5.894
+[02:28:54] xs jt_d512x8_BER_90k_s2         none 12.401/5.877 | mirror_alone 14.020/6.748 | mirror 12.568/5.978
+[02:28:59] xs jt_d768x8_BER_90k            none 12.602/6.082 | mirror_alone 13.827/6.843 | mirror 12.528/6.123
+[02:29:04] xs jt_d768x8_BER_90k_s2         none 12.438/5.975 | mirror_alone 13.717/6.739 | mirror 12.424/6.024
+[02:29:21] xs jt_d384x6_BE_360k            none 12.591/5.819 | mirror_alone 14.056/6.672 | mirror 12.540/5.858 | y90_alone 12.628/5.839 | heading4 12.449/5.755 | mirror_x_heading4 12.448/5.813
+[02:29:26] xs jt_d384x6_BER_180k           none 12.350/5.800 | mirror_alone 13.751/6.575 | mirror 12.424/5.869
+[02:29:31] xs jt_d384x6_BER_180k_s2        none 12.451/5.804 | mirror_alone 13.621/6.517 | mirror 12.391/5.838
+[02:29:31] == xs dip7 mean of 7 models, none: sip 12.463 (+0.000) ang 5.887 (+0.000)
+[02:29:31] == xs dip7 mean of 7 models, mirror_alone: sip 13.836 (+1.373) ang 6.671 (+0.784)
+[02:29:31] == xs dip7 mean of 7 models, mirror: sip 12.476 (+0.013) ang 5.940 (+0.053)
+[02:29:31] == xs dip7 mean of 1 models, y90_alone: sip 12.628 (+0.037) ang 5.839 (+0.019)
+[02:29:31] == xs dip7 mean of 1 models, heading4: sip 12.449 (-0.141) ang 5.755 (-0.064)
+[02:29:31] == xs dip7 mean of 1 models, mirror_x_heading4: sip 12.448 (-0.142) ang 5.813 (-0.006)
+[02:29:38] predicted dipT s6_d384x6_BE_180k ['u30+m'] in 6s
+[02:29:44] predicted dipT s6_d384x6_BE_180k_s2 ['u30+m'] in 6s
+[02:29:50] predicted dipT s6_d384x6_BER_180k ['u30+m'] in 6s
+[02:29:56] predicted dipT s6_d384x6_BER_180k_s2 ['u30+m'] in 6s
+[02:30:08] predicted dipT s6_d512x8_BER_90k ['u30+m'] in 12s
+[02:30:20] predicted dipT s6_d512x8_BER_90k_s2 ['u30+m'] in 12s
+[02:30:54] predicted dipT s6_d384x6_BER_180k_s2 ['u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 34s
+[02:30:56] dipT s6_d384x6_BE_180k            none 24.252/12.435 | mirror_alone 24.663/12.770 | mirror 24.035/12.163
+[02:30:58] dipT s6_d384x6_BE_180k_s2         none 24.102/12.420 | mirror_alone 24.564/12.710 | mirror 23.958/12.174
+[02:30:59] dipT s6_d384x6_BER_180k           none 24.186/12.193 | mirror_alone 24.934/12.557 | mirror 24.185/12.043
+[02:31:04] dipT s6_d384x6_BER_180k_s2        none 24.101/12.076 | mirror_alone 24.502/12.402 | mirror 23.992/11.919 | y90_alone 24.109/12.101 | heading4 24.135/12.004 | mirror_x_heading4 24.112/11.910
+[02:31:06] dipT s6_d512x8_BER_90k            none 23.779/11.968 | mirror_alone 24.552/12.457 | mirror 23.788/11.868
+[02:31:07] dipT s6_d512x8_BER_90k_s2         none 24.210/12.007 | mirror_alone 24.734/12.505 | mirror 24.084/11.919
+[02:31:07] == dipT tc6 mean of 6 models, none: sip 24.105 (+0.000) ang 12.183 (+0.000)
+[02:31:07] == dipT tc6 mean of 6 models, mirror_alone: sip 24.658 (+0.553) ang 12.567 (+0.384)
+[02:31:07] == dipT tc6 mean of 6 models, mirror: sip 24.007 (-0.098) ang 12.014 (-0.169)
+[02:31:07] == dipT tc6 mean of 1 models, y90_alone: sip 24.109 (+0.008) ang 12.101 (+0.026)
+[02:31:07] == dipT tc6 mean of 1 models, heading4: sip 24.135 (+0.034) ang 12.004 (-0.072)
+[02:31:07] == dipT tc6 mean of 1 models, mirror_x_heading4: sip 24.112 (+0.011) ang 11.910 (-0.166)
+[02:31:07] wrote results/sel_tta.json
+[02:31:07] DONE sel_tta
+=== 2026-12-17 02:31:08 exit 0

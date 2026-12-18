@@ -1,0 +1,101 @@
+=== 2026-12-17 02:16:54 CPU job 10_sel_kin: tt.py sel_kin
+[02:16:55] tt.py sel_kin on cpu
+[02:17:11]    xs tc6 ensemble knee L | labels: off_hinge_spread_deg 7.4 flexion_sd_deg 24.8
+[02:17:11]    xs tc6 ensemble knee L | prediction: off_hinge_spread_deg 3.8 flexion_sd_deg 24.6
+[02:17:11]    xs tc6 ensemble knee L | predicted parent, measured child: off_hinge_spread_deg 7.5 flexion_sd_deg 24.7
+[02:17:11]    xs tc6 ensemble knee L | label parent, measured child: off_hinge_spread_deg 7.4 flexion_sd_deg 25.6
+[02:17:11]    xs tc6 ensemble knee R | labels: off_hinge_spread_deg 7.7 flexion_sd_deg 21.1
+[02:17:11]    xs tc6 ensemble knee R | prediction: off_hinge_spread_deg 3.6 flexion_sd_deg 22.2
+[02:17:11]    xs tc6 ensemble knee R | predicted parent, measured child: off_hinge_spread_deg 7.5 flexion_sd_deg 22.4
+[02:17:11]    xs tc6 ensemble knee R | label parent, measured child: off_hinge_spread_deg 7.7 flexion_sd_deg 22.2
+[02:17:11]    xs tc6 ensemble elbow L | labels: a_flex_sd 28.7 b_sd 13.4 c_twist_sd 23.1
+[02:17:11]    xs tc6 ensemble elbow L | prediction: a_flex_sd 28.9 b_sd 9.8 c_twist_sd 19.7
+[02:17:11]    xs tc6 ensemble elbow L | predicted parent, measured child: a_flex_sd 28.7 b_sd 9.7 c_twist_sd 22.2
+[02:17:11]    xs tc6 ensemble elbow L | label parent, measured child: a_flex_sd 28.6 b_sd 13.3 c_twist_sd 23.0
+[02:17:11]    xs tc6 ensemble elbow R | labels: a_flex_sd 29.2 b_sd 11.9 c_twist_sd 25.1
+[02:17:11]    xs tc6 ensemble elbow R | prediction: a_flex_sd 28.8 b_sd 9.2 c_twist_sd 19.4
+[02:17:11]    xs tc6 ensemble elbow R | predicted parent, measured child: a_flex_sd 28.7 b_sd 9.1 c_twist_sd 22.5
+[02:17:11]    xs tc6 ensemble elbow R | label parent, measured child: a_flex_sd 29.2 b_sd 11.8 c_twist_sd 25.0
+[02:17:13] == xs tc6 none                  : ensemble sip 12.546 ang 7.772 | three single models sip 12.944 | ensemble hips 9.77 10.06 shoulders 13.72 16.64
+[02:17:14] == xs tc6 knee plain 1.0        : ensemble sip 13.475 ang 7.927 | three single models sip 13.834 | ensemble hips 12.56 10.98 shoulders 13.72 16.64
+[02:17:17] == xs tc6 knee 1.0              : ensemble sip 12.906 ang 7.832 | three single models sip 13.262 | ensemble hips 10.77 10.50 shoulders 13.72 16.64
+[02:17:22] == xs tc6 knee 0.5              : ensemble sip 12.340 ang 7.738 | three single models sip 12.709 | ensemble hips 9.53 9.47 shoulders 13.72 16.64
+[02:17:24] == xs tc6 elbow 1.0             : ensemble sip 13.642 ang 7.955 | three single models sip 13.998 | ensemble hips 9.77 10.06 shoulders 16.39 18.36
+[02:17:26] == xs tc6 elbow 0.5             : ensemble sip 12.879 ang 7.827 | three single models sip 13.251 | ensemble hips 9.77 10.06 shoulders 14.60 17.09
+[02:17:29] == xs tc6 knee 1.0 + elbow 1.0  : ensemble sip 14.003 ang 8.015 | three single models sip 14.316 | ensemble hips 10.77 10.50 shoulders 16.39 18.36
+[02:17:35] == xs tc6 knee 0.5 + elbow 0.5  : ensemble sip 12.673 ang 7.793 | three single models sip 13.016 | ensemble hips 9.53 9.47 shoulders 14.60 17.09
+[02:17:47]    xs dip7 ensemble knee L | labels: off_hinge_spread_deg 7.4 flexion_sd_deg 24.8
+[02:17:47]    xs dip7 ensemble knee L | prediction: off_hinge_spread_deg 5.0 flexion_sd_deg 24.9
+[02:17:47]    xs dip7 ensemble knee L | predicted parent, measured child: off_hinge_spread_deg 5.7 flexion_sd_deg 24.9
+[02:17:47]    xs dip7 ensemble knee L | label parent, measured child: off_hinge_spread_deg 7.4 flexion_sd_deg 25.6
+[02:17:47]    xs dip7 ensemble knee R | labels: off_hinge_spread_deg 7.7 flexion_sd_deg 21.1
+[02:17:47]    xs dip7 ensemble knee R | prediction: off_hinge_spread_deg 4.8 flexion_sd_deg 22.5
+[02:17:47]    xs dip7 ensemble knee R | predicted parent, measured child: off_hinge_spread_deg 5.5 flexion_sd_deg 22.7
+[02:17:47]    xs dip7 ensemble knee R | label parent, measured child: off_hinge_spread_deg 7.7 flexion_sd_deg 22.2
+[02:17:47]    xs dip7 ensemble elbow L | labels: a_flex_sd 28.7 b_sd 13.4 c_twist_sd 23.1
+[02:17:47]    xs dip7 ensemble elbow L | prediction: a_flex_sd 29.1 b_sd 9.9 c_twist_sd 21.6
+[02:17:47]    xs dip7 ensemble elbow L | predicted parent, measured child: a_flex_sd 28.8 b_sd 9.7 c_twist_sd 21.4
+[02:17:47]    xs dip7 ensemble elbow L | label parent, measured child: a_flex_sd 28.6 b_sd 13.3 c_twist_sd 23.0
+[02:17:47]    xs dip7 ensemble elbow R | labels: a_flex_sd 29.2 b_sd 11.9 c_twist_sd 25.1
+[02:17:47]    xs dip7 ensemble elbow R | prediction: a_flex_sd 28.9 b_sd 9.5 c_twist_sd 21.9
+[02:17:47]    xs dip7 ensemble elbow R | predicted parent, measured child: a_flex_sd 28.6 b_sd 9.3 c_twist_sd 21.7
+[02:17:47]    xs dip7 ensemble elbow R | label parent, measured child: a_flex_sd 29.2 b_sd 11.8 c_twist_sd 25.0
+[02:17:49] == xs dip7 none                  : ensemble sip 12.070 ang 5.624 | three single models sip 12.432 | ensemble hips 8.67 9.17 shoulders 13.84 16.60
+[02:17:51] == xs dip7 knee plain 1.0        : ensemble sip 13.507 ang 5.863 | three single models sip 13.819 | ensemble hips 12.55 11.04 shoulders 13.84 16.60
+[02:17:52] == xs dip7 knee 1.0              : ensemble sip 12.734 ang 5.734 | three single models sip 13.048 | ensemble hips 10.16 10.34 shoulders 13.84 16.60
+[02:17:57] == xs dip7 knee 0.5              : ensemble sip 12.191 ang 5.644 | three single models sip 12.521 | ensemble hips 8.98 9.34 shoulders 13.84 16.60
+[02:17:59] == xs dip7 elbow 1.0             : ensemble sip 13.165 ang 5.806 | three single models sip 13.485 | ensemble hips 8.67 9.17 shoulders 16.50 18.31
+[02:18:01] == xs dip7 elbow 0.5             : ensemble sip 12.397 ang 5.678 | three single models sip 12.730 | ensemble hips 8.67 9.17 shoulders 14.71 17.03
+[02:18:03] == xs dip7 knee 1.0 + elbow 1.0  : ensemble sip 13.829 ang 5.917 | three single models sip 14.101 | ensemble hips 10.16 10.34 shoulders 16.50 18.31
+[02:18:09] == xs dip7 knee 0.5 + elbow 0.5  : ensemble sip 12.518 ang 5.698 | three single models sip 12.819 | ensemble hips 8.98 9.34 shoulders 14.71 17.03
+[02:18:14]    dipT tc6 ensemble knee L | labels: off_hinge_spread_deg 7.7 flexion_sd_deg 29.6
+[02:18:14]    dipT tc6 ensemble knee L | prediction: off_hinge_spread_deg 7.9 flexion_sd_deg 26.6
+[02:18:14]    dipT tc6 ensemble knee L | predicted parent, measured child: off_hinge_spread_deg 8.5 flexion_sd_deg 26.4
+[02:18:14]    dipT tc6 ensemble knee L | label parent, measured child: off_hinge_spread_deg 10.0 flexion_sd_deg 30.1
+[02:18:14]    dipT tc6 ensemble knee R | labels: off_hinge_spread_deg 7.8 flexion_sd_deg 31.8
+[02:18:14]    dipT tc6 ensemble knee R | prediction: off_hinge_spread_deg 5.5 flexion_sd_deg 23.2
+[02:18:14]    dipT tc6 ensemble knee R | predicted parent, measured child: off_hinge_spread_deg 7.8 flexion_sd_deg 23.2
+[02:18:14]    dipT tc6 ensemble knee R | label parent, measured child: off_hinge_spread_deg 9.6 flexion_sd_deg 32.2
+[02:18:14]    dipT tc6 ensemble elbow L | labels: a_flex_sd 32.3 b_sd 9.8 c_twist_sd 25.4
+[02:18:14]    dipT tc6 ensemble elbow L | prediction: a_flex_sd 31.8 b_sd 10.0 c_twist_sd 18.5
+[02:18:14]    dipT tc6 ensemble elbow L | predicted parent, measured child: a_flex_sd 31.6 b_sd 10.0 c_twist_sd 24.3
+[02:18:14]    dipT tc6 ensemble elbow L | label parent, measured child: a_flex_sd 32.7 b_sd 9.9 c_twist_sd 25.6
+[02:18:14]    dipT tc6 ensemble elbow R | labels: a_flex_sd 30.8 b_sd 12.2 c_twist_sd 27.8
+[02:18:14]    dipT tc6 ensemble elbow R | prediction: a_flex_sd 30.6 b_sd 10.3 c_twist_sd 19.1
+[02:18:14]    dipT tc6 ensemble elbow R | predicted parent, measured child: a_flex_sd 30.4 b_sd 10.2 c_twist_sd 24.2
+[02:18:14]    dipT tc6 ensemble elbow R | label parent, measured child: a_flex_sd 31.0 b_sd 12.2 c_twist_sd 27.9
+[02:18:14] == dipT tc6 none                  : ensemble sip 23.606 ang 11.816 | three single models sip 24.188 | ensemble hips 19.04 19.18 shoulders 27.01 29.19
+[02:18:15] == dipT tc6 knee plain 1.0        : ensemble sip 24.966 ang 12.042 | three single models sip 25.445 | ensemble hips 22.92 20.74 shoulders 27.01 29.19
+[02:18:15] == dipT tc6 knee 1.0              : ensemble sip 23.661 ang 11.825 | three single models sip 24.166 | ensemble hips 18.93 19.51 shoulders 27.01 29.19
+[02:18:17] == dipT tc6 knee 0.5              : ensemble sip 23.308 ang 11.766 | three single models sip 23.842 | ensemble hips 18.37 18.66 shoulders 27.01 29.19
+[02:18:18] == dipT tc6 elbow 1.0             : ensemble sip 23.635 ang 11.820 | three single models sip 24.178 | ensemble hips 19.04 19.18 shoulders 26.84 29.48
+[02:18:19] == dipT tc6 elbow 0.5             : ensemble sip 23.450 ang 11.790 | three single models sip 24.002 | ensemble hips 19.04 19.18 shoulders 26.59 28.99
+[02:18:19] == dipT tc6 knee 1.0 + elbow 1.0  : ensemble sip 23.689 ang 11.829 | three single models sip 24.156 | ensemble hips 18.93 19.51 shoulders 26.84 29.48
+[02:18:22] == dipT tc6 knee 0.5 + elbow 0.5  : ensemble sip 23.152 ang 11.740 | three single models sip 23.656 | ensemble hips 18.37 18.66 shoulders 26.59 28.99
+[02:18:25]    dipT dip7 ensemble knee L | labels: off_hinge_spread_deg 7.7 flexion_sd_deg 29.6
+[02:18:25]    dipT dip7 ensemble knee L | prediction: off_hinge_spread_deg 7.7 flexion_sd_deg 30.1
+[02:18:25]    dipT dip7 ensemble knee L | predicted parent, measured child: off_hinge_spread_deg 10.1 flexion_sd_deg 30.5
+[02:18:25]    dipT dip7 ensemble knee L | label parent, measured child: off_hinge_spread_deg 10.0 flexion_sd_deg 30.1
+[02:18:25]    dipT dip7 ensemble knee R | labels: off_hinge_spread_deg 7.8 flexion_sd_deg 31.8
+[02:18:25]    dipT dip7 ensemble knee R | prediction: off_hinge_spread_deg 7.8 flexion_sd_deg 32.4
+[02:18:25]    dipT dip7 ensemble knee R | predicted parent, measured child: off_hinge_spread_deg 9.7 flexion_sd_deg 32.7
+[02:18:25]    dipT dip7 ensemble knee R | label parent, measured child: off_hinge_spread_deg 9.6 flexion_sd_deg 32.2
+[02:18:25]    dipT dip7 ensemble elbow L | labels: a_flex_sd 32.3 b_sd 9.8 c_twist_sd 25.4
+[02:18:25]    dipT dip7 ensemble elbow L | prediction: a_flex_sd 32.6 b_sd 10.0 c_twist_sd 25.9
+[02:18:25]    dipT dip7 ensemble elbow L | predicted parent, measured child: a_flex_sd 32.7 b_sd 10.0 c_twist_sd 25.9
+[02:18:25]    dipT dip7 ensemble elbow L | label parent, measured child: a_flex_sd 32.7 b_sd 9.9 c_twist_sd 25.6
+[02:18:25]    dipT dip7 ensemble elbow R | labels: a_flex_sd 30.8 b_sd 12.2 c_twist_sd 27.8
+[02:18:25]    dipT dip7 ensemble elbow R | prediction: a_flex_sd 31.1 b_sd 12.5 c_twist_sd 28.8
+[02:18:25]    dipT dip7 ensemble elbow R | predicted parent, measured child: a_flex_sd 31.0 b_sd 12.4 c_twist_sd 28.7
+[02:18:25]    dipT dip7 ensemble elbow R | label parent, measured child: a_flex_sd 31.0 b_sd 12.2 c_twist_sd 27.9
+[02:18:25] == dipT dip7 none                  : ensemble sip 2.803 ang 1.864 | three single models sip 3.125 | ensemble hips 2.43 2.36 shoulders 3.22 3.20
+[02:18:26] == dipT dip7 knee plain 1.0        : ensemble sip 8.646 ang 2.838 | three single models sip 8.858 | ensemble hips 16.08 12.09 shoulders 3.22 3.20
+[02:18:26] == dipT dip7 knee 1.0              : ensemble sip 6.624 ang 2.501 | three single models sip 6.840 | ensemble hips 10.21 9.87 shoulders 3.22 3.20
+[02:18:29] == dipT dip7 knee 0.5              : ensemble sip 4.297 ang 2.113 | three single models sip 4.542 | ensemble hips 5.45 5.32 shoulders 3.22 3.20
+[02:18:29] == dipT dip7 elbow 1.0             : ensemble sip 5.637 ang 2.337 | three single models sip 5.856 | ensemble hips 2.43 2.36 shoulders 8.14 9.61
+[02:18:30] == dipT dip7 elbow 0.5             : ensemble sip 3.882 ang 2.044 | three single models sip 4.135 | ensemble hips 2.43 2.36 shoulders 5.07 5.66
+[02:18:30] == dipT dip7 knee 1.0 + elbow 1.0  : ensemble sip 9.458 ang 2.973 | three single models sip 9.571 | ensemble hips 10.21 9.87 shoulders 8.14 9.61
+[02:18:33] == dipT dip7 knee 0.5 + elbow 0.5  : ensemble sip 5.377 ang 2.293 | three single models sip 5.552 | ensemble hips 5.45 5.32 shoulders 5.07 5.66
+[02:18:33] wrote results/sel_kin.json
+[02:18:33] DONE sel_kin
+=== 2026-12-17 02:18:34 exit 0

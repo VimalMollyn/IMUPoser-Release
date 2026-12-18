@@ -1,0 +1,17 @@
+=== 2026-12-17 04:26:29 job 17_oracle_dip: tt.py oracle --set dip --runs jt_d512x8_BER_90k_s2,jt_d384x6_BE_360k --arg 300 | GPU 4 used 3957 / 11264 MiB, cap 2600 MiB
+[04:26:30] tt.py oracle --set dip --runs jt_d512x8_BER_90k_s2,jt_d384x6_BE_360k --arg 300 --mem_mib 2600 on cuda:0
+[04:28:55]    dip jt_d512x8_BER_90k_s2 twist s_09: fitted on all of the subject (deg) [-0.9, 0.2, -1.4, 0.5]
+[04:31:18]    dip jt_d512x8_BER_90k_s2 twist s_10: fitted on all of the subject (deg) [-1.7, 0.7, -0.3, -0.6]
+[04:33:53]    dip jt_d512x8_BER_90k_s2 full s_09: fitted on all of the subject (deg) [[-0.8, 5.4, -0.4], [-0.3, -0.5, 0.8], [2.9, -1.8, -0.2], [2.4, 0.5, -1.2], [1.3, 2.8, 0.2], [2.6, -1.2, 0.4]]
+[04:36:25]    dip jt_d512x8_BER_90k_s2 full s_10: fitted on all of the subject (deg) [[-1.8, 1.3, 0.0], [1.6, -3.3, -0.8], [0.2, 1.8, -0.2], [-2.4, 1.6, 0.6], [2.1, 2.5, 0.5], [1.2, 1.5, 1.4]]
+[04:36:36] predicted dip jt_d512x8_BER_90k_s2 ['u30+rot=ort_jt_d512x8_BER_90k_s2_fold', 'u30+rot=ort_jt_d512x8_BER_90k_s2_ceil', 'u30+rot=orf_jt_d512x8_BER_90k_s2_fold', 'u30+rot=orf_jt_d512x8_BER_90k_s2_ceil'] in 11s
+[04:36:37] == dip jt_d512x8_BER_90k_s2 as is 11.505/6.105 | twist_fold 11.566/6.280 | twist_ceil 11.510/6.183 | full_fold 11.515/6.718 | full_ceil 11.369/6.630
+[04:37:56]    dip jt_d384x6_BE_360k twist s_09: fitted on all of the subject (deg) [-1.6, -0.2, -1.2, -0.7]
+[04:39:16]    dip jt_d384x6_BE_360k twist s_10: fitted on all of the subject (deg) [-2.3, 0.1, 0.5, -1.4]
+[04:40:49]    dip jt_d384x6_BE_360k full s_09: fitted on all of the subject (deg) [[-1.6, 4.3, 0.3], [-0.4, 1.2, -0.0], [-1.2, -1.1, 0.3], [1.7, -0.5, 2.0], [1.3, 2.1, -0.6], [2.1, -1.0, 0.4]]
+[04:42:23]    dip jt_d384x6_BE_360k full s_10: fitted on all of the subject (deg) [[-2.5, -0.2, -0.5], [0.6, -1.2, -1.2], [-2.8, 2.4, -0.9], [-6.3, 0.1, 3.8], [0.4, 2.6, 1.3], [-0.0, 1.3, 1.2]]
+[04:42:28] predicted dip jt_d384x6_BE_360k ['u30+rot=ort_jt_d384x6_BE_360k_fold', 'u30+rot=ort_jt_d384x6_BE_360k_ceil', 'u30+rot=orf_jt_d384x6_BE_360k_fold', 'u30+rot=orf_jt_d384x6_BE_360k_ceil'] in 5s
+[04:42:29] == dip jt_d384x6_BE_360k as is 11.561/5.950 | twist_fold 11.552/6.092 | twist_ceil 11.548/6.065 | full_fold 11.668/6.791 | full_ceil 11.463/6.800
+[04:42:29] wrote results/oracle_dip_jt_d512x8_BER_90k_s2+jt_d384x6_BE_360k.json
+[04:42:29] DONE oracle
+=== 2026-12-17 04:42:30 exit 0

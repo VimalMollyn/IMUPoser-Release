@@ -1,0 +1,29 @@
+=== 2026-12-17 03:46:06 job 16_oracle_tc: tt.py oracle --set tc --runs s6_d384x6_BER_180k_s2,s6_d512x8_BER_90k --arg 300 | GPU 4 used 3957 / 11264 MiB, cap 2600 MiB
+[03:46:07] tt.py oracle --set tc --runs s6_d384x6_BER_180k_s2,s6_d512x8_BER_90k --arg 300 --mem_mib 2600 on cuda:0
+[03:47:29]    tc s6_d384x6_BER_180k_s2 twist s1: fitted on all of the subject (deg) [19.4, -10.3, 12.9, 7.8]
+[03:48:49]    tc s6_d384x6_BER_180k_s2 twist s2: fitted on all of the subject (deg) [22.1, 12.6, -13.2, -12.1]
+[03:50:08]    tc s6_d384x6_BER_180k_s2 twist s3: fitted on all of the subject (deg) [14.0, 11.1, -22.2, 6.0]
+[03:51:27]    tc s6_d384x6_BER_180k_s2 twist s4: fitted on all of the subject (deg) [12.6, -0.7, 23.5, -7.3]
+[03:52:46]    tc s6_d384x6_BER_180k_s2 twist s5: fitted on all of the subject (deg) [37.5, -2.2, -11.8, -2.8]
+[03:54:19]    tc s6_d384x6_BER_180k_s2 full s1: fitted on all of the subject (deg) [[10.8, -0.3, -0.5], [-4.9, -2.2, 0.3], [7.0, 13.1, -2.3], [-1.0, -0.7, 0.9], [-3.2, 2.0, 0.2], [-0.1, 2.8, -1.5]]
+[03:55:52]    tc s6_d384x6_BER_180k_s2 full s2: fitted on all of the subject (deg) [[19.5, -0.6, -5.3], [12.1, 3.1, 4.6], [1.4, -12.6, 0.8], [3.5, -11.2, -0.3], [2.0, 0.1, -2.4], [-1.2, 0.1, 1.2]]
+[03:57:26]    tc s6_d384x6_BER_180k_s2 full s3: fitted on all of the subject (deg) [[18.0, 3.6, 0.9], [8.8, -0.3, -0.2], [-1.4, -15.1, 2.3], [-1.3, 12.5, 4.2], [-1.1, 2.1, 2.5], [-0.4, 1.1, 2.4]]
+[03:59:00]    tc s6_d384x6_BER_180k_s2 full s4: fitted on all of the subject (deg) [[9.3, 4.7, -4.2], [-1.3, -4.1, 4.7], [0.9, 24.0, -0.6], [1.0, -7.5, -2.9], [0.8, 0.1, -0.9], [0.5, 1.1, -0.2]]
+[04:00:34]    tc s6_d384x6_BER_180k_s2 full s5: fitted on all of the subject (deg) [[32.9, 0.4, 0.6], [3.6, -2.7, -0.6], [-1.3, -5.4, 1.5], [1.3, 5.4, -0.3], [0.8, -2.5, -2.5], [0.0, 4.1, 1.0]]
+[04:00:51] predicted tc s6_d384x6_BER_180k_s2 ['u30+rot=ort_s6_d384x6_BER_180k_s2_fold', 'u30+rot=ort_s6_d384x6_BER_180k_s2_ceil', 'u30+rot=orf_s6_d384x6_BER_180k_s2_fold', 'u30+rot=orf_s6_d384x6_BER_180k_s2_ceil'] in 17s
+[04:00:53] == tc s6_d384x6_BER_180k_s2 as is 10.551/10.146 | twist_fold 10.387/9.525 | twist_ceil 10.350/9.446 | full_fold 10.181/9.290 | full_ceil 10.016/8.982
+[04:03:16]    tc s6_d512x8_BER_90k twist s1: fitted on all of the subject (deg) [17.8, -8.2, 11.2, -3.7]
+[04:05:39]    tc s6_d512x8_BER_90k twist s2: fitted on all of the subject (deg) [19.4, 14.5, -11.3, -15.5]
+[04:08:02]    tc s6_d512x8_BER_90k twist s3: fitted on all of the subject (deg) [13.2, 11.6, -12.6, 4.1]
+[04:10:25]    tc s6_d512x8_BER_90k twist s4: fitted on all of the subject (deg) [10.5, 3.5, 22.1, -12.7]
+[04:12:48]    tc s6_d512x8_BER_90k twist s5: fitted on all of the subject (deg) [32.1, 1.9, -9.0, 0.9]
+[04:15:26]    tc s6_d512x8_BER_90k full s1: fitted on all of the subject (deg) [[9.4, -0.0, -1.1], [-2.9, -1.8, 0.2], [6.3, 12.3, -2.5], [-1.3, -8.6, -0.6], [-2.8, 1.9, 0.1], [0.0, 2.4, -2.1]]
+[04:17:56]    tc s6_d512x8_BER_90k full s2: fitted on all of the subject (deg) [[16.1, 0.2, -5.9], [12.7, 2.4, 4.8], [0.7, -11.2, 1.2], [2.7, -16.3, -1.2], [2.7, -0.7, -2.6], [-1.3, 0.2, 0.3]]
+[04:20:35]    tc s6_d512x8_BER_90k full s3: fitted on all of the subject (deg) [[16.0, 4.3, 0.6], [9.5, -1.2, -0.3], [-4.3, -9.5, 2.2], [0.1, 8.3, 3.5], [0.1, 2.4, 2.6], [-0.5, 1.3, 2.0]]
+[04:23:13]    tc s6_d512x8_BER_90k full s4: fitted on all of the subject (deg) [[8.1, 3.9, -4.6], [3.8, -4.1, 3.1], [0.5, 21.7, -1.6], [1.4, -15.0, -2.1], [0.2, 0.5, -0.9], [0.6, 0.3, -0.8]]
+[04:25:51]    tc s6_d512x8_BER_90k full s5: fitted on all of the subject (deg) [[26.3, -0.6, -0.7], [8.6, -4.0, -1.2], [-1.5, -5.3, 0.9], [0.8, 5.2, -1.3], [1.6, -2.9, -2.7], [0.5, 3.9, 0.2]]
+[04:26:26] predicted tc s6_d512x8_BER_90k ['u30+rot=ort_s6_d512x8_BER_90k_fold', 'u30+rot=ort_s6_d512x8_BER_90k_ceil', 'u30+rot=orf_s6_d512x8_BER_90k_fold', 'u30+rot=orf_s6_d512x8_BER_90k_ceil'] in 35s
+[04:26:28] == tc s6_d512x8_BER_90k as is 10.675/10.134 | twist_fold 10.530/9.571 | twist_ceil 10.501/9.506 | full_fold 10.288/9.392 | full_ceil 10.111/9.097
+[04:26:28] wrote results/oracle_tc_s6_d384x6_BER_180k_s2+s6_d512x8_BER_90k.json
+[04:26:28] DONE oracle
+=== 2026-12-17 04:26:29 exit 0

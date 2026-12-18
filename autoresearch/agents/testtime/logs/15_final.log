@@ -1,0 +1,96 @@
+=== 2026-12-17 03:11:14 job 15_final: tt.py final --arg @/mnt/mx500-2/vimal_imuposer/agents/testtime/final_config.json | GPU 4 used 3957 / 11264 MiB, cap 2600 MiB
+[03:11:16] tt.py final --arg @/mnt/mx500-2/vimal_imuposer/agents/testtime/final_config.json --mem_mib 2600 on cuda:0
+[03:12:59] tc as is                                    (mean of 6 single models) sip 10.68 ang 10.17 pos 4.63 mesh 5.25 jit 11.0 | sip per member 10.66 10.71 10.81 10.55 10.67 10.70
+[03:13:17] tc ensemble of 6                            sip 10.22 ang 9.91 pos 4.45 mesh 5.05 jit 9.2
+[03:13:44] tc members -> mean sip / ang over all subsets (min-max sip): 1:10.684/10.172(10.55-10.81) 2:10.408/10.014(10.29-10.52) 3:10.313/9.960(10.23-10.42) 4:10.265/9.933(10.21-10.34) 5:10.236/9.916(10.20-10.27) 6:10.216/9.905(10.22-10.22)
+[03:14:03] tc ensemble of 13 (secondary)               sip 10.27 ang 10.06 pos 4.45 mesh 5.05 jit 8.4
+[03:14:28] predicted tc s6_d384x6_BE_180k ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 25s
+[03:14:59] predicted tc s6_d384x6_BE_180k_s2 ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 31s
+[03:15:30] predicted tc s6_d384x6_BER_180k ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 31s
+[03:16:01] predicted tc s6_d384x6_BER_180k_s2 ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 31s
+[03:17:03] predicted tc s6_d512x8_BER_90k ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 62s
+[03:18:05] predicted tc s6_d512x8_BER_90k_s2 ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 62s
+[03:19:55] tc augmentation ['', '+m', '+y90', '+y180', '+y270', '+m+y90', '+m+y180', '+m+y270'] (mean of 6 single models) sip 10.36 ang 10.26 pos 4.54 mesh 5.15 jit 10.1 | sip per member 10.31 10.30 10.45 10.31 10.40 10.40
+[03:20:07] predicted tc s6_d384x6_BE_180k ['u10'] in 12s
+[03:20:19] predicted tc s6_d384x6_BE_180k_s2 ['u10'] in 12s
+[03:20:31] predicted tc s6_d384x6_BER_180k ['u10'] in 12s
+[03:20:43] predicted tc s6_d384x6_BER_180k_s2 ['u10'] in 12s
+[03:21:09] predicted tc s6_d512x8_BER_90k ['u10'] in 25s
+[03:21:34] predicted tc s6_d512x8_BER_90k_s2 ['u10'] in 25s
+[03:23:15] tc windows u10                              (mean of 6 single models) sip 10.65 ang 10.16 pos 4.62 mesh 5.24 jit 10.4 | sip per member 10.63 10.68 10.78 10.52 10.63 10.65
+[03:24:57] tc smoothing sigma 3.0                      (mean of 6 single models) sip 10.61 ang 10.14 pos 4.60 mesh 5.24 jit 0.4 | sip per member 10.58 10.65 10.74 10.48 10.59 10.61
+[03:26:38] tc sensor orientations (rep)                (mean of 6 single models) sip 10.68 ang 10.81 pos 4.62 mesh 5.25 jit 10.1 | sip per member 10.66 10.71 10.81 10.55 10.67 10.70
+[03:28:21] tc knee / elbow projection {'knee': 0.5}    (mean of 6 single models) sip 11.57 ang 10.32 pos 4.69 mesh 5.30 jit 11.1 | sip per member 11.53 11.57 11.67 11.45 11.56 11.63
+[03:28:48] predicted tc s6_d384x6_BE_180k ['u30+rot=sct_s6_d384x6_BER_180k_r1', 'u30+rot=sct_s6_d384x6_BER_180k_s2_r1', 'u30+rot=sct_s6_d384x6_BE_180k_r1', 'u30+rot=sct_s6_d384x6_BE_180k_s2_r1', 'u30+rot=sct_s6_d512x8_BER_90k_r1', 'u30+rot=sct_s6_d512x8_BER_90k_s2_r1'] in 26s
+[03:29:14] predicted tc s6_d384x6_BE_180k_s2 ['u30+rot=sct_s6_d384x6_BER_180k_r1', 'u30+rot=sct_s6_d384x6_BER_180k_s2_r1', 'u30+rot=sct_s6_d384x6_BE_180k_r1', 'u30+rot=sct_s6_d384x6_BE_180k_s2_r1', 'u30+rot=sct_s6_d512x8_BER_90k_r1', 'u30+rot=sct_s6_d512x8_BER_90k_s2_r1'] in 26s
+[03:29:39] predicted tc s6_d384x6_BER_180k ['u30+rot=sct_s6_d384x6_BER_180k_r1', 'u30+rot=sct_s6_d384x6_BER_180k_s2_r1', 'u30+rot=sct_s6_d384x6_BE_180k_r1', 'u30+rot=sct_s6_d384x6_BE_180k_s2_r1', 'u30+rot=sct_s6_d512x8_BER_90k_r1', 'u30+rot=sct_s6_d512x8_BER_90k_s2_r1'] in 26s
+[03:30:05] predicted tc s6_d384x6_BER_180k_s2 ['u30+rot=sct_s6_d384x6_BER_180k_r1', 'u30+rot=sct_s6_d384x6_BER_180k_s2_r1', 'u30+rot=sct_s6_d384x6_BE_180k_r1', 'u30+rot=sct_s6_d384x6_BE_180k_s2_r1', 'u30+rot=sct_s6_d512x8_BER_90k_r1', 'u30+rot=sct_s6_d512x8_BER_90k_s2_r1'] in 26s
+[03:30:57] predicted tc s6_d512x8_BER_90k ['u30+rot=sct_s6_d384x6_BER_180k_r1', 'u30+rot=sct_s6_d384x6_BER_180k_s2_r1', 'u30+rot=sct_s6_d384x6_BE_180k_r1', 'u30+rot=sct_s6_d384x6_BE_180k_s2_r1', 'u30+rot=sct_s6_d512x8_BER_90k_r1', 'u30+rot=sct_s6_d512x8_BER_90k_s2_r1'] in 52s
+[03:31:49] predicted tc s6_d512x8_BER_90k_s2 ['u30+rot=sct_s6_d384x6_BER_180k_r1', 'u30+rot=sct_s6_d384x6_BER_180k_s2_r1', 'u30+rot=sct_s6_d384x6_BE_180k_r1', 'u30+rot=sct_s6_d384x6_BE_180k_s2_r1', 'u30+rot=sct_s6_d512x8_BER_90k_r1', 'u30+rot=sct_s6_d512x8_BER_90k_s2_r1'] in 52s
+[03:31:49] tc calibration rotations (deg; L / R forearm, L / R lower leg, head, pelvis), first member: s1 1.8 6.7 1.5 3.8 0.0 0.0 | s2 0.9 0.2 4.8 4.6 0.0 0.0 | s3 9.5 6.7 6.1 5.0 0.0 0.0 | s4 4.3 5.1 1.7 3.3 0.0 0.0 | s5 6.9 6.0 0.1 0.2 0.0 0.0
+[03:33:30] tc calibration {'mode': 'twist', 'rounds': 1, 'est': 'self'} (mean of 6 single models) sip 10.67 ang 10.22 pos 4.62 mesh 5.25 jit 11.0 | sip per member 10.66 10.71 10.78 10.55 10.66 10.66
+[03:35:13] tc combination without the ensemble         (mean of 6 single models) sip 11.57 ang 10.96 pos 4.69 mesh 5.30 jit 10.3 | sip per member 11.53 11.57 11.67 11.45 11.56 11.63
+[03:35:31] tc combination                              sip 11.16 ang 10.79 pos 4.53 mesh 5.12 jit 9.0
+[03:35:31]    tc ensemble of 6 minus single model, paired over sequences [95 %]: sip -0.468 [-0.518, -0.422] | ang -0.267 [-0.288, -0.246] | pos -0.181 [-0.198, -0.165] | mesh -0.199 [-0.218, -0.182]
+[03:35:31]    tc ensemble of 13 (secondary) minus single model, paired over sequences [95 %]: sip -0.409 [-0.505, -0.315] | ang -0.111 [-0.239, +0.011] | pos -0.178 [-0.201, -0.156] | mesh -0.204 [-0.226, -0.182]
+[03:35:31]    tc augmentation ['', '+m', '+y90', '+y180', '+y270', '+m+y90', '+m+y180', '+m+y270'] minus single model, paired over sequences [95 %]: sip -0.321 [-0.404, -0.246] | ang +0.089 [+0.005, +0.174] | pos -0.089 [-0.123, -0.058] | mesh -0.102 [-0.141, -0.065]
+[03:35:31]    tc windows u10 minus single model, paired over sequences [95 %]: sip -0.034 [-0.041, -0.028] | ang -0.014 [-0.017, -0.010] | pos -0.014 [-0.017, -0.012] | mesh -0.016 [-0.020, -0.013]
+[03:35:31]    tc smoothing sigma 3.0 minus single model, paired over sequences [95 %]: sip -0.074 [-0.102, -0.052] | ang -0.031 [-0.057, -0.014] | pos -0.028 [-0.041, -0.018] | mesh -0.017 [-0.033, -0.006]
+[03:35:31]    tc sensor orientations (rep) minus single model, paired over sequences [95 %]: sip +0.000 [+0.000, +0.000] | ang +0.636 [+0.396, +0.881] | pos -0.011 [-0.015, -0.006] | mesh -0.004 [-0.011, +0.002]
+[03:35:31]    tc knee / elbow projection {'knee': 0.5} minus single model, paired over sequences [95 %]: sip +0.886 [+0.754, +1.027] | ang +0.148 [+0.126, +0.171] | pos +0.063 [+0.042, +0.085] | mesh +0.049 [+0.035, +0.063]
+[03:35:31]    tc calibration {'mode': 'twist', 'rounds': 1, 'est': 'self'} minus single model, paired over sequences [95 %]: sip -0.014 [-0.042, +0.012] | ang +0.048 [-0.019, +0.104] | pos -0.008 [-0.018, +0.000] | mesh -0.007 [-0.018, +0.002]
+[03:35:31]    tc combination without the ensemble minus single model, paired over sequences [95 %]: sip +0.886 [+0.754, +1.027] | ang +0.784 [+0.543, +1.031] | pos +0.058 [+0.034, +0.081] | mesh +0.048 [+0.030, +0.066]
+[03:35:31]    tc combination minus single model, paired over sequences [95 %]: sip +0.480 [+0.349, +0.625] | ang +0.617 [+0.372, +0.861] | pos -0.104 [-0.128, -0.080] | mesh -0.133 [-0.156, -0.111]
+[03:35:31]    tc combination minus plain ensemble [95 %]: sip +0.948 [+0.814, +1.093] | ang +0.884 [+0.640, +1.136] | pos +0.077 [+0.053, +0.101] | mesh +0.066 [+0.047, +0.084]
+[03:35:31]    tc as is per subject: s1 sip 8.97 ang 8.91 pos 4.03 mesh 4.65 jit 9.8 | s2 sip 10.90 ang 10.08 pos 4.23 mesh 4.68 jit 10.4 | s3 sip 10.09 ang 9.59 pos 4.68 mesh 5.25 jit 9.0 | s4 sip 11.88 ang 9.71 pos 5.12 mesh 5.68 jit 18.4 | s5 sip 15.35 ang 16.27 pos 6.85 mesh 8.22 jit 13.9
+[03:35:31]    tc ensemble of 6 per subject: s1 sip 8.49 ang 8.64 pos 3.86 mesh 4.46 jit 8.1 | s2 sip 10.47 ang 9.83 pos 4.05 mesh 4.48 jit 8.7 | s3 sip 9.64 ang 9.32 pos 4.51 mesh 5.06 jit 7.5 | s4 sip 11.20 ang 9.34 pos 4.84 mesh 5.38 jit 15.4 | s5 sip 14.99 ang 16.07 pos 6.71 mesh 8.06 jit 11.9
+[03:35:31]    tc combination per subject: s1 sip 9.40 ang 9.23 pos 3.87 mesh 4.47 jit 8.2 | s2 sip 11.38 ang 10.44 pos 4.13 mesh 4.54 jit 8.2 | s3 sip 10.47 ang 10.88 pos 4.63 mesh 5.18 jit 7.4 | s4 sip 12.51 ang 10.49 pos 5.00 mesh 5.49 jit 13.8 | s5 sip 16.13 ang 16.26 pos 6.76 mesh 8.10 jit 13.7
+[03:36:07] dip as is                                    (mean of 7 single models) sip 11.62 ang 6.07 pos 3.86 mesh 4.64 jit 6.6 | sip per member 11.66 11.51 11.57 11.60 11.56 11.73 11.70
+[03:36:12] dip ensemble of 7                            sip 11.21 ang 5.79 pos 3.70 mesh 4.47 jit 5.2
+[03:36:24] dip members -> mean sip / ang over all subsets (min-max sip): 1:11.618/6.074(11.51-11.73) 2:11.384/5.911(11.24-11.51) 3:11.304/5.854(11.19-11.42) 4:11.264/5.825(11.18-11.36) 5:11.239/5.808(11.19-11.31) 6:11.223/5.796(11.20-11.27) 7:11.211/5.788(11.21-11.21)
+[03:36:43] predicted dip jt_d512x8_BER_90k ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 19s
+[03:37:02] predicted dip jt_d512x8_BER_90k_s2 ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 19s
+[03:37:38] predicted dip jt_d768x8_BER_90k ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 36s
+[03:38:15] predicted dip jt_d768x8_BER_90k_s2 ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 36s
+[03:38:24] predicted dip jt_d384x6_BE_360k ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 10s
+[03:38:34] predicted dip jt_d384x6_BER_180k ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 10s
+[03:38:44] predicted dip jt_d384x6_BER_180k_s2 ['u30+m', 'u30+y90', 'u30+y180', 'u30+y270', 'u30+m+y90', 'u30+m+y180', 'u30+m+y270'] in 10s
+[03:39:21] dip augmentation ['', '+m', '+y90', '+y180', '+y270', '+m+y90', '+m+y180', '+m+y270'] (mean of 7 single models) sip 12.17 ang 6.12 pos 3.88 mesh 4.59 jit 5.7 | sip per member 12.25 12.15 12.09 12.15 12.08 12.15 12.30
+[03:39:29] predicted dip jt_d512x8_BER_90k ['u10'] in 8s
+[03:39:36] predicted dip jt_d512x8_BER_90k_s2 ['u10'] in 8s
+[03:39:51] predicted dip jt_d768x8_BER_90k ['u10'] in 15s
+[03:40:06] predicted dip jt_d768x8_BER_90k_s2 ['u10'] in 15s
+[03:40:10] predicted dip jt_d384x6_BE_360k ['u10'] in 4s
+[03:40:14] predicted dip jt_d384x6_BER_180k ['u10'] in 4s
+[03:40:18] predicted dip jt_d384x6_BER_180k_s2 ['u10'] in 4s
+[03:40:53] dip windows u10                              (mean of 7 single models) sip 11.60 ang 6.06 pos 3.86 mesh 4.64 jit 6.1 | sip per member 11.64 11.49 11.56 11.59 11.55 11.72 11.69
+[03:41:29] dip smoothing sigma 3.0                      (mean of 7 single models) sip 11.60 ang 6.16 pos 3.87 mesh 4.66 jit 0.4 | sip per member 11.63 11.48 11.53 11.57 11.54 11.72 11.69
+[03:42:04] dip sensor orientations (rep)                (mean of 7 single models) sip 11.62 ang 6.03 pos 3.87 mesh 4.67 jit 5.6 | sip per member 11.66 11.51 11.57 11.60 11.56 11.73 11.70
+[03:42:40] dip knee / elbow projection {'knee': 0.5}    (mean of 7 single models) sip 12.00 ang 6.14 pos 3.94 mesh 4.70 jit 6.3 | sip per member 12.00 11.91 11.92 11.97 11.95 12.16 12.11
+[03:42:58] predicted dip jt_d512x8_BER_90k ['u30+rot=sct_jt_d384x6_BER_180k_r1', 'u30+rot=sct_jt_d384x6_BER_180k_s2_r1', 'u30+rot=sct_jt_d384x6_BE_360k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_s2_r1', 'u30+rot=sct_jt_d768x8_BER_90k_r1', 'u30+rot=sct_jt_d768x8_BER_90k_s2_r1'] in 18s
+[03:43:17] predicted dip jt_d512x8_BER_90k_s2 ['u30+rot=sct_jt_d384x6_BER_180k_r1', 'u30+rot=sct_jt_d384x6_BER_180k_s2_r1', 'u30+rot=sct_jt_d384x6_BE_360k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_s2_r1', 'u30+rot=sct_jt_d768x8_BER_90k_r1', 'u30+rot=sct_jt_d768x8_BER_90k_s2_r1'] in 18s
+[03:43:52] predicted dip jt_d768x8_BER_90k ['u30+rot=sct_jt_d384x6_BER_180k_r1', 'u30+rot=sct_jt_d384x6_BER_180k_s2_r1', 'u30+rot=sct_jt_d384x6_BE_360k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_s2_r1', 'u30+rot=sct_jt_d768x8_BER_90k_r1', 'u30+rot=sct_jt_d768x8_BER_90k_s2_r1'] in 35s
+[03:44:22] predicted dip jt_d768x8_BER_90k_s2 ['u30+rot=sct_jt_d384x6_BER_180k_r1', 'u30+rot=sct_jt_d384x6_BER_180k_s2_r1', 'u30+rot=sct_jt_d384x6_BE_360k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_s2_r1', 'u30+rot=sct_jt_d768x8_BER_90k_r1', 'u30+rot=sct_jt_d768x8_BER_90k_s2_r1'] in 30s
+[03:44:31] predicted dip jt_d384x6_BE_360k ['u30+rot=sct_jt_d384x6_BER_180k_r1', 'u30+rot=sct_jt_d384x6_BER_180k_s2_r1', 'u30+rot=sct_jt_d384x6_BE_360k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_s2_r1', 'u30+rot=sct_jt_d768x8_BER_90k_r1', 'u30+rot=sct_jt_d768x8_BER_90k_s2_r1'] in 9s
+[03:44:40] predicted dip jt_d384x6_BER_180k ['u30+rot=sct_jt_d384x6_BER_180k_r1', 'u30+rot=sct_jt_d384x6_BER_180k_s2_r1', 'u30+rot=sct_jt_d384x6_BE_360k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_s2_r1', 'u30+rot=sct_jt_d768x8_BER_90k_r1', 'u30+rot=sct_jt_d768x8_BER_90k_s2_r1'] in 9s
+[03:44:49] predicted dip jt_d384x6_BER_180k_s2 ['u30+rot=sct_jt_d384x6_BER_180k_r1', 'u30+rot=sct_jt_d384x6_BER_180k_s2_r1', 'u30+rot=sct_jt_d384x6_BE_360k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_r1', 'u30+rot=sct_jt_d512x8_BER_90k_s2_r1', 'u30+rot=sct_jt_d768x8_BER_90k_r1', 'u30+rot=sct_jt_d768x8_BER_90k_s2_r1'] in 9s
+[03:44:49] dip calibration rotations (deg; L / R forearm, L / R lower leg, head, pelvis), first member: s_09 0.5 0.0 1.2 1.4 0.0 0.0 | s_10 1.2 0.1 0.7 0.9 0.0 0.0
+[03:45:25] dip calibration {'mode': 'twist', 'rounds': 1, 'est': 'self'} (mean of 7 single models) sip 11.61 ang 6.16 pos 3.86 mesh 4.64 jit 6.6 | sip per member 11.65 11.49 11.55 11.59 11.56 11.72 11.69
+[03:46:00] dip combination without the ensemble         (mean of 7 single models) sip 11.62 ang 6.07 pos 3.86 mesh 4.64 jit 6.6 | sip per member 11.66 11.51 11.57 11.60 11.56 11.73 11.70
+[03:46:05] dip combination                              sip 11.21 ang 5.79 pos 3.70 mesh 4.47 jit 5.2
+[03:46:05]    dip ensemble of 7 minus single model, paired over sequences [95 %]: sip -0.407 [-0.510, -0.329] | ang -0.286 [-0.329, -0.248] | pos -0.162 [-0.210, -0.126] | mesh -0.174 [-0.223, -0.137]
+[03:46:05]    dip augmentation ['', '+m', '+y90', '+y180', '+y270', '+m+y90', '+m+y180', '+m+y270'] minus single model, paired over sequences [95 %]: sip +0.550 [-0.165, +1.150] | ang +0.049 [-0.300, +0.359] | pos +0.015 [-0.164, +0.194] | mesh -0.057 [-0.274, +0.158]
+[03:46:05]    dip windows u10 minus single model, paired over sequences [95 %]: sip -0.014 [-0.022, -0.007] | ang -0.009 [-0.011, -0.007] | pos -0.007 [-0.010, -0.004] | mesh -0.007 [-0.011, -0.003]
+[03:46:05]    dip smoothing sigma 3.0 minus single model, paired over sequences [95 %]: sip -0.023 [-0.039, -0.003] | ang +0.089 [+0.060, +0.127] | pos +0.009 [-0.002, +0.023] | mesh +0.019 [+0.002, +0.039]
+[03:46:05]    dip sensor orientations (rep) minus single model, paired over sequences [95 %]: sip +0.000 [+0.000, +0.000] | ang -0.046 [-0.192, +0.100] | pos +0.008 [-0.018, +0.039] | mesh +0.021 [-0.008, +0.051]
+[03:46:05]    dip knee / elbow projection {'knee': 0.5} minus single model, paired over sequences [95 %]: sip +0.384 [+0.085, +0.656] | ang +0.064 [+0.014, +0.109] | pos +0.074 [+0.035, +0.124] | mesh +0.052 [+0.024, +0.085]
+[03:46:05]    dip calibration {'mode': 'twist', 'rounds': 1, 'est': 'self'} minus single model, paired over sequences [95 %]: sip -0.010 [-0.048, +0.024] | ang +0.087 [+0.053, +0.118] | pos -0.001 [-0.010, +0.011] | mesh -0.003 [-0.011, +0.006]
+[03:46:05]    dip combination without the ensemble minus single model, paired over sequences [95 %]: sip +0.000 [+0.000, +0.000] | ang +0.000 [+0.000, +0.000] | pos +0.000 [+0.000, +0.000] | mesh +0.000 [+0.000, +0.000]
+[03:46:05]    dip combination minus single model, paired over sequences [95 %]: sip -0.407 [-0.510, -0.329] | ang -0.286 [-0.329, -0.248] | pos -0.162 [-0.210, -0.126] | mesh -0.174 [-0.223, -0.137]
+[03:46:05]    dip combination minus plain ensemble [95 %]: sip +0.000 [+0.000, +0.000] | ang +0.000 [+0.000, +0.000] | pos +0.000 [+0.000, +0.000] | mesh +0.000 [+0.000, +0.000]
+[03:46:05]    dip as is per subject: s_09 sip 11.73 ang 6.51 pos 4.42 mesh 5.32 jit 6.5 | s_10 sip 11.51 ang 5.63 pos 3.30 mesh 3.96 jit 6.7
+[03:46:05]    dip ensemble of 7 per subject: s_09 sip 11.27 ang 6.21 pos 4.24 mesh 5.13 jit 5.0 | s_10 sip 11.16 ang 5.36 pos 3.15 mesh 3.79 jit 5.4
+[03:46:05]    dip combination per subject: s_09 sip 11.27 ang 6.21 pos 4.24 mesh 5.13 jit 5.0 | s_10 sip 11.16 ang 5.36 pos 3.15 mesh 3.79 jit 5.4
+[03:46:05] wrote results/final.json
+[03:46:05] DONE final
+=== 2026-12-17 03:46:06 exit 0

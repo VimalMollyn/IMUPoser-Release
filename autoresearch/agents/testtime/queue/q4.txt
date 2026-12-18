@@ -1,0 +1,3 @@
+15_final final --arg @/mnt/mx500-2/vimal_imuposer/agents/testtime/final_config.json
+16_oracle_tc oracle --set tc --runs s6_d384x6_BER_180k_s2,s6_d512x8_BER_90k --arg 300
+17_oracle_dip oracle --set dip --runs jt_d512x8_BER_90k_s2,jt_d384x6_BE_360k --arg 300

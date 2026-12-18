@@ -1,0 +1,31 @@
+=== 2026-12-17 02:57:44 job 09_sel_cal_xs: tt.py sel_cal --arg xs | GPU 4 used 3957 / 11264 MiB, cap 2600 MiB
+[02:57:45] tt.py sel_cal --arg xs --mem_mib 2600 on cuda:0
+[02:57:54] == xs as recorded: s6_d384x6_BE_180k 13.100/8.133 | s6_d384x6_BER_180k_s2 12.883/7.969 | s6_d512x8_BER_90k 12.824/7.909
+[02:58:00]    xs as recorded, sensor orientations written into the output: mean ang 5.535 (model's own 8.004)
+[02:58:20] predicted xs s6_d384x6_BE_180k ['u30+rot=sct_s6_d384x6_BE_180k_r1'] in 19s
+[02:58:41] predicted xs s6_d384x6_BE_180k ['u30+rot=sct_s6_d384x6_BE_180k_r2'] in 19s
+[02:59:09] predicted xs s6_d384x6_BER_180k_s2 ['u30+rot=sct_s6_d384x6_BER_180k_s2_r1'] in 19s
+[02:59:29] predicted xs s6_d384x6_BER_180k_s2 ['u30+rot=sct_s6_d384x6_BER_180k_s2_r2'] in 19s
+[03:00:16] predicted xs s6_d512x8_BER_90k ['u30+rot=sct_s6_d512x8_BER_90k_r1'] in 39s
+[03:00:57] predicted xs s6_d512x8_BER_90k ['u30+rot=sct_s6_d512x8_BER_90k_r2'] in 39s
+[03:01:04]    xs|rec|twist|self round 1: mean of 3 models sip 13.006 (+0.070) ang 8.420 (+0.416); calibrated sensor orientations written into the output: ang 6.800 | mean |estimated twist| forearms 2.3 lower legs 3.8 deg
+[03:01:04]    xs|rec|twist|self round 2: mean of 3 models sip 13.038 (+0.102) ang 8.669 (+0.666); calibrated sensor orientations written into the output: ang 7.448 | mean |estimated twist| forearms 3.9 lower legs 4.8 deg
+[03:01:27] predicted xs s6_d384x6_BE_180k ['u30+rot=sct_ens3_r1'] in 19s
+[03:01:46] predicted xs s6_d384x6_BER_180k_s2 ['u30+rot=sct_ens3_r1'] in 19s
+[03:02:25] predicted xs s6_d512x8_BER_90k ['u30+rot=sct_ens3_r1'] in 39s
+[03:02:48] predicted xs s6_d384x6_BE_180k ['u30+rot=sct_ens3_r2'] in 19s
+[03:03:14] predicted xs s6_d384x6_BER_180k_s2 ['u30+rot=sct_ens3_r2'] in 19s
+[03:04:00] predicted xs s6_d512x8_BER_90k ['u30+rot=sct_ens3_r2'] in 39s
+[03:04:07]    xs|rec|twist|ens round 1: mean of 3 models sip 13.005 (+0.070) ang 8.418 (+0.414); calibrated sensor orientations written into the output: ang 6.796 | mean |estimated twist| forearms 2.3 lower legs 3.7 deg
+[03:04:07]    xs|rec|twist|ens round 2: mean of 3 models sip 13.037 (+0.102) ang 8.666 (+0.662); calibrated sensor orientations written into the output: ang 7.445 | mean |estimated twist| forearms 3.8 lower legs 4.8 deg
+[03:04:27] predicted xs s6_d384x6_BE_180k ['u30+rot=scf_s6_d384x6_BE_180k_r1'] in 19s
+[03:04:50] predicted xs s6_d384x6_BER_180k_s2 ['u30+rot=scf_s6_d384x6_BER_180k_s2_r1'] in 19s
+[03:05:34] predicted xs s6_d512x8_BER_90k ['u30+rot=scf_s6_d512x8_BER_90k_r1'] in 39s
+[03:05:38]    xs|rec|full|self round 1: mean of 3 models sip 12.994 (+0.058) ang 8.448 (+0.444); calibrated sensor orientations written into the output: ang 6.841
+[03:06:00] predicted xs s6_d384x6_BE_180k ['u30+rot=scf_ens3_r1'] in 19s
+[03:06:22] predicted xs s6_d384x6_BER_180k_s2 ['u30+rot=scf_ens3_r1'] in 19s
+[03:07:04] predicted xs s6_d512x8_BER_90k ['u30+rot=scf_ens3_r1'] in 39s
+[03:07:07]    xs|rec|full|ens round 1: mean of 3 models sip 12.993 (+0.057) ang 8.443 (+0.439); calibrated sensor orientations written into the output: ang 6.835
+[03:07:07] wrote results/sel_cal_xs.json
+[03:07:07] DONE sel_cal
+=== 2026-12-17 03:07:08 exit 0

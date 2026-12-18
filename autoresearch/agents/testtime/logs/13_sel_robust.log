@@ -1,0 +1,52 @@
+=== 2026-12-17 03:07:11 job 13_sel_robust: tt.py sel_robust --arg @/mnt/mx500-2/vimal_imuposer/agents/testtime/cfg_robust.json | GPU 4 used 3957 / 11264 MiB, cap 2600 MiB
+[03:07:13] tt.py sel_robust --arg @/mnt/mx500-2/vimal_imuposer/agents/testtime/cfg_robust.json --mem_mib 2600 on cuda:0
+[03:07:20] predicted dipT s6_d384x6_BE_180k_s2 ['u30+rot=inj', 'u30+rot=inj'] in 6s
+[03:07:26] predicted dipT s6_d384x6_BER_180k ['u30+rot=inj', 'u30+rot=inj'] in 6s
+[03:07:39] predicted dipT s6_d512x8_BER_90k_s2 ['u30+rot=inj', 'u30+rot=inj'] in 12s
+Traceback (most recent call last):
+  File "/mnt/mx500-2/vimal_imuposer/agents/testtime/tt.py", line 555, in <module>
+    tt.main()
+    ~~~~~~~^^
+  File "/mnt/mx500-2/vimal_imuposer/agents/testtime/tt.py", line 550, in main
+    fn(a); log(f"DONE {a.exp}")
+    ~~^^^
+  File "/mnt/mx500-2/vimal_imuposer/agents/testtime/tt_cal.py", line 300, in exp_sel_robust
+    E0 = tt.mean_rot(setname, [(r, "u30+rot=inj") for r in runs]); E = tt.mean_rot(setname, [(r, variant(tags[r])) for r in runs])
+  File "/mnt/mx500-2/vimal_imuposer/agents/testtime/tt.py", line 274, in mean_rot
+    R = pred(setname, run, v); S = R if S is None else S + R
+                                                       ~~^~~
+RuntimeError: The size of tensor a (236861) must match the size of tensor b (473722) at non-singleton dimension 0
+=== 2026-12-17 03:07:40 exit 0
+=== 2026-12-17 03:08:32 job 13_sel_robust: tt.py sel_robust --arg @/mnt/mx500-2/vimal_imuposer/agents/testtime/cfg_robust.json | GPU 4 used 3957 / 11264 MiB, cap 2600 MiB
+[03:08:34] tt.py sel_robust --arg @/mnt/mx500-2/vimal_imuposer/agents/testtime/cfg_robust.json --mem_mib 2600 on cuda:0
+[03:08:41] predicted dipT s6_d384x6_BE_180k_s2 ['u30+rot=inj'] in 6s
+[03:08:47] predicted dipT s6_d384x6_BER_180k ['u30+rot=inj'] in 6s
+[03:08:59] predicted dipT s6_d512x8_BER_90k_s2 ['u30+rot=inj'] in 12s
+[03:09:04] == dipT injected twists, tc6 ensemble, injected, raw               : sip 23.766 ang 12.302
+[03:09:04] == dipT injected twists, tc6 ensemble, injected (no calibration)   : sip 23.766 ang 12.302
+[03:09:04] == dipT injected twists, tc6 ensemble, knee 0.5                    : sip 23.606 ang 12.275
+[03:09:05] == dipT injected twists, tc6 ensemble, knee 1.0                    : sip 24.167 ang 12.369
+[03:09:05] == dipT injected twists, tc6 ensemble, elbow 0.5                   : sip 23.604 ang 12.275
+[03:09:05] == dipT injected twists, tc6 ensemble, rebase legs 0.5             : sip 24.193 ang 11.962
+[03:09:05] == dipT injected twists, tc6 ensemble, rebase arms 0.5             : sip 23.507 ang 11.782
+[03:09:05] == dipT injected twists, tc6 ensemble, inject rep                  : sip 23.766 ang 11.843
+[03:09:06] == dipT injected twists, tc6 ensemble, inject half                 : sip 23.766 ang 11.406
+[03:09:18] predicted dipT jt_d512x8_BER_90k ['u30+rot=inj'] in 12s
+[03:09:31] predicted dipT jt_d512x8_BER_90k_s2 ['u30+rot=inj'] in 12s
+[03:09:54] predicted dipT jt_d768x8_BER_90k ['u30+rot=inj'] in 23s
+[03:10:17] predicted dipT jt_d768x8_BER_90k_s2 ['u30+rot=inj'] in 23s
+[03:10:23] predicted dipT jt_d384x6_BE_360k ['u30+rot=inj'] in 6s
+[03:10:29] predicted dipT jt_d384x6_BER_180k ['u30+rot=inj'] in 6s
+[03:10:35] predicted dipT jt_d384x6_BER_180k_s2 ['u30+rot=inj'] in 6s
+[03:10:41] == dipT injected twists, dip7 ensemble, injected, raw               : sip 4.893 ang 5.580
+[03:10:41] == dipT injected twists, dip7 ensemble, injected (no calibration)   : sip 4.893 ang 5.580
+[03:10:41] == dipT injected twists, dip7 ensemble, knee 0.5                    : sip 6.262 ang 5.808
+[03:10:41] == dipT injected twists, dip7 ensemble, knee 1.0                    : sip 8.448 ang 6.172
+[03:10:42] == dipT injected twists, dip7 ensemble, elbow 0.5                   : sip 5.900 ang 5.748
+[03:10:42] == dipT injected twists, dip7 ensemble, rebase legs 0.5             : sip 5.328 ang 5.881
+[03:10:42] == dipT injected twists, dip7 ensemble, rebase arms 0.5             : sip 5.012 ang 5.645
+[03:10:42] == dipT injected twists, dip7 ensemble, inject rep                  : sip 4.893 ang 6.272
+[03:10:42] == dipT injected twists, dip7 ensemble, inject half                 : sip 4.893 ang 5.855
+[03:10:42] wrote results/sel_robust_raw.json
+[03:10:42] DONE sel_robust
+=== 2026-12-17 03:10:43 exit 0

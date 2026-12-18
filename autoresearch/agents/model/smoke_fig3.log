@@ -1,0 +1,101 @@
+809add6f7c04c57794601cfd8a92ddf8  six_imu.py
+9f4af573e40d34f9d5102f3829c4a14f  chain.sh
+11993931f143eda17c8494c5b6a80d29  smoke.sh
+fb260fd9d2a729d0f068b01847f9a2ad  checks.py
+4cd1a8d1a6d7a674547f7b0e630216fb  cost.py
+--- smoke.log
+== unit checks
+1 default path: weights, batches, loss (0.647056), outputs and predict() identical to the original file
+2 --ctx: feedback off = stock encoder (max diff 0.0e+00); run of K = explicit summary (0.0e+00); summary changes the output (0.44); predict() pools over the recording (0.0e+00; differs from per-window pooling by 0.28); 4 runs x 4 windows, each run inside one sequence, 16 distinct starts
+3 --stok: zero vectors = plain model (0e+00); only rows asked as 'measured' change (0e+00 / 1.30); sensor kinds {'amass': 0, 'nymeria_xdir': 1, 'nymeria_xdsyn': 0, 'dip_train.pt': 1}; ids in a batch [0, 1, 9]
+4 --loss geo: mean angle in the loss 2.20143 rad = evaluator's 2.20143 rad; gradients finite, also at zero error
+ALL CHECKS PASSED
+== A  default path: original file against the copy, same arguments and seed
+  [base_old] step 0/6 loss 0.00000 | val sip 136.30 ang 129.66 | dip sip 133.37 ang 133.14 pos 56.18 | tc sip 129.00 ang 131.37 pos 55.04 (0s)
+  [base_old] step 3/6 loss 0.68293 | val sip 94.28 ang 114.15 | dip sip 90.92 ang 116.63 pos 43.63 | tc sip 88.08 ang 116.34 pos 42.64 (0s)
+  [base_old] step 6/6 loss 0.67326 | val sip 83.48 ang 108.34 | dip sip 80.48 ang 110.44 pos 39.56 | tc sip 79.85 ang 110.71 pos 40.20 (1s)
+  [base_old] SIX TRAIN DONE
+  [base_new] step 0/6 loss 0.00000 | val sip 136.30 ang 129.66 | dip sip 133.37 ang 133.14 pos 56.18 | tc sip 129.00 ang 131.37 pos 55.04 (0s)
+  [base_new] step 3/6 loss 0.68293 | val sip 94.28 ang 114.15 | dip sip 90.92 ang 116.63 pos 43.63 | tc sip 88.08 ang 116.34 pos 42.64 (0s)
+  [base_new] step 6/6 loss 0.67326 | val sip 83.48 ang 108.34 | dip sip 80.48 ang 110.44 pos 39.56 | tc sip 79.85 ang 110.71 pos 40.20 (1s)
+  [base_new] SIX TRAIN DONE
+  weights after 6 steps identical: True | log.jsonl identical: True | final.json identical: True | meta.json identical: True
+== B  --ctx 4 (recording-level context): pretrain, fine-tune, joint, evaluation with and without the recording summary
+  [ctx] step 0/6 loss 0.00000 | val sip 102.46 ang 125.75 | dip sip 98.79 ang 127.48 pos 46.58 | tc sip 105.29 ang 123.42 pos 45.60 (0s)
+  [ctx] step 3/6 loss 0.66246 | val sip 100.48 ang 118.49 | dip sip 98.72 ang 119.31 pos 46.21 | tc sip 105.42 ang 113.79 pos 41.64 (0s)
+  [ctx] step 6/6 loss 0.65218 | val sip 98.82 ang 113.73 | dip sip 98.13 ang 113.00 pos 44.93 | tc sip 104.58 ang 107.67 pos 40.64 (1s)
+  [ctx] SIX TRAIN DONE
+  [ctx_ft] step 0/4 loss 0.00000 | val sip 98.82 ang 113.73 | dip sip 98.13 ang 113.00 pos 44.93 | tc sip 104.58 ang 107.67 pos 40.64 (0s)
+  [ctx_ft] step 2/4 loss 0.44811 | val sip 97.68 ang 110.76 | dip sip 96.92 ang 109.06 pos 44.08 | tc sip 104.11 ang 104.66 pos 40.12 (0s)
+  [ctx_ft] step 4/4 loss 0.44724 | val sip 97.22 ang 109.46 | dip sip 96.16 ang 107.11 pos 43.63 | tc sip 103.84 ang 103.36 pos 39.79 (1s)
+  [ctx_ft] SIX TRAIN DONE
+  [ctx_jt] step 0/4 loss 0.00000 | val sip 98.82 ang 113.73 | dip sip 98.17 ang 113.07 pos 44.95 | tc sip 104.58 ang 107.67 pos 40.64 (0s)
+  [ctx_jt] step 2/4 loss 0.45384 | val sip 97.60 ang 111.22 | dip sip 97.15 ang 109.64 pos 44.18 | tc sip 104.02 ang 104.89 pos 40.30 (0s)
+  [ctx_jt] step 4/4 loss 0.45300 | val sip 97.18 ang 109.89 | dip sip 96.46 ang 107.80 pos 43.84 | tc sip 103.80 ang 103.57 pos 40.09 (1s)
+  [ctx_jt] SIX TRAIN DONE
+  [eval ctx --ctx_eval seq] dip {"sip": 98.1290625, "ang": 112.99992621527778, "pos_cm": tc {"sip": 104.58151475694444, "ang": 107.67145399305555, "p 
+  [eval ctx --ctx_eval win] dip {"sip": 98.12855902777778, "ang": 112.99815972222223, "p tc {"sip": 104.5801736111111, "ang": 107.66768663194445, "po 
+  [eval ctx_jt --token dip] dip {"sip": 96.46166232638889, "ang": 107.80348090277778, "p tc {"sip": 103.82513454861112, "ang": 103.63611979166667, "p 
+== C  --stok 1 (sensor-kind vector; Nymeria measured + synthetic twin at Nymeria's usual share): pretrain, fine-tune, joint, evaluation asked both ways
+  [stok] step 0/6 loss 0.00000 | val sip 108.19 ang 113.33 | dip sip 109.67 ang 114.50 pos 40.89 | tc sip 115.62 ang 118.25 pos 43.10 (0s)
+  [stok] step 3/6 loss 0.66830 | val sip 93.42 ang 104.17 | dip sip 94.72 ang 107.27 pos 34.38 | tc sip 97.04 ang 106.71 pos 36.76 (0s)
+  [stok] step 6/6 loss 0.65834 | val sip 87.28 ang 99.23 | dip sip 89.92 ang 103.82 pos 31.39 | tc sip 89.79 ang 101.04 pos 33.59 (1s)
+  [stok] SIX TRAIN DONE
+  [stok_ft] step 0/4 loss 0.00000 | val sip 87.28 ang 99.23 | dip sip 89.92 ang 103.82 pos 31.39 | tc sip 89.79 ang 101.04 pos 33.59 (0s)
+  [stok_ft] step 2/4 loss 0.48142 | val sip 84.18 ang 95.79 | dip sip 87.77 ang 101.78 pos 29.93 | tc sip 86.65 ang 97.99 pos 32.09 (0s)
+  [stok_ft] step 4/4 loss 0.48034 | val sip 82.71 ang 93.97 | dip sip 86.78 ang 100.72 pos 29.24 | tc sip 85.25 ang 96.47 pos 31.41 (1s)
+  [stok_ft] SIX TRAIN DONE
+  [stok_jt] step 0/4 loss 0.00000 | val sip 87.28 ang 99.23 | dip sip 89.96 ang 103.86 pos 31.43 | tc sip 89.79 ang 101.04 pos 33.59 (0s)
+  [stok_jt] step 2/4 loss 0.48533 | val sip 84.16 ang 96.01 | dip sip 87.64 ang 102.12 pos 29.96 | tc sip 86.34 ang 97.91 pos 32.04 (0s)
+  [stok_jt] step 4/4 loss 0.48426 | val sip 82.78 ang 94.30 | dip sip 86.65 ang 101.26 pos 29.27 | tc sip 84.86 ang 96.35 pos 31.32 (1s)
+  [stok_jt] SIX TRAIN DONE
+  [eval stok --sensor real] dip {"sip": 89.91513888888889, "ang": 103.82109375, "pos_cm" tc {"sip": 89.79427517361111, "ang": 101.040234375, "pos_cm" 
+  [eval stok --sensor syn] dip {"sip": 89.89448350694444, "ang": 103.80647569444444, "p tc {"sip": 89.76650173611111, "ang": 101.02423177083334, "po 
+  [eval stok_jt --token dip --sensor real] dip {"sip": 86.654453125, "ang": 101.25868055555556, "pos_cm tc {"sip": 84.94202256944445, "ang": 96.42163194444444, "pos 
+== D  --loss geo (angle loss): pretrain, fine-tune, joint
+  [geo] step 0/6 loss 0.00000 | val sip 136.30 ang 129.66 | dip sip 133.37 ang 133.14 pos 56.18 | tc sip 129.00 ang 131.37 pos 55.04 (0s)
+  [geo] step 3/6 loss 0.29798 | val sip 89.37 ang 109.66 | dip sip 87.58 ang 112.72 pos 40.83 | tc sip 85.83 ang 112.34 pos 39.57 (0s)
+  [geo] step 6/6 loss 0.29518 | val sip 81.81 ang 103.32 | dip sip 78.96 ang 105.44 pos 36.47 | tc sip 78.99 ang 105.56 pos 36.09 (1s)
+  [geo] SIX TRAIN DONE
+  [geo_ft] step 0/4 loss 0.00000 | val sip 81.81 ang 103.32 | dip sip 78.96 ang 105.44 pos 36.47 | tc sip 78.99 ang 105.56 pos 36.09 (0s)
+  [geo_ft] step 2/4 loss 0.23848 | val sip 77.95 ang 99.42 | dip sip 74.50 ang 100.93 pos 34.08 | tc sip 75.23 ang 101.11 pos 34.02 (0s)
+  [geo_ft] step 4/4 loss 0.23812 | val sip 76.22 ang 97.51 | dip sip 72.56 ang 98.79 pos 33.09 | tc sip 73.52 ang 98.86 pos 33.05 (1s)
+  [geo_ft] SIX TRAIN DONE
+  [geo_jt] step 0/4 loss 0.00000 | val sip 81.81 ang 103.32 | dip sip 79.07 ang 105.52 pos 36.53 | tc sip 78.99 ang 105.56 pos 36.09 (0s)
+  [geo_jt] step 2/4 loss 0.23998 | val sip 78.45 ang 99.78 | dip sip 75.07 ang 101.71 pos 34.59 | tc sip 75.33 ang 101.29 pos 34.25 (0s)
+  [geo_jt] step 4/4 loss 0.23960 | val sip 76.82 ang 98.01 | dip sip 73.41 ang 99.95 pos 33.87 | tc sip 73.70 ang 99.09 pos 33.40 (1s)
+  [geo_jt] SIX TRAIN DONE
+  [eval geo ] dip {"sip": 78.96150173611112, "ang": 105.44000868055555, "p tc {"sip": 78.988359375, "ang": 105.56364583333334, "pos_cm" 
+== E  all three together
+  [all] step 0/6 loss 0.00000 | val sip 139.31 ang 114.66 | dip sip 138.12 ang 111.31 pos 56.05 | tc sip 134.55 ang 116.38 pos 55.27 (0s)
+  [all] step 3/6 loss 0.28406 | val sip 121.56 ang 102.51 | dip sip 118.76 ang 100.28 pos 53.46 | tc sip 113.98 ang 104.23 pos 53.48 (0s)
+  [all] step 6/6 loss 0.28146 | val sip 110.94 ang 98.15 | dip sip 107.52 ang 96.60 pos 51.29 | tc sip 105.70 ang 100.13 pos 51.33 (1s)
+  [all] SIX TRAIN DONE
+  final.json ctx      cfg {'ctx': 4, 'ctx_at': 1} params 169434 stok 0 ctx 4 loss mse measured_files None dip sip 98.13 tc sip 104.58
+  final.json ctx_ft   cfg {'ctx': 4, 'ctx_at': 1} params 169434 stok 0 ctx 4 loss mse measured_files None dip sip 96.16 tc sip 103.84
+  final.json ctx_jt   cfg {'ctx': 4, 'ctx_at': 1} params 169434 stok 0 ctx 4 loss mse measured_files None dip sip 96.46 tc sip 103.80
+  final.json stok     cfg {'stok': 1} params 161242 stok 1 ctx 0 loss mse measured_files 1 dip sip 89.92 tc sip 89.79
+  final.json stok_jt  cfg {'stok': 1} params 161242 stok 1 ctx 0 loss mse measured_files 2 dip sip 86.65 tc sip 84.86
+  final.json geo      cfg {'loss': 'geo', 'geo_delta': 0.1} params 161114 stok 0 ctx 0 loss geo measured_files None dip sip 78.96 tc sip 78.99
+  final.json geo_ft   cfg {'loss': 'geo', 'geo_delta': 0.1} params 161114 stok 0 ctx 0 loss geo measured_files None dip sip 72.56 tc sip 73.52
+  final.json all      cfg {'stok': 1, 'ctx': 4, 'ctx_at': 1, 'loss': 'geo', 'geo_delta': 0.1} params 169562 stok 1 ctx 4 loss geo measured_files 1 dip sip 107.52 tc sip 105.70
+SMOKE DONE
+--- cost.log
+baseline   parameters  4782938  step   0.78 s (1.00x)  batch read   5.1 ms  evaluation of 3,000 frames  0.29 s (1.00x)
+--ctx 4    parameters  4914522  step   0.78 s (1.00x)  batch read   4.4 ms  evaluation of 3,000 frames  0.37 s (1.26x)
+--stok 1   parameters  4783450  step   0.77 s (0.98x)  batch read   4.3 ms  evaluation of 3,000 frames  0.28 s (0.96x)
+--loss geo parameters  4782938  step   0.81 s (1.03x)  batch read   4.4 ms  evaluation of 3,000 frames  0.28 s (0.96x)
+COST DONE
+--- chain.sh dry run on the CPU (CK=$B/agents/model/out/chain_ck LG=$B/agents/model/out/chain_log DATA=$B/agents/model/data PRE=2 FTS=2 JTS=2 BS=16; d 64 x 3 layers)
+SIX CHAIN DONE gpu  (dry_ctx)
+SIX CHAIN DONE gpu  (dry_stok)
+SIX CHAIN DONE gpu  (dry_geo)
+s6_dry_ctx: step 2/2 loss 0.66563 | val sip 102.45 ang 125.75 | dip sip 98.79 ang 127.48 pos 46.58 | tc sip 105.29 ang 123.41 pos 45.60 (1s) 1 x SIX TRAIN DONE
+ft_dry_ctx: step 2/2 loss 0.62495 | val sip 102.44 ang 125.74 | dip sip 98.79 ang 127.47 pos 46.58 | tc sip 105.29 ang 123.40 pos 45.59 (1s) 1 x SIX TRAIN DONE
+jt_dry_ctx: step 2/2 loss 0.62829 | val sip 102.44 ang 125.74 | dip sip 98.79 ang 127.47 pos 46.58 | tc sip 105.29 ang 123.40 pos 45.59 (0s) 1 x SIX TRAIN DONE
+s6_dry_stok: step 2/2 loss 0.67096 | val sip 108.18 ang 113.32 | dip sip 109.66 ang 114.50 pos 40.88 | tc sip 115.60 ang 118.24 pos 43.09 (1s) 1 x SIX TRAIN DONE
+ft_dry_stok: step 2/2 loss 0.68175 | val sip 108.13 ang 113.30 | dip sip 109.61 ang 114.48 pos 40.86 | tc sip 115.55 ang 118.21 pos 43.08 (1s) 1 x SIX TRAIN DONE
+jt_dry_stok: step 2/2 loss 0.67471 | val sip 108.13 ang 113.30 | dip sip 109.61 ang 114.48 pos 40.86 | tc sip 115.55 ang 118.21 pos 43.08 (0s) 1 x SIX TRAIN DONE
+s6_dry_geo: step 2/2 loss 0.29882 | val sip 136.26 ang 129.64 | dip sip 133.31 ang 133.12 pos 56.17 | tc sip 128.94 ang 131.35 pos 55.02 (0s) 1 x SIX TRAIN DONE
+ft_dry_geo: step 2/2 loss 0.30420 | val sip 136.10 ang 129.59 | dip sip 133.10 ang 133.05 pos 56.12 | tc sip 128.74 ang 131.28 pos 54.95 (0s) 1 x SIX TRAIN DONE
+jt_dry_geo: step 2/2 loss 0.30118 | val sip 136.10 ang 129.59 | dip sip 133.11 ang 133.06 pos 56.12 | tc sip 128.75 ang 131.29 pos 54.95 (1s) 1 x SIX TRAIN DONE

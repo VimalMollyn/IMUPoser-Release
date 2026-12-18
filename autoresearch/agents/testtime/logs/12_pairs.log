@@ -1,0 +1,41 @@
+=== 2026-12-17 02:23:26 CPU job 12_pairs: tt.py pairs
+[02:23:28] tt.py pairs on cpu
+[02:23:42] xs tc6 s6_d384x6_BE_180k + s6_d384x6_BE_180k_s2 (seeds): sip 12.924 ang 8.017 | gain over the two singles' mean -0.233
+[02:23:48] xs tc6 s6_d384x6_BE_180k + s6_d384x6_BER_180k (data): sip 12.669 ang 7.879 | gain over the two singles' mean -0.269
+[02:23:55] xs tc6 s6_d384x6_BE_180k + s6_d384x6_BER_180k_s2 (data): sip 12.722 ang 7.886 | gain over the two singles' mean -0.269
+[02:24:01] xs tc6 s6_d384x6_BE_180k + s6_d512x8_BER_90k (data): sip 12.683 ang 7.849 | gain over the two singles' mean -0.279
+[02:24:08] xs tc6 s6_d384x6_BE_180k + s6_d512x8_BER_90k_s2 (data): sip 12.702 ang 7.893 | gain over the two singles' mean -0.271
+[02:24:14] xs tc6 s6_d384x6_BE_180k_s2 + s6_d384x6_BER_180k (data): sip 12.750 ang 7.920 | gain over the two singles' mean -0.244
+[02:24:20] xs tc6 s6_d384x6_BE_180k_s2 + s6_d384x6_BER_180k_s2 (data): sip 12.780 ang 7.922 | gain over the two singles' mean -0.269
+[02:24:26] xs tc6 s6_d384x6_BE_180k_s2 + s6_d512x8_BER_90k (data): sip 12.755 ang 7.888 | gain over the two singles' mean -0.264
+[02:24:32] xs tc6 s6_d384x6_BE_180k_s2 + s6_d512x8_BER_90k_s2 (data): sip 12.762 ang 7.916 | gain over the two singles' mean -0.269
+[02:24:39] xs tc6 s6_d384x6_BER_180k + s6_d384x6_BER_180k_s2 (seeds): sip 12.631 ang 7.826 | gain over the two singles' mean -0.199
+[02:24:46] xs tc6 s6_d384x6_BER_180k + s6_d512x8_BER_90k (size): sip 12.602 ang 7.802 | gain over the two singles' mean -0.198
+[02:24:52] xs tc6 s6_d384x6_BER_180k + s6_d512x8_BER_90k_s2 (size): sip 12.633 ang 7.839 | gain over the two singles' mean -0.179
+[02:24:58] xs tc6 s6_d384x6_BER_180k_s2 + s6_d512x8_BER_90k (size): sip 12.666 ang 7.809 | gain over the two singles' mean -0.188
+[02:25:04] xs tc6 s6_d384x6_BER_180k_s2 + s6_d512x8_BER_90k_s2 (size): sip 12.683 ang 7.847 | gain over the two singles' mean -0.182
+[02:25:11] xs tc6 s6_d512x8_BER_90k + s6_d512x8_BER_90k_s2 (seeds): sip 12.662 ang 7.831 | gain over the two singles' mean -0.174
+[02:25:21] xs dip7 jt_d512x8_BER_90k + jt_d512x8_BER_90k_s2 (seeds): sip 12.233 ang 5.751 | gain over the two singles' mean -0.171
+[02:25:26] xs dip7 jt_d512x8_BER_90k + jt_d768x8_BER_90k (size): sip 12.317 ang 5.834 | gain over the two singles' mean -0.188
+[02:25:31] xs dip7 jt_d512x8_BER_90k + jt_d768x8_BER_90k_s2 (size): sip 12.230 ang 5.783 | gain over the two singles' mean -0.193
+[02:25:38] xs dip7 jt_d512x8_BER_90k + jt_d384x6_BE_360k (data): sip 12.190 ang 5.649 | gain over the two singles' mean -0.309
+[02:25:43] xs dip7 jt_d512x8_BER_90k + jt_d384x6_BER_180k (size): sip 12.192 ang 5.704 | gain over the two singles' mean -0.187
+[02:25:49] xs dip7 jt_d512x8_BER_90k + jt_d384x6_BER_180k_s2 (size): sip 12.238 ang 5.700 | gain over the two singles' mean -0.191
+[02:25:55] xs dip7 jt_d512x8_BER_90k_s2 + jt_d768x8_BER_90k (size): sip 12.311 ang 5.854 | gain over the two singles' mean -0.191
+[02:26:00] xs dip7 jt_d512x8_BER_90k_s2 + jt_d768x8_BER_90k_s2 (size): sip 12.245 ang 5.808 | gain over the two singles' mean -0.175
+[02:26:05] xs dip7 jt_d512x8_BER_90k_s2 + jt_d384x6_BE_360k (data): sip 12.196 ang 5.661 | gain over the two singles' mean -0.300
+[02:26:11] xs dip7 jt_d512x8_BER_90k_s2 + jt_d384x6_BER_180k (size): sip 12.202 ang 5.712 | gain over the two singles' mean -0.174
+[02:26:16] xs dip7 jt_d512x8_BER_90k_s2 + jt_d384x6_BER_180k_s2 (size): sip 12.250 ang 5.713 | gain over the two singles' mean -0.176
+[02:26:21] xs dip7 jt_d768x8_BER_90k + jt_d768x8_BER_90k_s2 (seeds): sip 12.343 ang 5.921 | gain over the two singles' mean -0.177
+[02:26:27] xs dip7 jt_d768x8_BER_90k + jt_d384x6_BE_360k (data): sip 12.274 ang 5.724 | gain over the two singles' mean -0.322
+[02:26:33] xs dip7 jt_d768x8_BER_90k + jt_d384x6_BER_180k (size): sip 12.265 ang 5.775 | gain over the two singles' mean -0.211
+[02:26:40] xs dip7 jt_d768x8_BER_90k + jt_d384x6_BER_180k_s2 (size): sip 12.300 ang 5.773 | gain over the two singles' mean -0.227
+[02:26:46] xs dip7 jt_d768x8_BER_90k_s2 + jt_d384x6_BE_360k (data): sip 12.201 ang 5.683 | gain over the two singles' mean -0.313
+[02:26:53] xs dip7 jt_d768x8_BER_90k_s2 + jt_d384x6_BER_180k (size): sip 12.189 ang 5.730 | gain over the two singles' mean -0.205
+[02:26:58] xs dip7 jt_d768x8_BER_90k_s2 + jt_d384x6_BER_180k_s2 (size): sip 12.233 ang 5.729 | gain over the two singles' mean -0.212
+[02:27:04] xs dip7 jt_d384x6_BE_360k + jt_d384x6_BER_180k (data): sip 12.171 ang 5.651 | gain over the two singles' mean -0.299
+[02:27:09] xs dip7 jt_d384x6_BE_360k + jt_d384x6_BER_180k_s2 (data): sip 12.204 ang 5.643 | gain over the two singles' mean -0.317
+[02:27:14] xs dip7 jt_d384x6_BER_180k + jt_d384x6_BER_180k_s2 (seeds): sip 12.217 ang 5.693 | gain over the two singles' mean -0.184
+[02:27:14] wrote results/pairs_xs.json
+[02:27:15] DONE pairs
+=== 2026-12-17 02:27:15 exit 0

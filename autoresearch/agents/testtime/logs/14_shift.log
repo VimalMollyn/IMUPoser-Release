@@ -1,0 +1,21 @@
+=== 2026-12-17 03:15:01 CPU job 14_shift: tt.py shift
+[03:15:03] tt.py shift on cpu
+[03:15:13] xs tc6 single (first member)       : SIP raw 13.100 | each wearer's own constants removed 10.851
+[03:15:14] xs tc6 ensemble                    : SIP raw 12.546 | each wearer's own constants removed 10.173
+[03:15:14] xs tc6 ensemble + knee 0.5         : SIP raw 12.340 | each wearer's own constants removed 9.843
+[03:15:14] xs tc6 ensemble + rebase legs 0.5  : SIP raw 12.025 | each wearer's own constants removed 9.771
+[03:15:24] xs dip7 single (first member)       : SIP raw 12.407 | each wearer's own constants removed 10.244
+[03:15:24] xs dip7 ensemble                    : SIP raw 12.070 | each wearer's own constants removed 9.803
+[03:15:24] xs dip7 ensemble + knee 0.5         : SIP raw 12.191 | each wearer's own constants removed 9.905
+[03:15:25] xs dip7 ensemble + rebase legs 0.5  : SIP raw 12.056 | each wearer's own constants removed 9.797
+[03:15:29] dipT tc6 single (first member)       : SIP raw 24.252 | each wearer's own constants removed 18.018
+[03:15:29] dipT tc6 ensemble                    : SIP raw 23.606 | each wearer's own constants removed 16.715
+[03:15:29] dipT tc6 ensemble + knee 0.5         : SIP raw 23.308 | each wearer's own constants removed 16.482
+[03:15:29] dipT tc6 ensemble + rebase legs 0.5  : SIP raw 23.942 | each wearer's own constants removed 16.500
+[03:15:32] dipT dip7 single (first member)       : SIP raw 3.001 | each wearer's own constants removed 2.852
+[03:15:33] dipT dip7 ensemble                    : SIP raw 2.803 | each wearer's own constants removed 2.600
+[03:15:33] dipT dip7 ensemble + knee 0.5         : SIP raw 4.297 | each wearer's own constants removed 4.099
+[03:15:33] dipT dip7 ensemble + rebase legs 0.5  : SIP raw 3.047 | each wearer's own constants removed 2.828
+[03:15:33] wrote results/shift.json
+[03:15:33] DONE shift
+=== 2026-12-17 03:15:33 exit 0

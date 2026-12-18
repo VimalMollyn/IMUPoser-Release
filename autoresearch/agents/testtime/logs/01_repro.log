@@ -1,0 +1,58 @@
+=== 2026-12-17 01:40:58 job 01_repro: tt.py repro | GPU 4 used 7821 / 11264 MiB, cap 2600 MiB
+[01:41:00] tt.py repro --mem_mib 2600 on cuda:0
+[01:41:07] predicted tc s6_d384x6_BE_180k ['u30'] in 7s
+[01:41:14] predicted tc s6_d384x6_BE_180k_s2 ['u30'] in 7s
+[01:41:21] predicted tc s6_d384x6_BER_180k ['u30'] in 7s
+[01:41:28] predicted tc s6_d384x6_BER_180k_s2 ['u30'] in 7s
+[01:41:42] predicted tc s6_d512x8_BER_90k ['u30'] in 14s
+[01:41:56] predicted tc s6_d512x8_BER_90k_s2 ['u30'] in 14s
+[01:42:11] predicted tc jt_d512x8_BER_90k ['u30'] in 14s
+[01:42:24] predicted tc jt_d512x8_BER_90k_s2 ['u30'] in 14s
+[01:42:51] predicted tc jt_d768x8_BER_90k ['u30'] in 27s
+[01:43:17] predicted tc jt_d768x8_BER_90k_s2 ['u30'] in 26s
+[01:43:24] predicted tc jt_d384x6_BE_360k ['u30'] in 7s
+[01:43:31] predicted tc jt_d384x6_BER_180k ['u30'] in 7s
+[01:43:38] predicted tc jt_d384x6_BER_180k_s2 ['u30'] in 7s
+[01:44:10] tc s6_d384x6_BE_180k            tok amass  | sip 10.66 ang 10.22 pos 4.65 mesh 5.26 jit 11.5 | final.json sip 10.66 ang 10.22 pos 4.65 mesh 5.26 jit 11.5 | diff sip -0.000 ang -0.000 pos -0.000 mesh +0.000
+[01:44:41] tc s6_d384x6_BE_180k_s2         tok amass  | sip 10.71 ang 10.27 pos 4.67 mesh 5.30 jit 11.1 | final.json sip 10.71 ang 10.27 pos 4.67 mesh 5.30 jit 11.1 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:45:12] tc s6_d384x6_BER_180k           tok amass  | sip 10.81 ang 10.15 pos 4.62 mesh 5.24 jit 12.6 | final.json sip 10.81 ang 10.15 pos 4.62 mesh 5.24 jit 12.6 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:45:43] tc s6_d384x6_BER_180k_s2        tok amass  | sip 10.55 ang 10.15 pos 4.60 mesh 5.21 jit 12.0 | final.json sip 10.55 ang 10.15 pos 4.60 mesh 5.21 jit 12.0 | diff sip -0.000 ang -0.000 pos -0.000 mesh +0.000
+[01:46:14] tc s6_d512x8_BER_90k            tok amass  | sip 10.67 ang 10.13 pos 4.62 mesh 5.24 jit 9.2 | final.json sip 10.68 ang 10.13 pos 4.62 mesh 5.24 jit 9.2 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:46:45] tc s6_d512x8_BER_90k_s2         tok amass  | sip 10.70 ang 10.12 pos 4.63 mesh 5.26 jit 9.5 | final.json sip 10.70 ang 10.12 pos 4.63 mesh 5.26 jit 9.5 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:47:16] tc jt_d512x8_BER_90k            tok amass  | sip 11.00 ang 10.83 pos 4.70 mesh 5.33 jit 8.8 | final.json sip 11.00 ang 10.83 pos 4.70 mesh 5.33 jit 8.8 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:47:47] tc jt_d512x8_BER_90k_s2         tok amass  | sip 11.14 ang 10.92 pos 4.72 mesh 5.35 jit 9.1 | final.json sip 11.14 ang 10.92 pos 4.72 mesh 5.35 jit 9.1 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:48:18] tc jt_d768x8_BER_90k            tok amass  | sip 11.12 ang 11.07 pos 4.69 mesh 5.32 jit 9.2 | final.json sip 11.12 ang 11.07 pos 4.69 mesh 5.32 jit 9.2 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:48:49] tc jt_d768x8_BER_90k_s2         tok amass  | sip 11.18 ang 11.04 pos 4.70 mesh 5.34 jit 9.7 | final.json sip 11.18 ang 11.04 pos 4.70 mesh 5.34 jit 9.7 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:49:21] tc jt_d384x6_BE_360k            tok amass  | sip 10.88 ang 10.80 pos 4.69 mesh 5.30 jit 11.4 | final.json sip 10.88 ang 10.80 pos 4.69 mesh 5.30 jit 11.4 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:49:52] tc jt_d384x6_BER_180k           tok amass  | sip 11.06 ang 10.77 pos 4.66 mesh 5.27 jit 11.9 | final.json sip 11.06 ang 10.77 pos 4.66 mesh 5.27 jit 11.9 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:50:23] tc jt_d384x6_BER_180k_s2        tok amass  | sip 10.95 ang 10.76 pos 4.69 mesh 5.30 jit 11.5 | final.json sip 10.95 ang 10.76 pos 4.69 mesh 5.30 jit 11.4 | diff sip -0.000 ang -0.000 pos +0.000 mesh -0.000
+[01:50:26] predicted dip s6_d384x6_BE_180k ['u30'] in 3s
+[01:50:28] predicted dip s6_d384x6_BE_180k_s2 ['u30'] in 2s
+[01:50:31] predicted dip s6_d384x6_BER_180k ['u30'] in 2s
+[01:50:34] predicted dip s6_d384x6_BER_180k_s2 ['u30'] in 3s
+[01:50:38] predicted dip s6_d512x8_BER_90k ['u30'] in 5s
+[01:50:43] predicted dip s6_d512x8_BER_90k_s2 ['u30'] in 5s
+[01:50:47] predicted dip jt_d512x8_BER_90k ['u30'] in 5s
+[01:50:52] predicted dip jt_d512x8_BER_90k_s2 ['u30'] in 5s
+[01:51:01] predicted dip jt_d768x8_BER_90k ['u30'] in 9s
+[01:51:11] predicted dip jt_d768x8_BER_90k_s2 ['u30'] in 9s
+[01:51:13] predicted dip jt_d384x6_BE_360k ['u30'] in 2s
+[01:51:16] predicted dip jt_d384x6_BER_180k ['u30'] in 2s
+[01:51:18] predicted dip jt_d384x6_BER_180k_s2 ['u30'] in 3s
+[01:51:28] dip s6_d384x6_BE_180k            tok amass  | sip 22.01 ang 11.93 pos 5.02 mesh 5.81 jit 7.5 | final.json sip 22.01 ang 11.93 pos 5.02 mesh 5.81 jit 7.5 | diff sip -0.000 ang -0.000 pos -0.000 mesh +0.000
+[01:51:37] dip s6_d384x6_BE_180k_s2         tok amass  | sip 22.16 ang 11.89 pos 5.11 mesh 5.82 jit 7.5 | final.json sip 22.16 ang 11.89 pos 5.11 mesh 5.82 jit 7.5 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:51:47] dip s6_d384x6_BER_180k           tok amass  | sip 21.52 ang 11.42 pos 4.76 mesh 5.52 jit 8.6 | final.json sip 21.52 ang 11.42 pos 4.76 mesh 5.52 jit 8.6 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:51:56] dip s6_d384x6_BER_180k_s2        tok amass  | sip 21.33 ang 11.31 pos 4.81 mesh 5.60 jit 8.4 | final.json sip 21.33 ang 11.31 pos 4.81 mesh 5.60 jit 8.4 | diff sip +0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:52:06] dip s6_d512x8_BER_90k            tok amass  | sip 21.43 ang 11.41 pos 4.77 mesh 5.59 jit 7.1 | final.json sip 21.43 ang 11.41 pos 4.77 mesh 5.59 jit 7.1 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:52:15] dip s6_d512x8_BER_90k_s2         tok amass  | sip 21.61 ang 11.49 pos 4.79 mesh 5.57 jit 7.0 | final.json sip 21.61 ang 11.49 pos 4.79 mesh 5.57 jit 7.0 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:52:24] dip jt_d512x8_BER_90k            tok dip    | sip 11.66 ang 6.10 pos 3.90 mesh 4.67 jit 6.2 | final.json sip 11.66 ang 6.10 pos 3.90 mesh 4.67 jit 6.2 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:52:34] dip jt_d512x8_BER_90k_s2         tok dip    | sip 11.51 ang 6.11 pos 3.87 mesh 4.65 jit 6.2 | final.json sip 11.51 ang 6.11 pos 3.87 mesh 4.65 jit 6.1 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:52:43] dip jt_d768x8_BER_90k            tok dip    | sip 11.57 ang 6.20 pos 3.86 mesh 4.62 jit 6.4 | final.json sip 11.57 ang 6.20 pos 3.86 mesh 4.62 jit 6.4 | diff sip -0.000 ang -0.000 pos -0.000 mesh -0.000
+[01:52:53] dip jt_d768x8_BER_90k_s2         tok dip    | sip 11.60 ang 6.21 pos 3.87 mesh 4.65 jit 6.6 | final.json sip 11.60 ang 6.21 pos 3.87 mesh 4.65 jit 6.6 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:53:02] dip jt_d384x6_BE_360k            tok dip    | sip 11.56 ang 5.95 pos 3.89 mesh 4.70 jit 6.3 | final.json sip 11.56 ang 5.95 pos 3.89 mesh 4.70 jit 6.2 | diff sip -0.000 ang -0.000 pos -0.000 mesh +0.000
+[01:53:12] dip jt_d384x6_BER_180k           tok dip    | sip 11.73 ang 5.98 pos 3.83 mesh 4.61 jit 7.3 | final.json sip 11.73 ang 5.99 pos 3.83 mesh 4.61 jit 7.3 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:53:21] dip jt_d384x6_BER_180k_s2        tok dip    | sip 11.70 ang 5.97 pos 3.83 mesh 4.61 jit 7.1 | final.json sip 11.70 ang 5.97 pos 3.83 mesh 4.61 jit 7.1 | diff sip -0.000 ang -0.000 pos +0.000 mesh +0.000
+[01:53:21] REPRO worst |difference| in sip / ang: 0.0002 deg  ->  OK
+[01:53:21] wrote results/repro.json
+[01:53:21] DONE repro
+=== 2026-12-17 01:53:22 exit 0

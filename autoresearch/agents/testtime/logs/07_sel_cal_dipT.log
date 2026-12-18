@@ -1,0 +1,92 @@
+=== 2026-12-17 02:47:38 job 07_sel_cal_dipT: tt.py sel_cal --arg dipT | GPU 4 used 3957 / 11264 MiB, cap 2600 MiB
+[02:47:40] tt.py sel_cal --arg dipT --mem_mib 2600 on cuda:0
+[02:47:43] == dipT as recorded: s6_d384x6_BE_180k 24.252/12.435 | s6_d384x6_BER_180k_s2 24.101/12.076 | s6_d512x8_BER_90k 23.779/11.968
+[02:47:45]    dipT as recorded, sensor orientations written into the output: mean ang 8.800 (model's own 12.159)
+[02:47:51] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj'] in 6s
+[02:47:57] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj'] in 6s
+[02:48:09] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj'] in 12s
+[02:48:10] == dipT with injected twists (10 deg s.d.), not calibrated: s6_d384x6_BE_180k 24.391/12.858 | s6_d384x6_BER_180k_s2 24.215/12.570 | s6_d512x8_BER_90k 23.990/12.539
+[02:48:12]    dipT injected twists, not calibrated, sensor orientations written into the output: mean ang 12.059 (model's own 12.656)
+[02:48:18] predicted dipT s6_d384x6_BE_180k ['u30+rot=sct_s6_d384x6_BE_180k_r1'] in 6s
+[02:48:25] predicted dipT s6_d384x6_BE_180k ['u30+rot=sct_s6_d384x6_BE_180k_r2'] in 6s
+[02:48:31] predicted dipT s6_d384x6_BE_180k ['u30+rot=sct_s6_d384x6_BE_180k_r3'] in 6s
+[02:48:41] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=sct_s6_d384x6_BER_180k_s2_r1'] in 6s
+[02:48:47] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=sct_s6_d384x6_BER_180k_s2_r2'] in 6s
+[02:48:54] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=sct_s6_d384x6_BER_180k_s2_r3'] in 6s
+[02:49:09] predicted dipT s6_d512x8_BER_90k ['u30+rot=sct_s6_d512x8_BER_90k_r1'] in 12s
+[02:49:22] predicted dipT s6_d512x8_BER_90k ['u30+rot=sct_s6_d512x8_BER_90k_r2'] in 12s
+[02:49:34] predicted dipT s6_d512x8_BER_90k ['u30+rot=sct_s6_d512x8_BER_90k_r3'] in 12s
+[02:49:38]    dipT|rec|twist|self round 1: mean of 3 models sip 24.174 (+0.130) ang 13.016 (+0.856); calibrated sensor orientations written into the output: ang 10.674 | mean |estimated twist| forearms 4.9 lower legs 6.5 deg
+[02:49:38]    dipT|rec|twist|self round 2: mean of 3 models sip 24.280 (+0.236) ang 13.515 (+1.355); calibrated sensor orientations written into the output: ang 11.891 | mean |estimated twist| forearms 7.9 lower legs 8.8 deg
+[02:49:38]    dipT|rec|twist|self round 3: mean of 3 models sip 24.352 (+0.308) ang 13.815 (+1.656); calibrated sensor orientations written into the output: ang 12.530 | mean |estimated twist| forearms 9.8 lower legs 9.6 deg
+[02:49:45] predicted dipT s6_d384x6_BE_180k ['u30+rot=sct_ens3_r1'] in 6s
+[02:49:51] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=sct_ens3_r1'] in 6s
+[02:50:03] predicted dipT s6_d512x8_BER_90k ['u30+rot=sct_ens3_r1'] in 12s
+[02:50:10] predicted dipT s6_d384x6_BE_180k ['u30+rot=sct_ens3_r2'] in 6s
+[02:50:16] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=sct_ens3_r2'] in 6s
+[02:50:28] predicted dipT s6_d512x8_BER_90k ['u30+rot=sct_ens3_r2'] in 12s
+[02:50:35] predicted dipT s6_d384x6_BE_180k ['u30+rot=sct_ens3_r3'] in 6s
+[02:50:44] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=sct_ens3_r3'] in 6s
+[02:51:00] predicted dipT s6_d512x8_BER_90k ['u30+rot=sct_ens3_r3'] in 12s
+[02:51:03]    dipT|rec|twist|ens round 1: mean of 3 models sip 24.174 (+0.130) ang 13.012 (+0.853); calibrated sensor orientations written into the output: ang 10.661 | mean |estimated twist| forearms 4.9 lower legs 6.5 deg
+[02:51:03]    dipT|rec|twist|ens round 2: mean of 3 models sip 24.280 (+0.236) ang 13.511 (+1.351); calibrated sensor orientations written into the output: ang 11.886 | mean |estimated twist| forearms 7.9 lower legs 8.8 deg
+[02:51:03]    dipT|rec|twist|ens round 3: mean of 3 models sip 24.352 (+0.308) ang 13.810 (+1.651); calibrated sensor orientations written into the output: ang 12.526 | mean |estimated twist| forearms 9.8 lower legs 9.6 deg
+[02:51:09] predicted dipT s6_d384x6_BE_180k ['u30+rot=scf_s6_d384x6_BE_180k_r1'] in 6s
+[02:51:15] predicted dipT s6_d384x6_BE_180k ['u30+rot=scf_s6_d384x6_BE_180k_r2'] in 6s
+[02:51:24] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=scf_s6_d384x6_BER_180k_s2_r1'] in 6s
+[02:51:31] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=scf_s6_d384x6_BER_180k_s2_r2'] in 6s
+[02:51:45] predicted dipT s6_d512x8_BER_90k ['u30+rot=scf_s6_d512x8_BER_90k_r1'] in 12s
+[02:51:58] predicted dipT s6_d512x8_BER_90k ['u30+rot=scf_s6_d512x8_BER_90k_r2'] in 12s
+[02:52:00]    dipT|rec|full|self round 1: mean of 3 models sip 24.149 (+0.105) ang 13.023 (+0.863); calibrated sensor orientations written into the output: ang 10.679
+[02:52:00]    dipT|rec|full|self round 2: mean of 3 models sip 24.233 (+0.189) ang 13.534 (+1.374); calibrated sensor orientations written into the output: ang 11.904
+[02:52:07] predicted dipT s6_d384x6_BE_180k ['u30+rot=scf_ens3_r1'] in 6s
+[02:52:13] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=scf_ens3_r1'] in 6s
+[02:52:25] predicted dipT s6_d512x8_BER_90k ['u30+rot=scf_ens3_r1'] in 12s
+[02:52:33] predicted dipT s6_d384x6_BE_180k ['u30+rot=scf_ens3_r2'] in 6s
+[02:52:41] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=scf_ens3_r2'] in 6s
+[02:52:56] predicted dipT s6_d512x8_BER_90k ['u30+rot=scf_ens3_r2'] in 12s
+[02:52:58]    dipT|rec|full|ens round 1: mean of 3 models sip 24.149 (+0.105) ang 13.017 (+0.858); calibrated sensor orientations written into the output: ang 10.664
+[02:52:58]    dipT|rec|full|ens round 2: mean of 3 models sip 24.233 (+0.189) ang 13.524 (+1.365); calibrated sensor orientations written into the output: ang 11.892
+[02:53:04] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.sct_s6_d384x6_BE_180k_r1'] in 6s
+[02:53:11] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.sct_s6_d384x6_BE_180k_r2'] in 6s
+[02:53:17] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.sct_s6_d384x6_BE_180k_r3'] in 6s
+[02:53:26] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.sct_s6_d384x6_BER_180k_s2_r1'] in 6s
+[02:53:33] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.sct_s6_d384x6_BER_180k_s2_r2'] in 6s
+[02:53:39] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.sct_s6_d384x6_BER_180k_s2_r3'] in 6s
+[02:53:55] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.sct_s6_d512x8_BER_90k_r1'] in 12s
+[02:54:07] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.sct_s6_d512x8_BER_90k_r2'] in 12s
+[02:54:20] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.sct_s6_d512x8_BER_90k_r3'] in 12s
+[02:54:23]    dipT|inj|twist|self round 1: mean of 3 models sip 24.239 (+0.040) ang 13.223 (+0.567); calibrated sensor orientations written into the output: ang 11.493 | mean |estimated twist| forearms 4.9 lower legs 8.0 deg | recovery of the injected twist: slope 0.60, residual RMS 4.2 deg (injected RMS 9.6)
+[02:54:23]    dipT|inj|twist|self round 2: mean of 3 models sip 24.314 (+0.115) ang 13.629 (+0.973); calibrated sensor orientations written into the output: ang 12.245 | mean |estimated twist| forearms 7.9 lower legs 10.2 deg | recovery of the injected twist: slope 0.81, residual RMS 2.3 deg (injected RMS 9.6)
+[02:54:23]    dipT|inj|twist|self round 3: mean of 3 models sip 24.373 (+0.174) ang 13.885 (+1.230); calibrated sensor orientations written into the output: ang 12.703 | mean |estimated twist| forearms 9.8 lower legs 10.9 deg | recovery of the injected twist: slope 0.90, residual RMS 1.4 deg (injected RMS 9.6)
+[02:54:30] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.sct_ens3_r1'] in 6s
+[02:54:36] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.sct_ens3_r1'] in 6s
+[02:54:48] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.sct_ens3_r1'] in 12s
+[02:54:56] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.sct_ens3_r2'] in 6s
+[02:55:01] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.sct_ens3_r2'] in 6s
+[02:55:14] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.sct_ens3_r2'] in 12s
+[02:55:21] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.sct_ens3_r3'] in 6s
+[02:55:30] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.sct_ens3_r3'] in 6s
+[02:55:45] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.sct_ens3_r3'] in 12s
+[02:55:49]    dipT|inj|twist|ens round 1: mean of 3 models sip 24.237 (+0.038) ang 13.218 (+0.562); calibrated sensor orientations written into the output: ang 11.476 | mean |estimated twist| forearms 4.8 lower legs 8.0 deg | recovery of the injected twist: slope 0.60, residual RMS 4.2 deg (injected RMS 9.6)
+[02:55:49]    dipT|inj|twist|ens round 2: mean of 3 models sip 24.313 (+0.115) ang 13.624 (+0.968); calibrated sensor orientations written into the output: ang 12.236 | mean |estimated twist| forearms 7.8 lower legs 10.1 deg | recovery of the injected twist: slope 0.81, residual RMS 2.3 deg (injected RMS 9.6)
+[02:55:49]    dipT|inj|twist|ens round 3: mean of 3 models sip 24.373 (+0.174) ang 13.880 (+1.224); calibrated sensor orientations written into the output: ang 12.695 | mean |estimated twist| forearms 9.7 lower legs 10.8 deg | recovery of the injected twist: slope 0.90, residual RMS 1.4 deg (injected RMS 9.6)
+[02:55:55] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.scf_s6_d384x6_BE_180k_r1'] in 6s
+[02:56:01] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.scf_s6_d384x6_BE_180k_r2'] in 6s
+[02:56:10] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.scf_s6_d384x6_BER_180k_s2_r1'] in 6s
+[02:56:16] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.scf_s6_d384x6_BER_180k_s2_r2'] in 6s
+[02:56:31] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.scf_s6_d512x8_BER_90k_r1'] in 12s
+[02:56:44] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.scf_s6_d512x8_BER_90k_r2'] in 12s
+[02:56:46]    dipT|inj|full|self round 1: mean of 3 models sip 24.215 (+0.016) ang 13.231 (+0.575); calibrated sensor orientations written into the output: ang 11.499
+[02:56:46]    dipT|inj|full|self round 2: mean of 3 models sip 24.270 (+0.071) ang 13.650 (+0.994); calibrated sensor orientations written into the output: ang 12.260
+[02:56:53] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.scf_ens3_r1'] in 6s
+[02:56:59] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.scf_ens3_r1'] in 6s
+[02:57:11] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.scf_ens3_r1'] in 12s
+[02:57:18] predicted dipT s6_d384x6_BE_180k ['u30+rot=inj.scf_ens3_r2'] in 6s
+[02:57:26] predicted dipT s6_d384x6_BER_180k_s2 ['u30+rot=inj.scf_ens3_r2'] in 6s
+[02:57:41] predicted dipT s6_d512x8_BER_90k ['u30+rot=inj.scf_ens3_r2'] in 12s
+[02:57:43]    dipT|inj|full|ens round 1: mean of 3 models sip 24.213 (+0.014) ang 13.223 (+0.567); calibrated sensor orientations written into the output: ang 11.480
+[02:57:43]    dipT|inj|full|ens round 2: mean of 3 models sip 24.268 (+0.069) ang 13.638 (+0.982); calibrated sensor orientations written into the output: ang 12.245
+[02:57:43] wrote results/sel_cal_dipT.json
+[02:57:43] DONE sel_cal
+=== 2026-12-17 02:57:44 exit 0

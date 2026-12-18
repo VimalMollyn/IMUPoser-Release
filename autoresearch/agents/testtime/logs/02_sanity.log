@@ -1,0 +1,8 @@
+=== 2026-12-17 01:53:34 job 02_sanity: tt.py sanity | GPU 4 used 7821 / 11264 MiB, cap 2600 MiB
+[01:53:35] tt.py sanity --mem_mib 2600 on cuda:0
+[01:53:36] proj vs SVD, max abs difference: 1.37e-06
+[01:53:39] quick vs evaluator on dip jt_d512x8_BER_90k: sip 11.6550 / 11.6550, ang 6.0966 / 6.0965
+[01:53:46] mirroring, synthetic validation (26886 frames, s6_d384x6_BER_180k): labels mirrored twice vs mirrored pose, max abs diff 0.00e+00; mirrored synthetic sensors vs bones of the mirrored pose, max 0.079 deg (unmirrored: 0.079); model plain sip 5.771 ang 4.225 | mirrored input, mirrored back: sip 7.569 ang 5.904
+[01:53:46] wrote results/sanity.json
+[01:53:46] DONE sanity
+=== 2026-12-17 01:53:47 exit 0

@@ -7671,3 +7671,91 @@ TotalCapture 11.15 / 10.42 / 4.84 / 5.46. One seed.
 **Card 4 slot refilled (23:36 UTC):** `s6_d768x8_noTC_AXdirBER_tok_mounttw10_17k` (57 M, 1,908 h, 17,000 steps; confirmed), then the same at
 40,000 steps: the largest size of the 1.8×10¹⁷ and 4×10¹⁷ budgets on 1,908 h, where the measured sizes so far end with 25 M
 (still improving at 30,000 of 38,000 steps) and with a tie between 10.7 M and 25 M. Pretraining only; about 40 hours together.
+
+
+### Update 21:53 ET, 17 Dec — change of direction (agent teams), a 24-hour stall, and what finished meanwhile
+
+**Direction (user, 16 Dec evening):** scaling has stopped paying, so try new approaches. Five agent teams were briefed on independent
+angles; three delivered (`autoresearch/agents/{model,testtime,data}/REPORT.md`, with their scripts and result files), two stopped
+without a report (`sota`, `errors`). This session then stalled from 21:15 ET on 16 Dec to 21:36 ET on 17 Dec (the login it had been
+moved to refused the model); two screens that crashed at launch sat idle for that day and cards 1 and 5 ran empty for 12 h and 1 h.
+
+**What the teams measured (their numbers; result files next to each report, not re-derived by me):**
+- Test time: averaging existing checkpoints, members fixed in advance, is the only lever that pays on both sets: TotalCapture
+  10.68 → 10.22 (six unadapted members), DIP-IMU test 11.62 → 11.21 (seven joint-trained members); saturated (an unlimited ensemble
+  of the same kinds adds about 0.07). Denser windows, smoothing, label-free calibration: nothing. Test-time mirroring: fails on DIP-IMU.
+- Data: TotalCapture with ideal inputs (label-bone orientations, accelerations synthesised from the labels) scores 7.93 against 11.09
+  as recorded, the model's synthetic-validation level; one constant per take removes only 0.69. The real sensors wander 4-7° around
+  the optical labels within seconds, and every training set has sensors within about 1° of its labels. On DIP-IMU test ideal inputs
+  give 0.43; about 3° sits in one constant per take on the upper arms (fitted per take with labels: 12.13 → 8.57; first-half
+  constants applied to second halves: 13.91 → 10.82; cross-validated over takes: no gain; two label-free estimates made it worse).
+- Model: gains from size and steps on synthetic validation reach TotalCapture at 2-12 % and DIP-IMU at 21-33 %; gains from look-ahead
+  reach both at about 80 %. Three options implemented behind default-off flags in a trainer copy (`autoresearch/agents/model/`).
+
+**Screens against the 4.8 M baseline (950 h, 90,000 steps; SIP °, seeds in brackets):**
+
+| | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| baseline | 11.14 (11.09, 11.18) | 12.36 (12.36, 12.35) | 12.15 (12.13, 12.17) | 11.46 (11.42, 11.51) |
+| 4-second windows (T 240, half the windows per step) | 11.21 | 12.38 | 12.14 | 11.61 |
+
+- `s6_d256x6_noTC_AXdirBE_tok_mounttw10_T240_90k`: TotalCapture 11.21 / 10.38 / 4.89 / 5.52, validation 8.28 / 5.33 / 3.11 / 3.52; `ft_`: DIP-IMU test 12.38 / 6.56 / 4.18 / 4.97; `jt_`:
+  12.14 / 6.29 / 4.02 / 4.78, TotalCapture afterwards 11.61 / 10.95 / 4.94 / 5.56. **No gain anywhere: context beyond 2 s is closed for this model.**
+
+**Long runs that finished (SIP °, seeds in brackets):**
+
+| | TotalCapture, not adapted | DIP-IMU test, fine-tuned | DIP-IMU test, joint | TotalCapture after joint |
+|---|---|---|---|---|
+| 4.8 M, 950 h, 90k | 11.14 (11.09, 11.18) | 12.36 (12.36, 12.35) | 12.15 (12.13, 12.17) | 11.46 (11.42, 11.51) |
+| 4.8 M, 950 h, 180k | 11.01 (11.07, 10.95) | 12.16 (12.17, 12.15) | 12.00 (12.06, 11.95) | 11.37 (11.36, 11.39) |
+| 4.8 M, 1,908 h, 90k | 10.98 (10.97, 10.99) | 12.34 (12.36, 12.32) | 12.10 (12.10, 12.11) | 11.61 (11.60, 11.62) |
+| 4.8 M, 1,908 h, 180k | 10.95 (10.85, 11.05) | 12.22 (12.04, 12.39) | 11.89 (11.84, 11.94) | 11.40 (11.30, 11.50) |
+| 25 M, 950 h, 90k | 11.02 (10.92, 11.11) | 12.01 (11.86, 12.15) | 11.83 (11.77, 11.89) | 11.14 (11.06, 11.23) |
+| 25 M, 950 h, 180k | 11.00 | 11.83 | 11.54 | 10.95 |
+| 25 M, 1,908 h, 90k | 10.69 (10.68, 10.70) | 11.95 (11.94, 11.95) | 11.58 (11.65, 11.51) | 11.07 (11.00, 11.14) |
+| 25 M, 1,908 h, 180k | 10.90 | 11.84 | 11.65 | 11.08 |
+
+- New quads: 4.8 M 950 h 180k seed 2: TotalCapture 10.95 / 10.18 / 4.75 / 5.38, fine-tuned 12.15 / 6.38 / 4.04 / 4.84, joint
+  11.95 / 6.07 / 3.92 / 4.69. 4.8 M 1,908 h 180k seed 2: 11.05 / 10.16 / 4.75 / 5.38, 12.39 / 6.51 / 4.21 / 5.00,
+  11.94 / 6.13 / 3.93 / 4.71. 25 M 950 h 180k: 11.00 / 10.39 / 4.69 / 5.30,
+  11.83 / 6.38 / 4.01 / 4.80, 11.54 / 6.01 / 3.89 / 4.68 (TotalCapture afterwards
+  10.95 / 10.85 / 4.72 / 5.32).
+- **4.8 M, second long seeds:** the fine-tuned gain of the long schedule with RoMo, 0.30° on one seed, does not repeat (seed 2 at
+  12.39); under joint training both long seeds stay below both 90,000-step seeds on either data rung. Doubling the data at the long
+  schedule: joint seeds touch (11.94 against 11.95), not established.
+- **25 M on 950 h at 180,000 steps reaches 11.54 under joint training (one seed),** below the two 90,000-step seeds; with RoMo the same
+  schedule gave nothing (11.65). Every long run of 10.7 M and 25 M now ends between 11.54 and 11.74: the level stands.
+
+**Fixed-compute grid on 1,908 h: three budgets with a bracketed minimum** (validation angular ° / TotalCapture SIP °):
+
+| budget (FLOPs) | size | 950 h | 1,908 h |
+|---|---|---|---|
+| 3.5×10¹⁶ | 1.2 M | 5.46 / 11.48 | 5.66 / 11.53 |
+| 3.5×10¹⁶ | 2.7 M | 5.52 / 11.35 | 5.65 / 11.16 |
+| 3.5×10¹⁶ | 4.8 M | 5.60 / 11.46 | 5.80 / 11.55 |
+| 3.5×10¹⁶ | 10.7 M | 5.83 / 11.73 | 6.10 / 11.91 |
+| 3.5×10¹⁶ | 25 M | 6.18 / 12.21 | – |
+| 7.9×10¹⁶ | 1.2 M | 5.14 / 11.40 | – |
+| 7.9×10¹⁶ | 2.7 M | 5.16 / 11.06 | 5.23 / 11.15 |
+| 7.9×10¹⁶ | 4.8 M | 5.21 / 11.14 | 5.29 / 10.98 |
+| 7.9×10¹⁶ | 10.7 M | 5.34 / 11.25 | 5.48 / 11.17 |
+| 7.9×10¹⁶ | 25 M | 5.68 / 11.51 | 5.94 / 11.50 |
+| 7.9×10¹⁶ | 57 M | 6.01 / 11.99 | – |
+| 1.8×10¹⁷ | 4.8 M | 4.90 / 11.01 | 4.95 / 10.95 |
+| 1.8×10¹⁷ | 10.7 M | 4.94 / 10.90 | 4.98 / 10.77 |
+| 1.8×10¹⁷ | 25 M | 5.21 / 10.99 | 5.34 / 10.89 |
+| 1.8×10¹⁷ | 57 M | 5.54 / 11.43 | – |
+
+- Best finished size on TotalCapture, 950 h against 1,908 h: 2.7 M / 2.7 M, 2.7 M / 4.8 M, 10.7 M / 10.7 M
+  at the three budgets. **Twice the data does not move the best size by more than one grid step.** The page still draws the 950 h
+  curves only; the second set is owed.
+
+**Running since 21:40-21:50 ET, 17 Dec** (all at 4.8 M, 950 h, 90,000 steps unless said; names in `ckpt_six/`):
+- card 4: `…_ctx4_90k` (model team: a summary pooled over the whole recording, one mounting rotation per recording) and `…_residP_90k`
+  (data team: PRISM's measured sensor-against-label residuals transplanted onto half of the synthetic windows);
+- card 5: `…_residP_90k_s2`, and in a row `jtPreal_` / `jtPsyn_` (joint phase with PRISM real sensors against its synthetic twin),
+  `jtdn_` (DIP-IMU train with per-take label offsets replaced by their mean), `jtdips2_` / `s4_` / `s6_` (2, 4, 6 DIP-IMU train subjects);
+- card 3: `…AXdirXdsynBE…_stok_90k` (model team: a sensor-kind vector next to the dataset vector) and `…_geo_90k` (angle loss);
+- card 1: two paused grid runs resumed from their last evaluation (`s6_d192x6_…BE…_357k` at 230k, `s6_d256x6_…BER…_400k` at 55k);
+- card 2 unchanged (10.7 M + RoMo at 360,000 steps; 57 M on 950 h, seed 2). Paused and not resumed: `s6_d768x8_…BER…_17k` / `_40k`.
+- The model team's launcher needed `ulimit -Sn` raised (it calls the interpreter without `uv run`); that was the launch crash.

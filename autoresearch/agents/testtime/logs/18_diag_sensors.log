@@ -1,0 +1,10 @@
+=== 2026-12-17 03:46:25 CPU job 18_diag_sensors: tt.py diag_sensors
+[03:46:26] tt.py diag_sensors on cpu
+[03:46:37] xs (tc6 ensemble) per sensor bone: L forearm: measured 1.4 (constant 0.2, rest 1.4), ensemble 4.8 | R forearm: measured 1.4 (constant 0.2, rest 1.4), ensemble 5.6 | L lower leg: measured 1.5 (constant 0.1, rest 1.5), ensemble 7.1 | R lower leg: measured 1.5 (constant 0.1, rest 1.5), ensemble 7.1 | head: measured 1.4 (constant 0.1, rest 1.4), ensemble 1.7
+[03:46:40] dipT (tc6 ensemble) per sensor bone: L forearm: measured 2.5 (constant 0.4, rest 2.4), ensemble 9.5 | R forearm: measured 2.2 (constant 0.3, rest 2.2), ensemble 9.2 | L lower leg: measured 3.9 (constant 1.9, rest 4.0), ensemble 10.1 | R lower leg: measured 3.6 (constant 1.6, rest 3.5), ensemble 9.0 | head: measured 1.6 (constant 0.3, rest 1.6), ensemble 1.9
+[03:46:42] tc (tc6 ensemble) per sensor bone: L forearm: measured 15.2 (constant 11.7, rest 10.5), ensemble 13.7 | R forearm: measured 14.0 (constant 7.7, rest 12.2), ensemble 12.2 | L lower leg: measured 10.3 (constant 4.5, rest 9.2), ensemble 9.5 | R lower leg: measured 10.7 (constant 5.0, rest 9.3), ensemble 9.0 | head: measured 7.4 (constant 4.9, rest 5.7), ensemble 7.5
+[03:46:42] dip (dip7 ensemble) per sensor bone: L forearm: measured 2.7 (constant 0.6, rest 2.7), ensemble 2.9 | R forearm: measured 2.8 (constant 0.6, rest 2.9), ensemble 2.8 | L lower leg: measured 2.8 (constant 0.6, rest 2.9), ensemble 2.5 | R lower leg: measured 3.3 (constant 1.1, rest 3.2), ensemble 2.6 | head: measured 1.4 (constant 0.1, rest 1.4), ensemble 1.5
+[03:46:51] xs (dip7 ensemble) per sensor bone: L forearm: measured 1.4 (constant 0.2, rest 1.4), ensemble 1.8 | R forearm: measured 1.4 (constant 0.2, rest 1.4), ensemble 1.7 | L lower leg: measured 1.5 (constant 0.1, rest 1.5), ensemble 2.1 | R lower leg: measured 1.5 (constant 0.1, rest 1.5), ensemble 2.1 | head: measured 1.4 (constant 0.1, rest 1.4), ensemble 1.8
+[03:46:51] wrote results/diag_sensors.json
+[03:46:51] DONE diag_sensors
+=== 2026-12-17 03:46:52 exit 0

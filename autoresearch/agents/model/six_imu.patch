@@ -1,0 +1,294 @@
+diff --git a/scripts/2. Train/six_imu.py b/autoresearch/agents/model/six_imu.py
+index 033c3a5..f794fa5 100644
+--- a/scripts/2. Train/six_imu.py	
++++ b/autoresearch/agents/model/six_imu.py
+@@ -44,7 +44,7 @@ import numpy as np
+ import torch
+ import torch.nn as nn
+ 
+-REPO = Path(__file__).resolve().parents[2]
++REPO = next((p for p in Path(__file__).resolve().parents if (p / "src" / "imuposer").is_dir()), Path(os.environ.get("REPO", ".")))   # the checkout this file lies in (as before), else $REPO: a copy kept outside the checkout still runs
+ sys.path.insert(0, str(REPO / "src"))
+ from imuposer import math as M                                   # noqa: E402
+ from imuposer.smpl.parametricModel import ParametricModel        # noqa: E402
+@@ -71,6 +71,22 @@ def group_of(path, data):
+     return GROUPS.index(g if g in GROUPS else g.split("_")[0])     # nymeria_xsens, nymeria_xdir, ... share Nymeria's vector
+ 
+ 
++# --stok: a second learned vector for the KIND OF SENSOR SIGNAL (0 synthetic, 1 measured), added next to the dataset vector, so
++# that "labelled like AMASS" and "recorded with real sensors" can be asked for together (TotalCapture) although no training set
++# is both.  Inside the trainer the two ids travel as one number: group + NG * sensor kind.
++NG = len(GROUPS)
++MEASURED = ("nymeria_xdir", "nymeria_xsens", "nymeria_xbar")      # folders with measured trackers; xsens_* (public Xsens sets) and DIP-IMU train too
++
++
++def sensor_of(path, data):
++    """1 if a data file holds measured sensor signals, 0 if they were synthesised from the labels."""
++    parts = Path(os.path.relpath(path, data)).parts
++    return int(len(parts) == 1 or parts[0] in MEASURED or parts[0].startswith("xsens_"))
++
++
++CTX_EVAL = "seq"                                                  # --ctx models at test time: "seq" = one summary per recording, "win" = each window its own (ablation)
++
++
+ # ------------------------------------------------------------------ geometry
+ def global_rot(Rl):
+     """(N,24,3,3) local -> global rotations along the SMPL tree."""
+@@ -396,8 +412,10 @@ def train_entries(files, val_names, frac, seed):
+ 
+ class Windows:
+     """Random training windows read straight from the memory-mapped caches."""
+-    def __init__(self, files, entries, T, groups=None, need_z=False, share=None):
++    def __init__(self, files, entries, T, groups=None, need_z=False, share=None, sens=None):
+         self.mm = [cache_of(f)[:2] for f in files]; self.T = T; self.grp = groups if groups is not None else [0] * len(files)
++        # --stok: the id handed to the model is group + NG * sensor kind; --share below keeps working on the plain group
++        self.gid = self.grp if sens is None else [q + NG * s for q, s in zip(self.grp, sens)]
+         self.mz = [cache_z(f) for f in files] if need_z else None             # velocity / contact targets, only when trained on
+         self.ent = [(fi, o, n) for fi, _, o, n, _ in entries if n >= T]
+         self.cum = np.cumsum([n - T + 1 for _, _, n in self.ent]); self.hours = sum(n for _, _, n in self.ent) / 216000
+@@ -412,16 +430,20 @@ class Windows:
+                 p[g == k] = w[g == k] / w[g == k].sum() * f
+             self.p = p / p.sum(); self.w = w.astype(np.int64)
+ 
+-    def batch(self, B, rng):
+-        T = self.T
++    def batch(self, B, rng, K=1):
++        """K > 1 (--ctx): rows come in runs of K windows of the SAME sequence.  B / K sequences are drawn exactly as the
++        windows are for K = 1 (so every window keeps its probability), then each run gets K fresh starts inside its sequence."""
++        T = self.T; B0 = B // K
+         if self.p is None:
+-            r = rng.integers(0, int(self.cum[-1]), B); si = np.searchsorted(self.cum, r, side="right")
++            r = rng.integers(0, int(self.cum[-1]), B0); si = np.searchsorted(self.cum, r, side="right")
+         else:                                                     # --share: sequence by its re-weighted probability, then a window in it
+-            si = rng.choice(len(self.ent), size=B, p=self.p); r = (self.cum[si] - self.w[si]) + rng.integers(0, self.w[si])
++            si = rng.choice(len(self.ent), size=B0, p=self.p); r = (self.cum[si] - self.w[si]) + rng.integers(0, self.w[si])
++        if K > 1:
++            si = np.repeat(si, K); nw = np.array([self.ent[i][2] for i in si], np.int64) - T + 1; r = (self.cum[si] - nw) + rng.integers(0, nw)
+         xs, ys, gs = np.empty((B, T, 72), np.float16), np.empty((B, T, 90), np.float16), np.empty(B, np.int64)
+         for k in range(B):
+             fi, o, n = self.ent[si[k]]; st = o + int(r[k] - (self.cum[si[k] - 1] if si[k] else 0))
+-            xs[k] = self.mm[fi][0][st:st + T]; ys[k] = self.mm[fi][1][st:st + T]; gs[k] = self.grp[fi]
++            xs[k] = self.mm[fi][0][st:st + T]; ys[k] = self.mm[fi][1][st:st + T]; gs[k] = self.gid[fi]
+         return torch.from_numpy(xs.astype(np.float32)), torch.from_numpy(ys.astype(np.float32)), torch.from_numpy(gs)
+ 
+     def batch_z(self, B, rng):
+@@ -468,11 +490,18 @@ class Kin(nn.Module):
+ class Seq(nn.Module):
+     """One sequence model (B,T,n_in) -> (B,T,n_out).  kind 'tf': linear, sinusoidal positions, pre-norm transformer encoder,
+     norm, linear.  kind 'lstm': TransPose's RNN block (input dropout, linear, ReLU, bidirectional LSTM, linear); d = hidden size."""
+-    def __init__(self, kind, n_in, n_out, d, layers, heads, ff, drop, tok=0, causal=False):
++    def __init__(self, kind, n_in, n_out, d, layers, heads, ff, drop, tok=0, causal=False, stok=0, ctx=0, ctx_at=0):
+         super().__init__(); self.kind = kind; self.causal = bool(causal)       # causal (tf only): a frame attends to itself and the past
+         self.inp = nn.Linear(n_in, d); self.tok = nn.Embedding(tok, d) if tok else None
+         if tok:
+             nn.init.zeros_(self.tok.weight)                       # dataset tokens start as no-ops
++        self.stok = nn.Embedding(2, d) if stok else None          # --stok: sensor kind (0 synthetic, 1 measured), see sensor_of
++        if stok:
++            nn.init.zeros_(self.stok.weight)
++        self.ctx = int(ctx) if kind == "tf" else 0                # --ctx K: summary of the whole recording fed back to every frame, see ctx_run
++        if self.ctx:
++            self.ctx_at = ctx_at or max(1, layers // 3); self.ctxp = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, d))
++            nn.init.zeros_(self.ctxp[2].weight); nn.init.zeros_(self.ctxp[2].bias)                # starts as a no-op, like the tokens
+         if kind == "tf":
+             pe = torch.zeros(4096, d); pos = torch.arange(4096).unsqueeze(1); div = torch.exp(torch.arange(0, d, 2) * (-math.log(10000.0) / d))
+             pe[:, 0::2] = torch.sin(pos * div); pe[:, 1::2] = torch.cos(pos * div); self.register_buffer("pe", pe, persistent=False)
+@@ -482,17 +511,40 @@ class Seq(nn.Module):
+             self.drop = nn.Dropout(drop); self.rnn = nn.LSTM(d, d, layers, bidirectional=True, batch_first=True); self.fdim = 2 * d
+         self.out = nn.Linear(self.fdim, n_out)
+ 
+-    def feat(self, x, g=None):
++    def feat(self, x, g=None, c=None, k=1):
+         h = self.inp(x) + self.pe[:x.shape[1]] if self.kind == "tf" else self.inp(self.drop(x))
++        if self.stok is not None:                                 # g = group + NG * sensor kind; none given = AMASS, synthetic sensors
++            g = torch.zeros(len(x), dtype=torch.long, device=x.device) if g is None else g
++            h = h + self.stok(g // NG)[:, None]; g = g % NG
+         if self.tok is not None:                                  # g: (B,) dataset group of each window; none given = group 0 (AMASS)
+             h = h + self.tok(torch.zeros(len(x), dtype=torch.long, device=x.device) if g is None else g)[:, None]
+         if self.kind != "tf":
+             return self.rnn(torch.relu(h))[0]
++        if self.ctx:
++            return self.ctx_run(h, c, k)
+         if self.causal:
+             n = x.shape[1]; return self.norm(self.enc(h, mask=torch.triu(torch.ones(n, n, dtype=torch.bool, device=x.device), 1)))
+         return self.norm(self.enc(h))
+ 
+-    def forward(self, x, g=None): return self.out(self.feat(x, g))
++    def ctx_run(self, h, c, k):
++        """--ctx: the encoder with one pooling step across windows.  After the first ctx_at layers every window is reduced to its
++        mean feature; the mean of those over the windows of one recording (the K rows of a training run, or c: the summary of
++        the whole recording at test time, (B,d)) goes through a small MLP and is added to every frame before the remaining
++        layers.  What is constant over a recording and invisible in 2 s (how the sensors sit on the limbs, the wearer) can be
++        estimated there and conditioned on.  c is True: return the window summaries (B,d) and stop."""
++        n = h.shape[1]; mask = torch.triu(torch.ones(n, n, dtype=torch.bool, device=h.device), 1) if self.causal else None
++        for i, layer in enumerate(self.enc.layers):
++            if i == self.ctx_at:
++                s = h.mean(1)
++                if c is True:
++                    return s
++                if c is None:                                     # rows are runs of k windows of one recording (k = 1: the window alone)
++                    c = s.view(-1, k, s.shape[-1]).mean(1, keepdim=True).expand(-1, k, -1).reshape(s.shape)
++                h = h + self.ctxp(c)[:, None]
++            h = layer(h, src_mask=mask)
++        return self.norm(h)
++
++    def forward(self, x, g=None, c=None): return self.out(self.feat(x, g, c))
+ 
+ 
+ class Net(Seq):
+@@ -500,15 +552,31 @@ class Net(Seq):
+     joint positions as a second task (training only).  aux 'posvel': also PIP's joint velocities (72) and foot contacts (2),
+     on the windows that have them (z's last channel).  causal: no look-ahead (transformer only)."""
+     def __init__(self, cfg):
+-        super().__init__(cfg.get("arch", "tf"), 72, 90, cfg["d"], cfg["layers"], cfg["heads"], cfg["ff"], cfg["drop"], cfg.get("tok", 0), cfg.get("causal", 0))
++        super().__init__(cfg.get("arch", "tf"), 72, 90, cfg["d"], cfg["layers"], cfg["heads"], cfg["ff"], cfg["drop"], cfg.get("tok", 0), cfg.get("causal", 0),
++                         cfg.get("stok", 0), cfg.get("ctx", 0), cfg.get("ctx_at", 0))
++        self.geo = cfg.get("loss", "mse") == "geo"; self.geo_delta = cfg.get("geo_delta", 0.1); self.geo_w = cfg.get("geo_w", 0.1); self.geo_mse = cfg.get("geo_mse", 0.1)
+         self.aux = cfg.get("aux", ""); self.aux_w = cfg.get("aux_w", 1.0); self.vel_w = cfg.get("vel_w", 0.2); self.con_w = cfg.get("con_w", 0.01)
+         if self.aux:
+             self.auxh = nn.Linear(self.fdim, 69); self.kin = Kin()
+         if self.aux == "posvel":
+             self.velh = nn.Linear(self.fdim, 72); self.conh = nn.Linear(self.fdim, 2)
+ 
++    def pose_loss(self, p, y):
++        """Default: mean squared error of the 6D numbers, whose minimiser is the MEAN of the poses that fit the input.
++        --loss geo: the scored quantity itself, the angle between predicted and labelled rotation of each joint, with a
++        Huber shape (quadratic below geo_delta rad, linear above), whose minimiser is the MEDIAN: where two poses fit the
++        input it settles on the likelier one instead of the pose between them, and a wrong label pulls with a bounded force.
++        A small share of the 6D error stays in, so that the 6D numbers keep unit scale (windows are averaged in 6D)."""
++        l = nn.functional.mse_loss(p, y)
++        if not self.geo:
++            return l
++        E = r6d_to_mat(p.reshape(*p.shape[:-1], 15, 6)).transpose(-1, -2) @ r6d_to_mat(y.reshape(*y.shape[:-1], 15, 6))
++        sn = 0.5 * torch.sqrt((E[..., 2, 1] - E[..., 1, 2]) ** 2 + (E[..., 0, 2] - E[..., 2, 0]) ** 2 + (E[..., 1, 0] - E[..., 0, 1]) ** 2 + 1e-12)
++        th = torch.atan2(sn, (E[..., 0, 0] + E[..., 1, 1] + E[..., 2, 2] - 1) / 2); d = self.geo_delta   # angle in [0, pi], finite gradient everywhere
++        return self.geo_w * torch.where(th < d, 0.5 * th * th / d, th - 0.5 * d).mean() + self.geo_mse * l
++
+     def loss(self, x, y, g=None, z=None):
+-        f = self.feat(x, g); l = nn.functional.mse_loss(self.out(f), y)
++        f = self.feat(x, g, k=self.ctx or 1); l = self.pose_loss(self.out(f), y)
+         if self.aux:
+             l = l + self.aux_w * nn.functional.mse_loss(self.auxh(f), self.kin(y)[..., 1:, :].flatten(-2))
+         if self.aux == "posvel" and z is not None and bool((z[:, 0, 74] > 0).any()):
+@@ -590,9 +658,12 @@ def predict(model, x, T, stride, dev, bs=256, g=None):
+     if st[-1] != len(x) - T:
+         st.append(len(x) - T)
+     acc = torch.zeros(len(x), 90, device=dev); cnt = torch.zeros(len(x), 1, device=dev); causal = getattr(model, "causal", False); done = 0
++    gv = lambda n: None if g is None else torch.full((n,), g, dtype=torch.long, device=dev); c = None
++    if getattr(model, "ctx", 0) and CTX_EVAL == "seq":            # --ctx: first the summary of the whole recording (mean over all its windows), then the pass that uses it
++        c = torch.cat([model.feat(torch.stack([x[s:s + T] for s in st[b:b + bs]]).to(dev), gv(len(st[b:b + bs])), True) for b in range(0, len(st), bs)]).mean(0, keepdim=True)
+     for b in range(0, len(st), bs):
+         w = torch.stack([x[s:s + T] for s in st[b:b + bs]]).to(dev)
+-        p = model(w) if g is None else model(w, torch.full((len(w),), g, dtype=torch.long, device=dev))
++        p = model(w, gv(len(w))) if c is None else model(w, gv(len(w)), c.expand(len(w), -1))
+         for k, s in enumerate(st[b:b + bs]):
+             if causal:                                            # online use: each frame once, from the window in which it lies furthest to the end
+                 acc[done:s + T] = p[k][done - s:]; cnt[done:s + T] = 1; done = s + T     # (at least T - stride frames of past, none of future)
+@@ -663,7 +734,12 @@ def train(a):
+     share = {GROUPS.index(k): float(v) for k, v in (kv.split(":") for kv in a.share.split(","))} if a.share else None
+     assert not share or a.tok, "--share needs --tok 1 (the shares are per dataset group)"
+     etok = {"dip": GROUPS.index(a.dip_token)} if (a.tok and a.dip_token) else {}    # test sets asked with their own group instead of --eval_token
+-    W = Windows(files, tr, a.T, groups, need_z, share); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
++    icfg = torch.load(a.init, map_location="cpu")["cfg"] if a.init else {}          # a fine-tune inherits --stok / --ctx / --loss from its checkpoint
++    stok = bool(a.stok or icfg.get("stok")); K = max(1, int(icfg.get("ctx", 0) if a.init else a.ctx))
++    assert not stok or a.tok, "--stok needs --tok 1 (the sensor kind is asked for next to the dataset group)"
++    assert not ((stok or K > 1) and need_z) and a.bs // a.accum % K == 0, "--stok / --ctx: not with --aux posvel; --bs / --accum must be a multiple of --ctx"
++    tg = lambda k: etok.get(k, eg) + NG if stok else etok.get(k, eg)                # the real test sets are asked with "measured sensors", the synthetic validation set is not
++    W = Windows(files, tr, a.T, groups, need_z, share, [sensor_of(f, a.data) for f in files] if stok else None); tests = {k: load_files([str(Path(a.data) / f)]) for k, f in TEST_SETS.items() if (Path(a.data) / f).exists()}
+     cfg = dict(d=a.d, layers=a.layers, heads=a.heads or max(1, a.d // 64), ff=a.ff or 4 * a.d, drop=a.drop, T=a.T)
+     if a.arch != "tf":
+         cfg["arch"] = a.arch
+@@ -677,10 +753,19 @@ def train(a):
+         cfg["causal"] = 1
+     if a.tok:
+         cfg["tok"] = len(GROUPS)
++    assert a.arch == "tf" or not (a.stok or a.ctx or a.loss != "mse"), "--stok / --ctx / --loss are options of the direct transformer"
++    if a.stok:
++        cfg["stok"] = 1
++    if a.ctx:
++        cfg.update(ctx=a.ctx, ctx_at=a.ctx_at or max(1, a.layers // 3))
++    if a.loss != "mse":
++        cfg.update(loss=a.loss, geo_delta=a.geo_delta)
+     if a.init:                                                    # a fine-tune keeps the model of its checkpoint, whatever the model arguments say
+         ck = torch.load(a.init, map_location="cpu"); cfg = dict(ck["cfg"], T=a.T)
+         if a.tok and not cfg.get("tok"):                          # ... except that dataset tokens can be added to a model trained without them
+             cfg["tok"] = len(GROUPS)
++        if stok:                                                  # ... and the sensor-kind vectors likewise (they start at zero)
++            cfg["stok"] = 1
+     model = build(cfg, a.T).to(dev)
+     if a.init:
+         miss = model.load_state_dict(ck["state_dict"], strict=False)
+@@ -702,6 +787,8 @@ def train(a):
+     meta = dict(cfg=cfg, params=nparam, train_hours=W.hours, train_seqs=len(tr), val_seqs=len(va), frac=a.frac, files=[Path(f).name for f in files], steps=a.steps, bs=a.bs, lr=a.lr,
+                 seed=a.seed, init=a.init, accum=a.accum, tok=a.tok, eval_token=a.eval_token if a.tok else "", token_as=a.token_as if a.tok else "",
+                 mount=a.mount, sim=a.sim, sim_k=a.sim_k, wtwist=a.wtwist, train_only=a.train_only, trained_params=sum(p.numel() for p in model.parameters() if p.requires_grad), share=a.share, dip_token=a.dip_token if a.tok else "")
++    if stok or K > 1 or cfg.get("loss"):                          # new options are recorded only when used: an unchanged run writes the same meta.json as before
++        meta.update(stok=int(stok), ctx=K if K > 1 else 0, loss=cfg.get("loss", "mse"), measured_files=sum(sensor_of(f, a.data) for f in files) if stok else None)
+     print(json.dumps(meta), flush=True); (out / "meta.json").write_text(json.dumps(meta))
+     log = open(out / "log.jsonl", "a"); start = 0
+     if (out / "state.pt").exists():                               # an interrupted run of the same name continues from its last evaluation
+@@ -714,7 +801,7 @@ def train(a):
+             model.eval()
+             r = {"step": step, "train_loss": run, "sec": time.time() - t0, "val": ev.dataset(model, va, a.T, a.T // 4, g=eg)}
+             for k, s in tests.items():
+-                r[k] = ev.dataset(model, s, a.T, a.T // 4, g=etok.get(k, eg))
++                r[k] = ev.dataset(model, s, a.T, a.T // 4, g=tg(k))
+             log.write(json.dumps(r) + "\n"); log.flush()
+             print(f"step {step}/{a.steps} loss {run:.5f} | val sip {r['val']['sip']:.2f} ang {r['val']['ang']:.2f} | " + " | ".join(
+                 f"{k} sip {r[k]['sip']:.2f} ang {r[k]['ang']:.2f} pos {r[k]['pos_cm']:.2f}" for k in tests) + f" ({time.time() - t0:.0f}s)", flush=True)
+@@ -730,15 +817,17 @@ def train(a):
+             g["lr"] = a.lr * sched(step)
+         opt.zero_grad(set_to_none=True); lv = 0.0
+         for _ in range(a.accum):                                  # --bs windows per step in --accum equal parts (memory of the large models)
+-            x, y, g, z = W.batch_z(a.bs // a.accum, gen) if need_z else W.batch(a.bs // a.accum, gen) + (None,)
++            x, y, g, z = W.batch_z(a.bs // a.accum, gen) if need_z else W.batch(a.bs // a.accum, gen, K) + (None,)
+             x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
+             if sim_groups is not None:                            # optional: synthetic windows become simulated sensor readings (sim_signals)
+-                on = torch.isin(g.to(dev), sim_groups) if a.tok else torch.ones(len(x), dtype=torch.bool, device=dev)
++                on = torch.isin(g.to(dev) % NG, sim_groups) if a.tok else torch.ones(len(x), dtype=torch.bool, device=dev)
+                 x = sim_apply(x, on, a.sim_k)
+             if msig is not None:                                  # optional: every window gets its own constant mounting rotation per sensor
+-                R = mount_sample(len(x), msig, dev)
++                R = mount_sample(len(x) // K, msig, dev)
++                if K > 1:                                         # --ctx: the K windows of one recording share its mounting, which is what the summary can find
++                    R = R.repeat_interleave(K, 0)
+                 if a.tok:                                         # ... except real DIP-IMU windows (group dip), which keep the mounting they were recorded with
+-                    R[g.to(dev) == GROUPS.index("dip")] = torch.eye(3, device=dev)
++                    R[g.to(dev) % NG == GROUPS.index("dip")] = torch.eye(3, device=dev)
+                 x = mount_apply(x, R)
+             if a.noise > 0:                                       # optional input noise (off by default: clean synthetic sensors as TransPose)
+                 x = x + a.noise * torch.randn_like(x)
+@@ -756,7 +845,7 @@ def train(a):
+     model.eval()
+     fin = dict(meta, best_step=best[1] if a.pick == "best" else a.steps, pick=a.pick, val=ev.dataset(model, va, a.T, a.T // 4, mesh=True, g=eg), sec=time.time() - t0)
+     for k, s in tests.items():
+-        fin[k] = ev.dataset(model, s, a.T, a.T // 4, mesh=True, g=etok.get(k, eg))
++        fin[k] = ev.dataset(model, s, a.T, a.T // 4, mesh=True, g=tg(k))
+     (out / "final.json").write_text(json.dumps(fin)); (out / "state.pt").unlink(missing_ok=True)
+     print("FINAL " + json.dumps(fin), flush=True); print("SIX TRAIN DONE", flush=True)
+ 
+@@ -765,6 +854,10 @@ def evaluate(a):
+     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu"); ck = torch.load(a.ckpt, map_location="cpu"); cfg = ck["cfg"]
+     model = build(cfg, cfg["T"]).to(dev); model.load_state_dict(ck["state_dict"]); model.eval(); ev = Evaluator(dev)
+     eg = GROUPS.index(a.token) if cfg.get("tok") else None
++    global CTX_EVAL
++    CTX_EVAL = a.ctx_eval
++    if cfg.get("stok"):                                           # --sensor syn on a real test set = the ablation that shows what the sensor-kind vector does
++        eg += NG * (a.sensor == "real")
+     for k, f in TEST_SETS.items():
+         if (Path(a.data) / f).exists():
+             print(k, json.dumps(ev.dataset(model, load_files([str(Path(a.data) / f)]), cfg["T"], a.stride or cfg["T"] // 4, mesh=bool(a.mesh), g=eg)), flush=True)
+@@ -794,8 +887,14 @@ if __name__ == "__main__":
+     t.add_argument("--train_only", default="", help="comma-separated parameter-name prefixes to train (e.g. inp.bias,out.); all other parameters stay fixed")
+     t.add_argument("--share", default="", help="--tok: fraction of every batch per dataset group, e.g. dip:0.2 (the other groups split the rest by size)")
+     t.add_argument("--dip_token", default="", help="--tok: group asked for on the DIP-IMU test set (e.g. dip when DIP-IMU train is one of the training sets); default --eval_token")
++    t.add_argument("--ctx", type=int, default=0, help="K > 1: recording-level context. Training rows come as K windows of one sequence sharing one mounting rotation; a summary pooled over them (at test time: over the whole recording) is fed to every frame, see Seq.ctx_run")
++    t.add_argument("--ctx_at", type=int, default=0, help="--ctx: number of layers before the pooling step (default: a third of the layers)")
++    t.add_argument("--stok", type=int, default=0, help="1 (with --tok 1): a second learned vector for the kind of sensor signal, synthetic or measured (see sensor_of); the real test sets are asked with 'measured'")
++    t.add_argument("--loss", default="mse", choices=["mse", "geo"], help="geo: Huber loss on the rotation angle of every joint (median-seeking, the scored quantity) instead of the squared 6D error, see Net.pose_loss")
++    t.add_argument("--geo_delta", type=float, default=0.1, help="--loss geo: angle (rad) below which the loss is quadratic")
+     c = sub.add_parser("cache", help="build the memory-mapped caches of data files ahead of the runs"); c.add_argument("--data", required=True); c.add_argument("--train", default="amass/*.pt")
+     e = sub.add_parser("eval"); e.add_argument("--data", required=True); e.add_argument("--ckpt", required=True); e.add_argument("--mesh", type=int, default=1); e.add_argument("--stride", type=int, default=0); e.add_argument("--token", default="amass", help="group asked of a --tok model")
++    e.add_argument("--sensor", default="real", choices=["real", "syn"], help="sensor kind asked of a --stok model"); e.add_argument("--ctx_eval", default="seq", choices=["seq", "win"], help="--ctx models: summary of the whole recording, or of each window alone (ablation)")
+     q = sub.add_parser("simstats", help="measured against synthetic sensors of the same clips, and what sim_signals produces"); q.add_argument("--data", required=True)
+     q.add_argument("--meas", default="nymeria_xdir/*.pt"); q.add_argument("--syn", default="nymeria_xdsyn"); q.add_argument("--n", type=int, default=40); q.add_argument("--every", type=int, default=25)
+     q.add_argument("--frames", type=int, default=36000); q.add_argument("--k", default="1,0.5,0.25,0")

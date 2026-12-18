@@ -1,0 +1,4 @@
+02_sanity sanity
+03_sel_post sel_post
+04_sel_tta sel_tta
+05_sel_win sel_win --runs s6_d384x6_BER_180k,s6_d512x8_BER_90k,jt_d512x8_BER_90k

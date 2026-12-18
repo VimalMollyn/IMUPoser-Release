@@ -1,0 +1,5 @@
+{"name": "final",
+ "tc":  {"alone": {"tta": ["", "+m", "+y90", "+y180", "+y270", "+m+y90", "+m+y180", "+m+y270"], "win": "u10", "sigma": 3.0, "inj": "rep", "kin": {"knee": 0.5}, "cal": {"mode": "twist", "rounds": 1, "est": "self"}},
+         "combo": {"tta": [""], "win": "u30", "sigma": 0.0, "inj": "rep", "kin": {"knee": 0.5}, "cal": null}},
+ "dip": {"alone": {"tta": ["", "+m", "+y90", "+y180", "+y270", "+m+y90", "+m+y180", "+m+y270"], "win": "u10", "sigma": 3.0, "inj": "rep", "kin": {"knee": 0.5}, "cal": {"mode": "twist", "rounds": 1, "est": "self"}},
+         "combo": {"tta": [""], "win": "u30", "sigma": 0.0, "inj": "no", "kin": {}, "cal": null}}}

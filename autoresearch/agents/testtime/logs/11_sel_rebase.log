@@ -1,0 +1,49 @@
+=== 2026-12-17 02:19:18 CPU job 11_sel_rebase: tt.py sel_rebase
+[02:19:20] tt.py sel_rebase on cpu
+[02:19:37] == xs tc6 rebase none      : ensemble sip 12.546 ang 7.772 | three single models sip 12.944 ang 8.030 | ensemble hips 9.77 10.06 shoulders 13.72 16.64 lower legs 7.14 7.10 forearms 4.80 5.60
+[02:19:39] == xs tc6 rebase legs 0.25 : ensemble sip 12.198 ang 7.312 | three single models sip 12.595 ang 7.561 | ensemble hips 9.00 9.43 shoulders 13.72 16.64 lower legs 5.51 5.51 forearms 4.80 5.60
+[02:19:41] == xs tc6 rebase legs 0.5  : ensemble sip 12.025 ang 6.894 | three single models sip 12.422 ang 7.134 | ensemble hips 8.57 9.17 shoulders 13.72 16.64 lower legs 3.94 3.96 forearms 4.80 5.60
+[02:19:44] == xs tc6 rebase legs 0.75 : ensemble sip 12.043 ang 6.534 | three single models sip 12.443 ang 6.767 | ensemble hips 8.54 9.28 shoulders 13.72 16.64 lower legs 2.49 2.51 forearms 4.80 5.60
+[02:19:45] == xs tc6 rebase legs 1.0  : ensemble sip 12.244 ang 6.319 | three single models sip 12.650 ang 6.545 | ensemble hips 8.89 9.73 shoulders 13.72 16.64 lower legs 1.50 1.51 forearms 4.80 5.60
+[02:19:48] == xs tc6 rebase arms 0.25 : ensemble sip 12.554 ang 7.503 | three single models sip 12.941 ang 7.735 | ensemble hips 9.77 10.06 shoulders 13.81 16.59 lower legs 7.14 7.10 forearms 3.83 4.40
+[02:19:50] == xs tc6 rebase arms 0.5  : ensemble sip 12.627 ang 7.257 | three single models sip 13.011 ang 7.467 | ensemble hips 9.77 10.06 shoulders 14.02 16.66 lower legs 7.14 7.10 forearms 2.91 3.26
+[02:19:52] == xs tc6 rebase arms 0.75 : ensemble sip 12.758 ang 7.041 | three single models sip 13.147 ang 7.232 | ensemble hips 9.77 10.06 shoulders 14.35 16.85 lower legs 7.14 7.10 forearms 2.06 2.21
+[02:19:54] == xs tc6 rebase arms 1.0  : ensemble sip 12.939 ang 6.892 | three single models sip 13.339 ang 7.070 | ensemble hips 9.77 10.06 shoulders 14.78 17.16 lower legs 7.14 7.10 forearms 1.42 1.42
+[02:19:57] == xs tc6 rebase both 0.5  : ensemble sip 12.106 ang 6.379 | three single models sip 12.489 ang 6.571 | ensemble hips 8.57 9.17 shoulders 14.02 16.66 lower legs 3.94 3.96 forearms 2.91 3.26
+[02:19:59] == xs tc6 rebase both 1.0  : ensemble sip 12.637 ang 5.439 | three single models sip 13.045 ang 5.585 | ensemble hips 8.89 9.73 shoulders 14.78 17.16 lower legs 1.50 1.51 forearms 1.42 1.42
+[02:20:12] == xs dip7 rebase none      : ensemble sip 12.070 ang 5.624 | three single models sip 12.432 ang 5.877 | ensemble hips 8.67 9.17 shoulders 13.84 16.60 lower legs 2.11 2.06 forearms 1.80 1.72
+[02:20:15] == xs dip7 rebase legs 0.25 : ensemble sip 12.057 ang 5.563 | three single models sip 12.417 ang 5.801 | ensemble hips 8.62 9.17 shoulders 13.84 16.60 lower legs 1.87 1.84 forearms 1.80 1.72
+[02:20:17] == xs dip7 rebase legs 0.5  : ensemble sip 12.056 ang 5.514 | three single models sip 12.416 ang 5.738 | ensemble hips 8.60 9.19 shoulders 13.84 16.60 lower legs 1.67 1.65 forearms 1.80 1.72
+[02:20:20] == xs dip7 rebase legs 0.75 : ensemble sip 12.067 ang 5.480 | three single models sip 12.429 ang 5.691 | ensemble hips 8.61 9.22 shoulders 13.84 16.60 lower legs 1.52 1.51 forearms 1.80 1.72
+[02:20:21] == xs dip7 rebase legs 1.0  : ensemble sip 12.089 ang 5.481 | three single models sip 12.456 ang 5.684 | ensemble hips 8.64 9.28 shoulders 13.84 16.60 lower legs 1.50 1.51 forearms 1.80 1.72
+[02:20:24] == xs dip7 rebase arms 0.25 : ensemble sip 12.082 ang 5.589 | three single models sip 12.443 ang 5.817 | ensemble hips 8.67 9.17 shoulders 13.86 16.62 lower legs 2.11 2.06 forearms 1.64 1.58
+[02:20:26] == xs dip7 rebase arms 0.5  : ensemble sip 12.099 ang 5.563 | three single models sip 12.463 ang 5.768 | ensemble hips 8.67 9.17 shoulders 13.90 16.66 lower legs 2.11 2.06 forearms 1.52 1.48
+[02:20:28] == xs dip7 rebase arms 0.75 : ensemble sip 12.123 ang 5.547 | three single models sip 12.490 ang 5.734 | ensemble hips 8.67 9.17 shoulders 13.95 16.70 lower legs 2.11 2.06 forearms 1.43 1.41
+[02:20:30] == xs dip7 rebase arms 1.0  : ensemble sip 12.152 ang 5.552 | three single models sip 12.525 ang 5.725 | ensemble hips 8.67 9.17 shoulders 14.01 16.76 lower legs 2.11 2.06 forearms 1.42 1.42
+[02:20:33] == xs dip7 rebase both 0.5  : ensemble sip 12.086 ang 5.453 | three single models sip 12.446 ang 5.630 | ensemble hips 8.60 9.19 shoulders 13.90 16.66 lower legs 1.67 1.65 forearms 1.52 1.48
+[02:20:35] == xs dip7 rebase both 1.0  : ensemble sip 12.171 ang 5.410 | three single models sip 12.550 ang 5.532 | ensemble hips 8.64 9.28 shoulders 14.01 16.76 lower legs 1.50 1.51 forearms 1.42 1.42
+[02:20:39] == dipT tc6 rebase none      : ensemble sip 23.606 ang 11.816 | three single models sip 24.188 ang 12.172 | ensemble hips 19.04 19.18 shoulders 27.01 29.19 lower legs 10.12 9.02 forearms 9.50 9.20
+[02:20:40] == dipT tc6 rebase legs 0.25 : ensemble sip 23.678 ang 11.337 | three single models sip 24.231 ang 11.674 | ensemble hips 19.31 19.20 shoulders 27.01 29.19 lower legs 8.20 7.02 forearms 9.50 9.20
+[02:20:41] == dipT tc6 rebase legs 0.5  : ensemble sip 23.942 ang 10.919 | three single models sip 24.480 ang 11.240 | ensemble hips 19.83 19.73 shoulders 27.01 29.19 lower legs 6.36 5.17 forearms 9.50 9.20
+[02:20:41] == dipT tc6 rebase legs 0.75 : ensemble sip 24.415 ang 10.608 | three single models sip 24.947 ang 10.916 | ensemble hips 20.69 20.76 shoulders 27.01 29.19 lower legs 4.70 3.71 forearms 9.50 9.20
+[02:20:41] == dipT tc6 rebase legs 1.0  : ensemble sip 25.025 ang 10.593 | three single models sip 25.560 ang 10.891 | ensemble hips 21.77 22.12 shoulders 27.01 29.19 lower legs 3.86 3.61 forearms 9.50 9.20
+[02:20:42] == dipT tc6 rebase arms 0.25 : ensemble sip 23.398 ang 11.259 | three single models sip 23.976 ang 11.596 | ensemble hips 19.04 19.18 shoulders 26.68 28.69 lower legs 10.12 9.02 forearms 7.41 7.11
+[02:20:43] == dipT tc6 rebase arms 0.5  : ensemble sip 23.261 ang 10.731 | three single models sip 23.839 ang 11.050 | ensemble hips 19.04 19.18 shoulders 26.50 28.32 lower legs 10.12 9.02 forearms 5.40 5.09
+[02:20:43] == dipT tc6 rebase arms 0.75 : ensemble sip 23.201 ang 10.260 | three single models sip 23.787 ang 10.561 | ensemble hips 19.04 19.18 shoulders 26.48 28.10 lower legs 10.12 9.02 forearms 3.57 3.23
+[02:20:43] == dipT tc6 rebase arms 1.0  : ensemble sip 23.235 ang 9.992 | three single models sip 23.831 ang 10.278 | ensemble hips 19.04 19.18 shoulders 26.67 28.04 lower legs 10.12 9.02 forearms 2.46 2.15
+[02:20:44] == dipT tc6 rebase both 0.5  : ensemble sip 23.596 ang 9.835 | three single models sip 24.132 ang 10.118 | ensemble hips 19.83 19.73 shoulders 26.50 28.32 lower legs 6.36 5.17 forearms 5.40 5.09
+[02:20:45] == dipT tc6 rebase both 1.0  : ensemble sip 24.653 ang 8.769 | three single models sip 25.204 ang 8.997 | ensemble hips 21.77 22.12 shoulders 26.67 28.04 lower legs 3.86 3.61 forearms 2.46 2.15
+[02:20:48] == dipT dip7 rebase none      : ensemble sip 2.803 ang 1.864 | three single models sip 3.125 ang 2.110 | ensemble hips 2.43 2.36 shoulders 3.22 3.20 lower legs 1.38 1.45 forearms 1.69 1.53
+[02:20:48] == dipT dip7 rebase legs 0.25 : ensemble sip 2.829 ang 1.935 | three single models sip 3.154 ang 2.157 | ensemble hips 2.51 2.39 shoulders 3.22 3.20 lower legs 1.66 1.71 forearms 1.69 1.53
+[02:20:49] == dipT dip7 rebase legs 0.5  : ensemble sip 3.047 ang 2.123 | three single models sip 3.363 ang 2.326 | ensemble hips 3.00 2.77 shoulders 3.22 3.20 lower legs 2.31 2.26 forearms 1.69 1.53
+[02:20:49] == dipT dip7 rebase legs 0.75 : ensemble sip 3.340 ang 2.346 | three single models sip 3.652 ang 2.541 | ensemble hips 3.65 3.29 shoulders 3.22 3.20 lower legs 3.06 2.91 forearms 1.69 1.53
+[02:20:50] == dipT dip7 rebase legs 1.0  : ensemble sip 3.672 ang 2.590 | three single models sip 3.984 ang 2.782 | ensemble hips 4.37 3.90 shoulders 3.22 3.20 lower legs 3.86 3.61 forearms 1.69 1.53
+[02:20:50] == dipT dip7 rebase arms 0.25 : ensemble sip 2.840 ang 1.876 | three single models sip 3.154 ang 2.091 | ensemble hips 2.43 2.36 shoulders 3.30 3.27 lower legs 1.38 1.45 forearms 1.71 1.55
+[02:20:51] == dipT dip7 rebase arms 0.5  : ensemble sip 2.919 ang 1.925 | three single models sip 3.233 ang 2.116 | ensemble hips 2.43 2.36 shoulders 3.47 3.41 lower legs 1.38 1.45 forearms 1.88 1.67
+[02:20:51] == dipT dip7 rebase arms 0.75 : ensemble sip 3.026 ang 2.001 | three single models sip 3.347 ang 2.179 | ensemble hips 2.43 2.36 shoulders 3.71 3.60 lower legs 1.38 1.45 forearms 2.14 1.88
+[02:20:52] == dipT dip7 rebase arms 1.0  : ensemble sip 3.148 ang 2.095 | three single models sip 3.483 ang 2.271 | ensemble hips 2.43 2.36 shoulders 3.97 3.82 lower legs 1.38 1.45 forearms 2.46 2.15
+[02:20:53] == dipT dip7 rebase both 0.5  : ensemble sip 3.164 ang 2.183 | three single models sip 3.470 ang 2.332 | ensemble hips 3.00 2.77 shoulders 3.47 3.41 lower legs 2.31 2.26 forearms 1.88 1.67
+[02:20:53] == dipT dip7 rebase both 1.0  : ensemble sip 4.018 ang 2.821 | three single models sip 4.342 ang 2.942 | ensemble hips 4.37 3.90 shoulders 3.97 3.82 lower legs 3.86 3.61 forearms 2.46 2.15
+[02:20:53] wrote results/sel_rebase.json
+[02:20:53] DONE sel_rebase
+=== 2026-12-17 02:20:54 exit 0
