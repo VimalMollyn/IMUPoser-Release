@@ -7759,3 +7759,42 @@ moved to refused the model); two screens that crashed at launch sat idle for tha
 - card 1: two paused grid runs resumed from their last evaluation (`s6_d192x6_…BE…_357k` at 230k, `s6_d256x6_…BER…_400k` at 55k);
 - card 2 unchanged (10.7 M + RoMo at 360,000 steps; 57 M on 950 h, seed 2). Paused and not resumed: `s6_d768x8_…BER…_17k` / `_40k`.
 - The model team's launcher needed `ulimit -Sn` raised (it calls the interpreter without `uv run`); that was the launch crash.
+
+
+### Update 22:20 ET, 17 Dec — where we stand against published results (protocol check)
+
+Report: `autoresearch/agents/sota/REPORT.md` (an agent finished the first team's work from its saved experiments). Our numbers below
+are from `autoresearch/agents/sota/results/protocol_eval.json` (checked by me against the file); the published numbers are as that
+report collected them from the papers' tables, not re-read by me.
+
+**Our scorer matches the official TransPose / PIP one** in the SIP joint set, the root handling and the preparation of both test
+sets. Four things differ and make our headline numbers not comparable as quoted:
+1. We score an offline model (2 s windows, about 1 s of look-ahead); every recent published row is online.
+2. We pool over frames; the official code averages per-sequence means.
+3. We quote TotalCapture from the pretrained model and DIP-IMU from the joint-trained one; published work scores one model on both.
+4. We keep TotalCapture's motion capture out of training (`noTC`); the published pipelines train on AMASS with it (the report's
+   inference from the TransPose data list). An early control on AMASS alone put that at 1.2° (12.28 without, 11.10 with).
+
+| our model, mean over sequences (SIP °) | DIP-IMU test, 18 seq. | DIP-IMU test, 19 seq. | TotalCapture, DIP calibration | TotalCapture, official calibration |
+|---|---|---|---|---|
+| offline, joint-trained (10.7 M + RoMo, 180k, seed 2) | 11.57 | 11.64 | 11.22 | 13.17 |
+| offline, pretrained only (same run) | – | – | 10.78 | 12.81 |
+| online, joint-trained (10.7 M causal, 950 h, 90k) | 12.75 | 13.08 | 12.47 | 14.02 |
+| the same pooled over frames, as we have reported | 11.70 (offline) | – | 10.55 (offline, pretrained) | – |
+
+Published, online, single model (as collected): GlobalPose 13.55 / 9.81 / 10.17 (DIP-IMU test / TotalCapture with DIP calibration /
+with official calibration), PNP 13.71 / 10.89 / 11.35, PIP 15.02 / 12.93 / 14.52, TransPose 16.68 / 16.58 / 18.12 (offline 13.97 / 14.71).
+
+- **DIP-IMU test, matched (online, mean over sequences, one model): 13.08 against 13.55, about 0.5° ahead** (on 18
+  sequences 12.75). That is inside what the per-take label constants allow (data team F5).
+- **TotalCapture, matched except for rule 4: 12.47 against 9.81, about 2.7° behind;** with the official calibration
+  14.02 against 10.17. Our offline pretrained model (10.78) is still about 1° behind their online one.
+- Our models lose about 2° when TotalCapture's sensors are calibrated the official way; PNP and GlobalPose lose 0.4°. This is the
+  same weakness the data team measured from the other side (real sensors that wander around the labels).
+- What the leading systems do that we do not, by the gain their own ablations report: realistic sensor synthesis (PNP: 1.77° with the
+  official calibration, 0.39° with DIP's), gravity as an input and its reconstruction (GlobalPose: 1.7-1.8°). Ours so far: the
+  mounting twist, and the whole simulation at a quarter scale (small). The residual-transplant runs are the measured version.
+
+**Queued (card 5, after the short tests):** `s6` / `ft` / `jt_d256x6_AXdirBE_tok_mounttw10_90k`, the 4.8 M baseline recipe with AMASS
+complete (TotalCapture's motion capture included), to measure rule 4 on the current recipe. The no-TotalCapture protocol stays the
+study's default; this arm is for the comparison with published numbers and is labelled as such.
